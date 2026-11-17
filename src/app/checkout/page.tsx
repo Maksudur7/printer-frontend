@@ -130,7 +130,7 @@ function CheckoutContent() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-y-6 gap-x-12 border-t border-white/40 pt-8">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-y-6 gap-x-8 border-t border-white/40 pt-8">
             <div className="space-y-1">
               <p className="text-[10px] font-black uppercase tracking-tighter opacity-40">Pages & Copies</p>
               <div className="flex items-center gap-2 font-bold">
@@ -143,6 +143,13 @@ function CheckoutContent() {
               <div className="flex items-center gap-2 font-bold">
                 <Palette size={14} className="text-[var(--color-primary)]" />
                 <span>{order?.isColor ? 'Full Color' : 'Black & White'}</span>
+              </div>
+            </div>
+            <div className="space-y-1">
+              <p className="text-[10px] font-black uppercase tracking-tighter opacity-40">Paper Size & Fit</p>
+              <div className="flex items-center gap-2 font-bold">
+                <Printer size={14} className="text-[var(--color-primary)]" />
+                <span>{(order as any)?.paperSize || 'A4'} ({((order as any)?.fitMode === 'fill' ? 'Fill' : 'Fit')})</span>
               </div>
             </div>
           </div>

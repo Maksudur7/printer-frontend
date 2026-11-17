@@ -10,6 +10,8 @@ interface OrderState {
   pageCount: number;
   copyCount: number;
   isColor: boolean;
+  paperSize: string;
+  fitMode: string;
   totalAmount: number;
   userEmail: string;
   userPhone: string;
@@ -19,7 +21,9 @@ interface OrderState {
   setKioskId: (id: string) => void;
   setKioskDeviceId: (id: string) => void;
   setFileInfo: (fileName: string, pageCount: number) => void;
-  setSettings: (copyCount: number, isColor: boolean) => void;
+  setSettings: (copyCount: number, isColor: boolean, paperSize?: string, fitMode?: string) => void;
+  setPaperSize: (paperSize: string) => void;
+  setFitMode: (fitMode: string) => void;
   setTotalAmount: (amount: number) => void;
   setUserContact: (email: string, phone: string) => void;
   setPaymentMethod: (method: PaymentMethod) => void;
@@ -34,6 +38,8 @@ const initial = {
   pageCount: 1,
   copyCount: 1,
   isColor: false,
+  paperSize: 'A4',
+  fitMode: 'fit',
   totalAmount: 0,
   userEmail: '',
   userPhone: '',
@@ -48,7 +54,15 @@ export const useOrderStore = create<OrderState>()(
       setKioskId: (kioskId) => set({ kioskId }),
       setKioskDeviceId: (kioskDeviceId) => set({ kioskDeviceId }),
       setFileInfo: (fileName, pageCount) => set({ fileName, pageCount }),
-      setSettings: (copyCount, isColor) => set({ copyCount, isColor }),
+      setSettings: (copyCount, isColor, paperSize, fitMode) =>
+        set((state) => ({
+          copyCount,
+          isColor,
+          paperSize: paperSize || state.paperSize,
+          fitMode: fitMode || state.fitMode,
+        })),
+      setPaperSize: (paperSize) => set({ paperSize }),
+      setFitMode: (fitMode) => set({ fitMode }),
       setTotalAmount: (totalAmount) => set({ totalAmount }),
       setUserContact: (userEmail, userPhone) => set({ userEmail, userPhone }),
       setPaymentMethod: (paymentMethod) => set({ paymentMethod }),

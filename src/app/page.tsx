@@ -2,13 +2,104 @@
 
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Printer, MapPin, AlertTriangle, ArrowRight, QrCode, Wifi, ShieldCheck, Leaf, Sparkles } from 'lucide-react';
+import {
+  Printer,
+  MapPin,
+  AlertTriangle,
+  ArrowRight,
+  QrCode,
+  Wifi,
+  ShieldCheck,
+  Leaf,
+  Sparkles,
+  Camera,
+  Palette,
+  FileText,
+  Search,
+  Activity,
+} from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import type { Kiosk } from '@/lib/types';
 import StatusBadge from '@/components/StatusBadge';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { useOrderStore } from '@/store/useOrderStore';
+
+const services = [
+  {
+    id: 'photo',
+    icon: Camera,
+    emoji: '📸',
+    title: 'AI ফটো স্টুডিও',
+    subtitle: 'পাসপোর্ট / NID / চাকরির ছবি',
+    badge: 'AI Powered',
+    color: 'from-blue-600 via-indigo-600 to-purple-600',
+    shadow: 'shadow-blue-500/20',
+    border: 'border-blue-400/30',
+    href: '/photo-studio',
+  },
+  {
+    id: 'design',
+    icon: Palette,
+    emoji: '🎨',
+    title: 'ডিজাইন স্টুডিও',
+    subtitle: 'ভিজিটিং কার্ড / ব্যানার / আইডি',
+    badge: 'Templates',
+    color: 'from-orange-500 via-pink-500 to-rose-600',
+    shadow: 'shadow-orange-500/20',
+    border: 'border-orange-400/30',
+    href: '/design',
+  },
+  {
+    id: 'document',
+    icon: FileText,
+    emoji: '📄',
+    title: 'ডকুমেন্ট সার্ভিস',
+    subtitle: 'CV / বায়োডাটা / লিগ্যাল ডিড',
+    badge: 'Legal & CV',
+    color: 'from-emerald-600 via-teal-600 to-cyan-700',
+    shadow: 'shadow-emerald-500/20',
+    border: 'border-emerald-400/30',
+    href: '/documents/cv',
+  },
+  {
+    id: 'print',
+    icon: Printer,
+    emoji: '🖨️',
+    title: 'ফাইল প্রিন্ট',
+    subtitle: 'PDF / Word / যেকোনো ডকুমেন্ট',
+    badge: 'Direct Upload',
+    color: 'from-slate-700 via-gray-800 to-zinc-900',
+    shadow: 'shadow-gray-500/20',
+    border: 'border-gray-500/30',
+    href: '/upload',
+  },
+  {
+    id: 'search',
+    icon: Search,
+    emoji: '🔍',
+    title: 'পুরনো কাজ খোঁজুন',
+    subtitle: 'Token বা মোবাইল নম্বর দিয়ে',
+    badge: '1-Click Reprint',
+    color: 'from-violet-600 via-purple-700 to-indigo-800',
+    shadow: 'shadow-purple-500/20',
+    border: 'border-purple-400/30',
+    href: '/search',
+  },
+  {
+    id: 'track',
+    icon: Activity,
+    emoji: '📊',
+    title: 'অর্ডার ট্র্যাক করুন',
+    subtitle: 'বর্তমান প্রিন্টের অবস্থা দেখুন',
+    badge: 'Live Status',
+    color: 'from-amber-500 via-orange-600 to-red-600',
+    shadow: 'shadow-amber-500/20',
+    border: 'border-amber-400/30',
+    href: '/track',
+  },
+];
 
 function LandingContent() {
   const searchParams = useSearchParams();
@@ -36,19 +127,19 @@ function LandingContent() {
       .finally(() => setLoading(false));
   }, [deviceId, setKioskId, setKioskDeviceId]);
 
-  /* ── No QR param ──────────────────────────────────────── */
+  /* ── No QR param (General Landing) ──────────────────────────────────────── */
   if (!deviceId) {
     return (
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-lg mx-auto px-6 py-12"
+        className="w-full max-w-xl mx-auto px-4 py-8 sm:py-12"
       >
-        <div className="glass-card p-10 text-center relative overflow-hidden group border-white/80 shadow-2xl shadow-green-900/10">
-          <div className="absolute -top-24 -right-24 w-48 h-48 bg-[var(--color-secondary)]/20 rounded-full blur-3xl group-hover:bg-[var(--color-accent)]/20 transition-colors duration-700" />
-          
-          <div className="w-28 h-28 rounded-[2.5rem] bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-secondary)] flex items-center justify-center mx-auto mb-8 relative shadow-xl shadow-green-900/20">
-            <QrCode size={56} className="text-white" />
+        <div className="glass-card p-6 sm:p-10 text-center relative overflow-hidden group border-white/80 shadow-2xl shadow-green-900/10">
+          <div className="absolute -top-24 -right-24 w-48 h-48 bg-[var(--color-secondary)]/20 rounded-full blur-3xl group-hover:bg-[var(--color-accent)]/20 transition-colors duration-700 pointer-events-none" />
+
+          <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-[2.5rem] bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-secondary)] flex items-center justify-center mx-auto mb-6 sm:mb-8 relative shadow-xl shadow-green-900/20">
+            <QrCode size={52} className="text-white" />
             <motion.div
               animate={{ opacity: [0.2, 0.5, 0.2], scale: [1, 1.2, 1] }}
               transition={{ repeat: Infinity, duration: 3 }}
@@ -56,27 +147,66 @@ function LandingContent() {
             />
           </div>
 
-          <h1 className="text-4xl sm:text-5xl font-black mb-4 uppercase tracking-tighter leading-none">
-            Scan to <br/><span className="text-[var(--color-accent)]">Print Now</span>
+          <h1 className="text-3xl sm:text-5xl font-black mb-3 uppercase tracking-tighter leading-none">
+            SmartPrint <br />
+            <span className="text-[var(--color-accent)]">AI Kiosk Hub</span>
           </h1>
-          
-          <p className="text-[var(--color-text-dark)] opacity-70 text-lg leading-snug mb-10 font-bold max-w-xs mx-auto">
-            Scan the QR code on any SmartPrint kiosk to start your experience.
+
+          <p className="text-[var(--color-text-dark)] opacity-70 text-base sm:text-lg leading-snug mb-8 font-bold max-w-sm mx-auto">
+            কিয়স্কের কিউআর কোড স্ক্যান করুন অথবা নিচের যেকোনো সেবা সরাসরি বেছে নিন
           </p>
 
-          <div className="grid grid-cols-2 gap-4 mb-2">
-            <div className="glass-panel p-4 flex flex-col items-center gap-2">
-              <ShieldCheck size={24} className="text-[var(--color-primary)]" />
-              <span className="text-[10px] font-black uppercase tracking-widest text-[var(--color-text-dark)]/60">Secure Docs</span>
+          {/* Service Grid without kiosk param */}
+          <div className="grid grid-cols-2 gap-3 mb-6 text-left">
+            {services.map((s) => {
+              const Icon = s.icon;
+              return (
+                <Link
+                  key={s.id}
+                  href={s.href}
+                  className={`
+                    relative overflow-hidden rounded-2xl p-4
+                    bg-gradient-to-br ${s.color}
+                    text-white shadow-lg ${s.shadow} border ${s.border}
+                    active:scale-95 hover:scale-[1.02] transition-all duration-200 flex flex-col justify-between min-h-[110px]
+                  `}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-2xl">{s.emoji}</span>
+                    <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-sm">
+                      {s.badge}
+                    </span>
+                  </div>
+                  <div>
+                    <div className="font-extrabold text-sm sm:text-base leading-tight mt-2">
+                      {s.title}
+                    </div>
+                    <div className="text-[11px] opacity-80 mt-0.5 line-clamp-1">
+                      {s.subtitle}
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 mb-4">
+            <div className="glass-panel p-3.5 flex flex-col items-center gap-1.5">
+              <ShieldCheck size={20} className="text-[var(--color-primary)]" />
+              <span className="text-[10px] font-black uppercase tracking-widest text-[var(--color-text-dark)]/60">
+                Secure 30-Day Storage
+              </span>
             </div>
-            <div className="glass-panel p-4 flex flex-col items-center gap-2">
-              <Sparkles size={24} className="text-[var(--color-accent)]" />
-              <span className="text-[10px] font-black uppercase tracking-widest text-[var(--color-text-dark)]/60">Instant Pair</span>
+            <div className="glass-panel p-3.5 flex flex-col items-center gap-1.5">
+              <Sparkles size={20} className="text-[var(--color-accent)]" />
+              <span className="text-[10px] font-black uppercase tracking-widest text-[var(--color-text-dark)]/60">
+                Token 1-Click Reprint
+              </span>
             </div>
           </div>
-          
-          <div className="mt-8 flex items-center justify-center gap-2 text-[var(--color-primary)] font-black text-[10px] uppercase tracking-[0.3em] opacity-40">
-            <Leaf size={14} /> Eco-Friendly Printing
+
+          <div className="mt-4 flex items-center justify-center gap-2 text-[var(--color-primary)] font-black text-[10px] uppercase tracking-[0.3em] opacity-40">
+            <Leaf size={14} /> Eco-Friendly Smart Printing
           </div>
         </div>
       </motion.div>
@@ -89,22 +219,25 @@ function LandingContent() {
   /* ── API Error ─────────────────────────────────────────── */
   if (error) {
     return (
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="w-full max-w-md mx-auto px-6"
+        className="w-full max-w-md mx-auto px-6 py-12"
       >
-        <div className="glass-card p-12 text-center border-red-200/60 shadow-red-500/10">
-          <div className="w-24 h-24 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-8 shadow-inner">
-            <AlertTriangle size={48} className="text-red-600" />
+        <div className="glass-card p-10 text-center border-red-200/60 shadow-red-500/10">
+          <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
+            <AlertTriangle size={40} className="text-red-600" />
           </div>
-          <h2 className="text-3xl font-black mb-4 text-red-700 uppercase tracking-tighter">
+          <h2 className="text-2xl sm:text-3xl font-black mb-3 text-red-700 uppercase tracking-tighter">
             Connection Lost
           </h2>
-          <p className="text-sm text-red-600/80 mb-10 leading-relaxed font-bold">
+          <p className="text-sm text-red-600/80 mb-8 leading-relaxed font-bold">
             {error}
           </p>
-          <button className="btn-primary w-full py-5 !bg-red-600 !shadow-red-600/30" onClick={() => window.location.reload()}>
+          <button
+            className="btn-primary w-full py-4 !bg-red-600 !shadow-red-600/30"
+            onClick={() => window.location.reload()}
+          >
             Reconnect Now
           </button>
         </div>
@@ -114,63 +247,100 @@ function LandingContent() {
 
   /* ── Kiosk ONLINE ──────────────────────────────────────── */
   return (
-    <motion.div 
-      initial={{ opacity: 0, scale: 0.9 }}
+    <motion.div
+      initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
-      className="w-full max-w-lg mx-auto px-6 py-12"
+      className="w-full max-w-xl mx-auto px-4 py-6 sm:py-10"
     >
-      <div className="glass-card p-12 text-center relative group overflow-hidden">
+      <div className="glass-card p-6 sm:p-10 text-center relative group overflow-hidden border-white/80 shadow-2xl">
         <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-[var(--color-primary)] via-[var(--color-secondary)] to-[var(--color-primary)]" />
-        
+
+        <div className="flex items-center justify-between mb-4">
+          <StatusBadge status="ONLINE" />
+          <span className="text-[11px] font-mono font-bold bg-white/60 px-3 py-1 rounded-full text-gray-700 border border-gray-300">
+            ID: {deviceId}
+          </span>
+        </div>
+
         <motion.div
-          className="w-36 h-36 rounded-[3rem] bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-secondary)] flex items-center justify-center mx-auto mb-10 shadow-3xl shadow-[var(--color-primary)]/30 relative"
-          animate={{ y: [0, -10, 0] }}
+          className="w-24 h-24 sm:w-28 sm:h-28 rounded-[2.5rem] bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-secondary)] flex items-center justify-center mx-auto mb-6 shadow-2xl shadow-[var(--color-primary)]/30 relative"
+          animate={{ y: [0, -6, 0] }}
           transition={{ repeat: Infinity, duration: 4, ease: 'easeInOut' }}
         >
-          <Printer size={72} className="text-white drop-shadow-2xl" />
-          <div className="absolute -top-3 -right-3 w-10 h-10 bg-white rounded-2xl flex items-center justify-center shadow-xl">
-            <div className="w-4 h-4 bg-green-500 rounded-full animate-ping absolute" />
-            <div className="w-4 h-4 bg-green-500 rounded-full relative" />
+          <Printer size={52} className="text-white drop-shadow-xl" />
+          <div className="absolute -top-2 -right-2 w-8 h-8 bg-white rounded-xl flex items-center justify-center shadow-lg">
+            <div className="w-3.5 h-3.5 bg-green-500 rounded-full animate-ping absolute" />
+            <div className="w-3.5 h-3.5 bg-green-500 rounded-full relative" />
           </div>
         </motion.div>
 
-        <div className="mb-6">
-          <StatusBadge status="ONLINE" />
-        </div>
-
-        <h1 className="text-5xl font-black mb-4 uppercase tracking-tighter leading-none">
-          Ready to <br/><span className="text-[var(--color-primary)]">Print!</span>
+        <h1 className="text-3xl sm:text-4xl font-black mb-2 uppercase tracking-tighter leading-none">
+          Ready to <span className="text-[var(--color-primary)]">Print!</span>
         </h1>
 
         {kiosk && (
-          <div className="mb-12 glass-panel py-4 px-6 inline-block">
-            <p className="text-2xl font-black text-[var(--color-text-dark)] mb-1 tracking-tight">{kiosk.name}</p>
-            <div className="flex items-center justify-center gap-2 text-[var(--color-text-dark)] opacity-50 text-xs font-bold uppercase tracking-widest">
-              <MapPin size={14} /> <span>{kiosk.location}</span>
+          <div className="mb-6 glass-panel py-3 px-5 inline-block">
+            <p className="text-xl font-black text-[var(--color-text-dark)] mb-0.5 tracking-tight">
+              {kiosk.name}
+            </p>
+            <div className="flex items-center justify-center gap-1.5 text-[var(--color-text-dark)] opacity-60 text-xs font-bold uppercase tracking-wider">
+              <MapPin size={13} /> <span>{kiosk.location}</span>
             </div>
           </div>
         )}
 
+        {/* 6-Button Service Menu */}
+        <div className="text-left mb-6">
+          <h2 className="text-xs font-black uppercase tracking-widest text-gray-700 mb-3 px-1">
+            সেবা নির্বাচন করুন (Choose a Service):
+          </h2>
+          <div className="grid grid-cols-2 gap-3">
+            {services.map((s) => (
+              <Link
+                key={s.id}
+                href={`${s.href}?kiosk=${deviceId}`}
+                className={`
+                  relative overflow-hidden rounded-2xl p-4
+                  bg-gradient-to-br ${s.color}
+                  text-white shadow-lg ${s.shadow} border ${s.border}
+                  active:scale-95 hover:scale-[1.02] transition-all duration-200 flex flex-col justify-between min-h-[110px]
+                `}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-2xl">{s.emoji}</span>
+                  <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-sm">
+                    {s.badge}
+                  </span>
+                </div>
+                <div>
+                  <div className="font-extrabold text-sm sm:text-base leading-tight mt-2">
+                    {s.title}
+                  </div>
+                  <div className="text-[11px] opacity-80 mt-0.5 line-clamp-1">
+                    {s.subtitle}
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        {/* Quick Direct Upload Button */}
         <motion.button
-          className="btn-primary w-full py-7 text-2xl"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
+          className="btn-primary w-full py-5 text-xl mb-4"
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.98 }}
           onClick={() => {
-            if (deviceId) {
-              router.push(`/upload?kiosk=${deviceId}`);
-            } else {
-              router.push('/');
-            }
+            router.push(`/upload?kiosk=${deviceId}`);
           }}
         >
-          <span>Start Printing</span>
-          <ArrowRight size={32} />
+          <span>সরাসরি ফাইল আপলোড ও প্রিন্ট</span>
+          <ArrowRight size={24} />
         </motion.button>
 
-        <div className="mt-12 flex items-center justify-center gap-6 opacity-30">
-           <Wifi size={20} />
-           <ShieldCheck size={20} />
-           <Leaf size={20} />
+        <div className="flex items-center justify-center gap-6 opacity-40 text-xs font-bold">
+          <span className="flex items-center gap-1.5"><Wifi size={14} /> Kiosk Connected</span>
+          <span className="flex items-center gap-1.5"><ShieldCheck size={14} /> End-to-End Encrypted</span>
         </div>
       </div>
     </motion.div>

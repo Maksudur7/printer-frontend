@@ -1,0 +1,552 @@
+'use client';
+
+import React, { useState, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import { motion } from 'framer-motion';
+import {
+  FileText,
+  User,
+  GraduationCap,
+  Briefcase,
+  Printer,
+  ArrowLeft,
+  Sparkles,
+  Phone,
+  Mail,
+  MapPin,
+  RefreshCw,
+  Plus,
+  Trash2,
+  FileCheck,
+} from 'lucide-react';
+import { apiClient } from '@/lib/apiClient';
+import { useJobStore } from '@/store/job.store';
+import TokenSuccessScreen from '@/components/TokenSuccessScreen';
+import LoadingSpinner from '@/components/LoadingSpinner';
+
+function CvGeneratorContent() {
+  const searchParams = useSearchParams();
+  const kioskId = searchParams.get('kiosk') || 'KIOSK-01';
+
+  const { customerPhone, setCustomerPhone, setCurrentJob } = useJobStore();
+
+  const [activeTab, setActiveTab] = useState<'edit' | 'preview'>('edit');
+
+  // CV Fields
+  const [personal, setPersonal] = useState({
+    name: 'মোঃ সাকিব আহমেদ',
+    fatherName: 'মোঃ রফিকুল ইসলাম',
+    motherName: 'মোসাঃ রোকেয়া বেগম',
+    phone: customerPhone || '01712345678',
+    email: 'sakib.ahmed@gmail.com',
+    address: 'বাড়ি নং ১২, রোড নং ৫, ধানমন্ডি, ঢাকা',
+    dob: '1998-05-14',
+    bloodGroup: 'B (+ve)',
+    religion: 'Islam',
+  });
+
+  const [objective, setObjective] = useState(
+    'একটি প্রতিশ্রুতিশীল ও গতিশীল প্রতিষ্ঠানে নিজের সৃজনশীলতা ও পেশাদার দক্ষতার সর্বোচ্চ প্রয়োগ ঘটিয়ে প্রতিষ্ঠানের লক্ষ্য অর্জনে সক্রিয় ভূমিকা পালন করতে ইচ্ছুক।'
+  );
+
+  const [educations, setEducations] = useState([
+    { degree: 'B.Sc. in Computer Science', institute: 'Dhaka University', year: '2022', result: '3.75' },
+    { degree: 'HSC (Science)', institute: 'Dhaka College', year: '2017', result: '5.00' },
+    { degree: 'SSC (Science)', institute: 'Govt. High School', year: '2015', result: '5.00' },
+  ]);
+
+  const [skills, setSkills] = useState('MS Office, Graphic Design, Web Development, English Communication');
+  const [experience, setExperience] = useState('Senior IT Associate — Creative Tech (2022-Present)');
+
+  // Print Settings
+  const [isColor, setIsColor] = useState(true);
+  const [copyCount, setCopyCount] = useState(2);
+  const [orderPhone, setOrderPhone] = useState(customerPhone || personal.phone);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [completedJob, setCompletedJob] = useState<{
+    token: string;
+    jobId: string;
+    totalAmount: number;
+  } | null>(null);
+
+  const calculateTotal = () => {
+    const ratePerPage = isColor ? 15 : 5;
+    const pageCount = 1;
+    return ratePerPage * pageCount * copyCount;
+  };
+
+  const handleAddEducation = () => {
+    setEducations([...educations, { degree: '', institute: '', year: '', result: '' }]);
+  };
+
+  const handleRemoveEducation = (index: number) => {
+    setEducations(educations.filter((_, i) => i !== index));
+  };
+
+  const handleSubmit = async () => {
+    if (!orderPhone || orderPhone.length < 11) {
+      setError('টোকেন ও রিপ্রিন্টের জন্য ১১ ডিজিটের মোবাইল নম্বর দিন।');
+      return;
+    }
+
+    setSubmitting(true);
+    setError('');
+
+    try {
+      const payload = {
+        kioskId,
+        phone: orderPhone.trim(),
+        name: personal.name,
+        docType: 'CV_RESUME',
+        docData: {
+          personal,
+          objective,
+          educations,
+          skills,
+          experience,
+        },
+        pageCount: 1,
+        copyCount,
+        isColor,
+        paperSize: 'A4',
+        unitPrice: isColor ? 15 : 5,
+      };
+
+      const res = await apiClient.post('/v1/document-studio/jobs', payload);
+      const data = res.data;
+
+      if (data && data.token) {
+        setCustomerPhone(orderPhone.trim());
+        setCurrentJob(data.token, data.jobId);
+        setCompletedJob({
+          token: data.token,
+          jobId: data.jobId,
+          totalAmount: calculateTotal(),
+        });
+      } else {
+        throw new Error('টোকেন জেনারেট করা যায়নি।');
+      }
+    } catch (err: any) {
+      setError(err.message || 'সিভি প্রিন্ট রিকোয়েস্ট পাঠাতে ব্যর্থ হয়েছে।');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (completedJob) {
+    return (
+      <TokenSuccessScreen
+        token={completedJob.token}
+        phone={orderPhone}
+        kioskId={kioskId}
+        title="সিভি প্রিন্ট অর্ডার সফল হয়েছে!"
+        subtitle="আপনার প্রফেশনাল কারিকুলাম ভিটা প্রিন্ট কিউতে পাঠানো হয়েছে"
+        totalAmount={completedJob.totalAmount}
+        jobType="document"
+      />
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-950 text-white p-3 sm:p-6 pb-24">
+      {/* Top Bar */}
+      <div className="max-w-5xl mx-auto flex items-center justify-between py-2 mb-4">
+        <Link
+          href={`/${kioskId ? `?kiosk=${kioskId}` : ''}`}
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-400 hover:text-white bg-gray-900 border border-gray-800 px-3.5 py-2 rounded-xl transition-all"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>হোম পেজে ফিরুন</span>
+        </Link>
+        <Link
+          href={`/documents/legal${kioskId ? `?kiosk=${kioskId}` : ''}`}
+          className="text-xs font-bold text-emerald-400 hover:underline"
+        >
+          আইনি দলিল / চুক্তিপত্র ড্রাফটার →
+        </Link>
+      </div>
+
+      <div className="max-w-5xl mx-auto mb-6 text-center">
+        <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white flex items-center justify-center gap-2">
+          <span>📄 স্মার্ট সিভি ও বায়োডাটা জেনারেটর</span>
+        </h1>
+        <p className="text-gray-400 text-xs sm:text-sm mt-1">
+          তথ্য দিন → এক নজরে প্রফেশনাল A4 প্রিভিউ দেখুন → সরাসরি কিয়স্কে প্রিন্ট পান
+        </p>
+
+        {/* Tab switch on mobile */}
+        <div className="flex justify-center gap-2 mt-4 lg:hidden">
+          <button
+            onClick={() => setActiveTab('edit')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold ${
+              activeTab === 'edit' ? 'bg-emerald-600 text-white' : 'bg-gray-800 text-gray-400'
+            }`}
+          >
+            ✏️ তথ্য পূরণ করুন
+          </button>
+          <button
+            onClick={() => setActiveTab('preview')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold ${
+              activeTab === 'preview' ? 'bg-emerald-600 text-white' : 'bg-gray-800 text-gray-400'
+            }`}
+          >
+            👁️ সিভি প্রিভিউ দেখুন
+          </button>
+        </div>
+      </div>
+
+      <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Form Inputs */}
+        <div
+          className={`lg:col-span-7 space-y-4 ${
+            activeTab === 'preview' ? 'hidden lg:block' : 'block'
+          }`}
+        >
+          {/* Personal Info */}
+          <div className="bg-gray-900/90 rounded-3xl p-5 border border-gray-800 shadow-xl space-y-3">
+            <h2 className="text-sm font-bold text-emerald-400 flex items-center gap-2">
+              <User className="w-4 h-4" />
+              <span>১. ব্যক্তিগত তথ্য (Personal Details)</span>
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs text-gray-300 block mb-1">পূর্ণ নাম</label>
+                <input
+                  type="text"
+                  value={personal.name}
+                  onChange={(e) => setPersonal({ ...personal, name: e.target.value })}
+                  className="w-full bg-gray-800 text-white rounded-xl px-3 py-2 text-xs sm:text-sm border border-gray-700"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-gray-300 block mb-1">পিতার নাম</label>
+                <input
+                  type="text"
+                  value={personal.fatherName}
+                  onChange={(e) => setPersonal({ ...personal, fatherName: e.target.value })}
+                  className="w-full bg-gray-800 text-white rounded-xl px-3 py-2 text-xs sm:text-sm border border-gray-700"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-gray-300 block mb-1">মোবাইল নম্বর</label>
+                <input
+                  type="text"
+                  value={personal.phone}
+                  onChange={(e) => {
+                    setPersonal({ ...personal, phone: e.target.value });
+                    setOrderPhone(e.target.value);
+                  }}
+                  className="w-full bg-gray-800 text-white rounded-xl px-3 py-2 text-xs sm:text-sm border border-gray-700 font-mono"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-gray-300 block mb-1">ইমেইল</label>
+                <input
+                  type="email"
+                  value={personal.email}
+                  onChange={(e) => setPersonal({ ...personal, email: e.target.value })}
+                  className="w-full bg-gray-800 text-white rounded-xl px-3 py-2 text-xs sm:text-sm border border-gray-700"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="text-xs text-gray-300 block mb-1">বর্তমান ঠিকানা</label>
+                <input
+                  type="text"
+                  value={personal.address}
+                  onChange={(e) => setPersonal({ ...personal, address: e.target.value })}
+                  className="w-full bg-gray-800 text-white rounded-xl px-3 py-2 text-xs sm:text-sm border border-gray-700"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Career Objective */}
+          <div className="bg-gray-900/90 rounded-3xl p-5 border border-gray-800 shadow-xl space-y-2">
+            <h2 className="text-sm font-bold text-emerald-400 flex items-center gap-2">
+              <Sparkles className="w-4 h-4" />
+              <span>২. ক্যারিয়ার অবজেক্টিভ (Objective)</span>
+            </h2>
+            <textarea
+              rows={3}
+              value={objective}
+              onChange={(e) => setObjective(e.target.value)}
+              className="w-full bg-gray-800 text-white rounded-xl p-3 text-xs sm:text-sm border border-gray-700"
+            />
+          </div>
+
+          {/* Educations */}
+          <div className="bg-gray-900/90 rounded-3xl p-5 border border-gray-800 shadow-xl space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-emerald-400 flex items-center gap-2">
+                <GraduationCap className="w-4 h-4" />
+                <span>৩. শিক্ষাগত যোগ্যতা (Education)</span>
+              </h2>
+              <button
+                type="button"
+                onClick={handleAddEducation}
+                className="text-xs bg-emerald-700 hover:bg-emerald-600 px-2.5 py-1 rounded-lg flex items-center gap-1 text-white font-bold"
+              >
+                <Plus className="w-3 h-3" /> নতুন ডিগ্রি
+              </button>
+            </div>
+            {educations.map((edu, idx) => (
+              <div
+                key={idx}
+                className="p-3 bg-gray-850 rounded-xl border border-gray-700/60 grid grid-cols-2 sm:grid-cols-4 gap-2 relative"
+              >
+                <input
+                  type="text"
+                  placeholder="ডিগ্রি (যেমন: B.Sc.)"
+                  value={edu.degree}
+                  onChange={(e) => {
+                    const list = [...educations];
+                    list[idx].degree = e.target.value;
+                    setEducations(list);
+                  }}
+                  className="bg-gray-800 rounded-lg p-2 text-xs text-white border border-gray-700"
+                />
+                <input
+                  type="text"
+                  placeholder="প্রতিষ্ঠান (Board/Uni)"
+                  value={edu.institute}
+                  onChange={(e) => {
+                    const list = [...educations];
+                    list[idx].institute = e.target.value;
+                    setEducations(list);
+                  }}
+                  className="bg-gray-800 rounded-lg p-2 text-xs text-white border border-gray-700"
+                />
+                <input
+                  type="text"
+                  placeholder="সাল (Year)"
+                  value={edu.year}
+                  onChange={(e) => {
+                    const list = [...educations];
+                    list[idx].year = e.target.value;
+                    setEducations(list);
+                  }}
+                  className="bg-gray-800 rounded-lg p-2 text-xs text-white border border-gray-700"
+                />
+                <div className="flex items-center gap-1">
+                  <input
+                    type="text"
+                    placeholder="GPA/CGPA"
+                    value={edu.result}
+                    onChange={(e) => {
+                      const list = [...educations];
+                      list[idx].result = e.target.value;
+                      setEducations(list);
+                    }}
+                    className="w-full bg-gray-800 rounded-lg p-2 text-xs text-white border border-gray-700"
+                  />
+                  {educations.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveEducation(idx)}
+                      className="p-1 text-red-400 hover:bg-gray-700 rounded"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Skills & Experience */}
+          <div className="bg-gray-900/90 rounded-3xl p-5 border border-gray-800 shadow-xl space-y-3">
+            <h2 className="text-sm font-bold text-emerald-400 flex items-center gap-2">
+              <Briefcase className="w-4 h-4" />
+              <span>৪. অভিজ্ঞতা ও দক্ষতা</span>
+            </h2>
+            <div>
+              <label className="text-xs text-gray-300 block mb-1">দক্ষতা (Skills)</label>
+              <input
+                type="text"
+                value={skills}
+                onChange={(e) => setSkills(e.target.value)}
+                className="w-full bg-gray-800 text-white rounded-xl px-3 py-2 text-xs sm:text-sm border border-gray-700"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-gray-300 block mb-1">কাজের অভিজ্ঞতা (Work Experience)</label>
+              <input
+                type="text"
+                value={experience}
+                onChange={(e) => setExperience(e.target.value)}
+                className="w-full bg-gray-800 text-white rounded-xl px-3 py-2 text-xs sm:text-sm border border-gray-700"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column: Live A4 Preview & Print Bar */}
+        <div
+          className={`lg:col-span-5 space-y-4 ${
+            activeTab === 'edit' ? 'hidden lg:block' : 'block'
+          }`}
+        >
+          {/* A4 Paper Simulated Container */}
+          <div className="bg-white text-gray-900 rounded-2xl p-6 shadow-2xl border border-gray-300 min-h-[460px] text-left text-xs leading-relaxed font-sans">
+            <div className="border-b-2 border-emerald-600 pb-3 mb-3">
+              <h2 className="text-lg font-black text-emerald-800 uppercase tracking-wide">
+                {personal.name || 'FULL NAME'}
+              </h2>
+              <div className="text-[10px] text-gray-600 mt-1 flex flex-wrap gap-x-3">
+                <span>📱 {personal.phone}</span>
+                <span>✉️ {personal.email}</span>
+                <span>📍 {personal.address}</span>
+              </div>
+            </div>
+
+            <div className="mb-3">
+              <h4 className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider border-b border-gray-200 pb-0.5 mb-1">
+                Career Objective
+              </h4>
+              <p className="text-[10px] text-gray-700 leading-normal">{objective}</p>
+            </div>
+
+            <div className="mb-3">
+              <h4 className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider border-b border-gray-200 pb-0.5 mb-1">
+                Academic Qualifications
+              </h4>
+              <div className="space-y-1">
+                {educations.map((e, idx) => (
+                  <div key={idx} className="flex justify-between text-[10px] text-gray-800">
+                    <span className="font-semibold">{e.degree}</span>
+                    <span className="text-gray-500">{e.institute} ({e.year}) — GPA {e.result}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="mb-3">
+              <h4 className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider border-b border-gray-200 pb-0.5 mb-1">
+                Skills & Competencies
+              </h4>
+              <p className="text-[10px] text-gray-700">{skills}</p>
+            </div>
+
+            <div>
+              <h4 className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider border-b border-gray-200 pb-0.5 mb-1">
+                Experience
+              </h4>
+              <p className="text-[10px] text-gray-700">{experience}</p>
+            </div>
+          </div>
+
+          {/* Print Order Card */}
+          <div className="bg-gray-900/90 rounded-3xl p-5 border border-gray-800 shadow-xl space-y-3">
+            <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+              প্রিন্ট সেটিংস ও অর্ডার
+            </h3>
+
+            {/* Color toggle */}
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-gray-300 font-semibold">প্রিন্ট মোড:</span>
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setIsColor(false)}
+                  className={`px-3 py-1.5 rounded-lg font-bold ${
+                    !isColor ? 'bg-gray-700 text-white' : 'bg-gray-800 text-gray-400'
+                  }`}
+                >
+                  সাদা-কালো (৳৫)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsColor(true)}
+                  className={`px-3 py-1.5 rounded-lg font-bold ${
+                    isColor ? 'bg-emerald-600 text-white' : 'bg-gray-800 text-gray-400'
+                  }`}
+                >
+                  রঙিন (৳১৫)
+                </button>
+              </div>
+            </div>
+
+            {/* Copies */}
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-gray-300 font-semibold">কপি সংখ্যা:</span>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setCopyCount(Math.max(1, copyCount - 1))}
+                  className="w-6 h-6 rounded bg-gray-800 text-white font-bold"
+                >
+                  -
+                </button>
+                <span className="w-6 text-center font-mono font-bold text-white">
+                  {copyCount}
+                </span>
+                <button
+                  onClick={() => setCopyCount(copyCount + 1)}
+                  className="w-6 h-6 rounded bg-gray-800 text-white font-bold"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            {/* Phone */}
+            <div>
+              <label className="text-xs text-gray-300 block mb-1">
+                টোকেন গ্রহণের মোবাইল নম্বর:
+              </label>
+              <input
+                type="tel"
+                value={orderPhone}
+                onChange={(e) => setOrderPhone(e.target.value)}
+                placeholder="01XXXXXXXXX"
+                className="w-full bg-gray-800 text-white rounded-xl px-3 py-2 text-xs sm:text-sm font-mono border border-gray-700"
+              />
+            </div>
+
+            {/* Bill summary */}
+            <div className="pt-2 border-t border-gray-800 flex justify-between items-center text-sm">
+              <span className="font-bold text-white">মোট বিল:</span>
+              <span className="text-xl font-black text-green-400 font-mono">
+                ৳{calculateTotal()}
+              </span>
+            </div>
+
+            {error && (
+              <div className="p-2.5 bg-red-950/70 border border-red-500/40 rounded-xl text-xs text-red-300 text-center font-bold">
+                {error}
+              </div>
+            )}
+
+            <button
+              onClick={handleSubmit}
+              disabled={submitting}
+              className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-2xl py-3.5 font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 active:scale-95 transition-all disabled:opacity-50 cursor-pointer"
+            >
+              {submitting ? (
+                <>
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                  <span>সিভি প্রসেস হচ্ছে...</span>
+                </>
+              ) : (
+                <>
+                  <Printer className="w-4 h-4" />
+                  <span>সিভি প্রিন্ট নিশ্চিত করুন (৳{calculateTotal()})</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function CvGeneratorPage() {
+  return (
+    <Suspense fallback={<LoadingSpinner fullPage message="সিভি জেনারেটর লোড হচ্ছে..." />}>
+      <CvGeneratorContent />
+    </Suspense>
+  );
+}

@@ -1,0 +1,757 @@
+'use client';
+
+import React, { useState, useRef, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Camera,
+  Upload,
+  Sparkles,
+  Sliders,
+  Printer,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  RefreshCw,
+  Scissors,
+  Layers,
+  ShieldCheck,
+  User,
+  Phone,
+  Image as ImageIcon,
+  CheckCircle2,
+} from 'lucide-react';
+import { apiClient } from '@/lib/apiClient';
+import { useJobStore } from '@/store/job.store';
+import TokenSuccessScreen from '@/components/TokenSuccessScreen';
+import LoadingSpinner from '@/components/LoadingSpinner';
+
+const BD_GOVT_PRESETS = [
+  {
+    id: 'BD_PASSPORT',
+    name: 'বাংলাদেশ ই-পাসপোর্ট',
+    spec: '45x55mm • সাদা ব্যাকগ্রাউন্ড',
+    bgColor: '#FFFFFF',
+    layout: '4_passport',
+    suit: 'suit_navy',
+    price: 50,
+  },
+  {
+    id: 'BD_NID',
+    name: 'জাতীয় পরিচয়পত্র / NID',
+    spec: '40x50mm • হালকা নীল ব্যাকগ্রাউন্ড',
+    bgColor: '#38BDF8',
+    layout: '4_passport',
+    suit: 'none',
+    price: 50,
+  },
+  {
+    id: 'JOB_INTERVIEW',
+    name: 'চাকরি ও ভাইভা স্পেশাল',
+    spec: '35x45mm • ফর্মাল স্যুট ও টাই',
+    bgColor: '#FFFFFF',
+    layout: '8_passport',
+    suit: 'suit_black',
+    price: 80,
+  },
+  {
+    id: 'STAMP_SIZE',
+    name: 'স্ট্যাম্প সাইজ ফটো',
+    spec: '20x25mm • ১২ কপি শীট',
+    bgColor: '#FFFFFF',
+    layout: 'stamp_combo',
+    suit: 'none',
+    price: 40,
+  },
+];
+
+const BG_COLORS = [
+  { name: 'সাদা (White)', hex: '#FFFFFF', border: 'border-gray-300' },
+  { name: 'হালকা নীল (Sky Blue)', hex: '#38BDF8', border: 'border-sky-400' },
+  { name: 'রয়্যাল ব্লু (Royal Blue)', hex: '#1D4ED8', border: 'border-blue-600' },
+  { name: 'হালকা গ্রে (Off White)', hex: '#F1F5F9', border: 'border-slate-300' },
+  { name: 'গাঢ় লাল (Crimson)', hex: '#991B1B', border: 'border-red-700' },
+];
+
+const SUIT_OPTIONS = [
+  { id: 'none', label: 'নিজের পোশাক', emoji: '👕' },
+  { id: 'suit_navy', label: 'নেভি ব্লু স্যুট', emoji: '👔' },
+  { id: 'suit_black', label: 'কালো ব্লেজার ও টাই', emoji: '🤵' },
+  { id: 'suit_female', label: 'ফর্মাল নারী ব্লেজার', emoji: '👩‍💼' },
+  { id: 'traditional', label: 'পাঞ্জাবি ও কটি', emoji: '🥻' },
+];
+
+function PhotoStudioContent() {
+  const searchParams = useSearchParams();
+  const kioskId = searchParams.get('kiosk') || 'KIOSK-01';
+
+  const { customerPhone, setCustomerPhone, setCurrentJob } = useJobStore();
+
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  // AI & Studio Settings
+  const [activePreset, setActivePreset] = useState<string>('BD_PASSPORT');
+  const [bgColor, setBgColor] = useState<string>('#FFFFFF');
+  const [suitType, setSuitType] = useState<string>('suit_navy');
+  const [brightness, setBrightness] = useState<number>(0);
+  const [contrast, setContrast] = useState<number>(0);
+  const [smoothing, setSmoothing] = useState<number>(10);
+  const [layoutPreset, setLayoutPreset] = useState<string>('4_passport');
+  const [paperType, setPaperType] = useState<'GLOSSY' | 'MATTE'>('GLOSSY');
+  const [copyCount, setCopyCount] = useState<number>(1);
+
+  // Customer Contact
+  const [phone, setPhone] = useState<string>(customerPhone || '');
+  const [customerName, setCustomerName] = useState<string>('');
+
+  // Submit / Processing State
+  const [submitting, setSubmitting] = useState<boolean>(false);
+  const [completedJob, setCompletedJob] = useState<{
+    token: string;
+    jobId: string;
+    totalAmount: number;
+  } | null>(null);
+  const [error, setError] = useState<string>('');
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      setSelectedFile(file);
+      setPreviewUrl(URL.createObjectURL(file));
+      setStep(2);
+    }
+  };
+
+  const applyGovtPreset = (p: typeof BD_GOVT_PRESETS[0]) => {
+    setActivePreset(p.id);
+    setBgColor(p.bgColor);
+    setLayoutPreset(p.layout);
+    setSuitType(p.suit);
+  };
+
+  const calculateTotal = () => {
+    let unit = 50;
+    if (layoutPreset === '8_passport') unit = 80;
+    if (layoutPreset === 'stamp_combo') unit = 40;
+    return unit * copyCount;
+  };
+
+  const handleSubmit = async () => {
+    if (!selectedFile) {
+      setError('অনুগ্রহ করে একটি ছবি নির্বাচন করুন।');
+      setStep(1);
+      return;
+    }
+    if (!phone || phone.length < 11) {
+      setError('সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।');
+      return;
+    }
+
+    setSubmitting(true);
+    setError('');
+
+    try {
+      const formData = new FormData();
+      formData.append('image', selectedFile);
+      formData.append('kioskId', kioskId);
+      formData.append('phone', phone.trim());
+      if (customerName) formData.append('name', customerName.trim());
+      formData.append('bgColor', bgColor);
+      formData.append('layoutPreset', layoutPreset);
+      formData.append('govtPreset', activePreset);
+      formData.append('suitType', suitType);
+      formData.append('brightness', String(brightness));
+      formData.append('contrast', String(contrast));
+      formData.append('smoothing', String(smoothing));
+      formData.append('copyCount', String(copyCount));
+      formData.append('paperType', paperType);
+      formData.append('unitPrice', String(calculateTotal() / copyCount));
+
+      const res = await apiClient.post('/v1/photo-studio/upload', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+
+      const data = res.data;
+      if (data && data.token) {
+        setCustomerPhone(phone.trim());
+        setCurrentJob(data.token, data.jobId);
+        setCompletedJob({
+          token: data.token,
+          jobId: data.jobId,
+          totalAmount: calculateTotal(),
+        });
+      } else {
+        throw new Error('টোকেন জেনারেট করা যায়নি।');
+      }
+    } catch (err: any) {
+      setError(err.message || 'ফটো প্রসেসিং জমা দিতে সমস্যা হয়েছে।');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // If completed, show TokenSuccessScreen
+  if (completedJob) {
+    return (
+      <TokenSuccessScreen
+        token={completedJob.token}
+        phone={phone}
+        kioskId={kioskId}
+        title="AI ফটো অর্ডার নিশ্চিত হয়েছে!"
+        subtitle="আপনার ছবি প্রসেস ও প্রিন্ট কিউতে যুক্ত হয়েছে"
+        totalAmount={completedJob.totalAmount}
+        jobType="photo"
+      />
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-950 text-white p-3 sm:p-6 pb-24">
+      {/* Top Header */}
+      <div className="max-w-2xl mx-auto flex items-center justify-between py-2 mb-3">
+        <Link
+          href={`/${kioskId ? `?kiosk=${kioskId}` : ''}`}
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-400 hover:text-white bg-gray-900 border border-gray-800 px-3 py-1.5 rounded-xl transition-all"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>হোম</span>
+        </Link>
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 bg-blue-900/40 text-blue-300 rounded-full border border-blue-700/50">
+            AI Photo Studio v2.0
+          </span>
+        </div>
+      </div>
+
+      {/* Step Indicators */}
+      <div className="max-w-2xl mx-auto mb-5">
+        <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
+          {[
+            { s: 1, label: '১. আপলোড' },
+            { s: 2, label: '২. AI এডিট' },
+            { s: 3, label: '৩. সাইজ' },
+            { s: 4, label: '৪. প্রিন্ট' },
+          ].map(({ s, label }) => (
+            <button
+              key={s}
+              onClick={() => {
+                if (previewUrl || s === 1) setStep(s as any);
+              }}
+              className={`py-2 px-1 text-center rounded-xl text-xs font-bold transition-all ${
+                step === s
+                  ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30 ring-2 ring-blue-400/40'
+                  : step > s
+                  ? 'bg-green-950/70 text-green-300 border border-green-700/50'
+                  : 'bg-gray-900 text-gray-500 border border-gray-800'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="max-w-2xl mx-auto">
+        {/* Step 1: Upload Photo */}
+        {step === 1 && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="space-y-4"
+          >
+            <div className="bg-gray-900/90 rounded-3xl p-6 sm:p-8 border border-gray-800 text-center shadow-xl">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+
+              <div
+                onClick={() => fileInputRef.current?.click()}
+                className="border-2 border-dashed border-gray-700 hover:border-blue-500 rounded-2xl p-8 sm:p-12 cursor-pointer transition-all hover:bg-gray-800/40 flex flex-col items-center justify-center group"
+              >
+                <div className="w-20 h-20 rounded-full bg-blue-600/20 text-blue-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-inner">
+                  <Camera className="w-10 h-10" />
+                </div>
+                <h3 className="text-lg font-bold text-white mb-1">
+                  ছবি তুলুন অথবা গ্যালারি থেকে আপলোড করুন
+                </h3>
+                <p className="text-gray-400 text-xs sm:text-sm max-w-sm mb-4">
+                  স্মার্টফোন ক্যামেরা দিয়ে তোলা ছবি দিন — ব্যাকগ্রাউন্ড রিমুভ ও ফটোশপ রিটাচিং স্বয়ংক্রিয়ভাবে হবে
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <span className="px-3 py-1.5 bg-blue-600 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-md">
+                    <Upload className="w-3.5 h-3.5" /> গ্যালারি ফাইল বাছুন
+                  </span>
+                </div>
+              </div>
+
+              {/* Tips */}
+              <div className="mt-6 text-left bg-gray-800/40 rounded-2xl p-4 border border-gray-800 text-xs text-gray-300 space-y-1.5">
+                <span className="font-bold text-blue-400 block mb-1">
+                  💡 ভালো ছবির জন্য পরামর্শ:
+                </span>
+                <div>• সোজা ক্যামেরার দিকে তাকিয়ে স্বাভাবিক আলোতে ছবি তুলুন</div>
+                <div>• মুখের উপর অতিরিক্ত ছায়া যেন না থাকে</div>
+                <div>• চশমার ফ্রেম চোখের ওপর বাধা সৃষ্টি না করলে ভালো হয়</div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        {/* Step 2: AI Retouch & Attire Styling */}
+        {step === 2 && previewUrl && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="space-y-4"
+          >
+            {/* Live Interactive Photo Canvas Preview */}
+            <div className="bg-gray-900/90 rounded-3xl p-5 border border-gray-800 shadow-xl flex flex-col items-center">
+              <div
+                className="w-48 h-60 rounded-2xl relative overflow-hidden shadow-2xl border-4 border-white/90 transition-all"
+                style={{
+                  backgroundColor: bgColor,
+                }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={previewUrl}
+                  alt="Live Preview"
+                  className="w-full h-full object-cover relative z-10 transition-all"
+                  style={{
+                    filter: `brightness(${100 + brightness}%) contrast(${100 + contrast}%) blur(${
+                      smoothing > 20 ? 0.4 : 0
+                    }px)`,
+                  }}
+                />
+
+                {/* Suit Overlay Indicator if enabled */}
+                {suitType !== 'none' && (
+                  <div className="absolute bottom-0 inset-x-0 z-20 pointer-events-none flex flex-col items-center">
+                    <div className="text-4xl drop-shadow-lg -mb-2">
+                      {SUIT_OPTIONS.find((s) => s.id === suitType)?.emoji}
+                    </div>
+                  </div>
+                )}
+
+                <div className="absolute top-2 right-2 z-30 bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-full text-[9px] font-mono font-bold text-white border border-white/20">
+                  {layoutPreset === '4_passport' ? '45×55mm' : '35×45mm'}
+                </div>
+              </div>
+              <span className="text-[11px] text-gray-400 mt-2 font-medium">
+                লাইভ প্রিভিউ (ব্যাকগ্রাউন্ড ও স্যুট সিমুলেশন)
+              </span>
+            </div>
+
+            {/* BD Govt Quick Presets */}
+            <div className="bg-gray-900/90 rounded-3xl p-4 border border-gray-800 shadow-lg">
+              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block mb-2.5">
+                বাংলাদেশ সরকারি ফরম্যাট প্রিসেট:
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                {BD_GOVT_PRESETS.map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => applyGovtPreset(p)}
+                    className={`p-3 rounded-2xl text-left border transition-all ${
+                      activePreset === p.id
+                        ? 'bg-blue-600/20 border-blue-500 text-white shadow-md'
+                        : 'bg-gray-800/60 border-gray-700/60 text-gray-300 hover:bg-gray-800'
+                    }`}
+                  >
+                    <div className="font-bold text-xs sm:text-sm">{p.name}</div>
+                    <div className="text-[10px] text-gray-400 mt-0.5">{p.spec}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Custom Background Color Picker */}
+            <div className="bg-gray-900/90 rounded-3xl p-4 border border-gray-800 shadow-lg">
+              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block mb-2.5">
+                ব্যাকগ্রাউন্ড কালার নির্বাচন:
+              </span>
+              <div className="flex items-center gap-3 overflow-x-auto pb-1">
+                {BG_COLORS.map((bg) => (
+                  <button
+                    key={bg.hex}
+                    onClick={() => setBgColor(bg.hex)}
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center border-2 transition-all shadow-md relative ${
+                      bg.border
+                    } ${bgColor === bg.hex ? 'scale-110 ring-2 ring-blue-500' : 'opacity-80'}`}
+                    style={{ backgroundColor: bg.hex }}
+                    title={bg.name}
+                  >
+                    {bgColor === bg.hex && (
+                      <Check className={`w-5 h-5 ${bg.hex === '#FFFFFF' ? 'text-black' : 'text-white'}`} />
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Attire / Suit Changer */}
+            <div className="bg-gray-900/90 rounded-3xl p-4 border border-gray-800 shadow-lg">
+              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block mb-2.5">
+                পোশাক / স্যুট চেঞ্জার (AI Suit):
+              </span>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {SUIT_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    onClick={() => setSuitType(opt.id)}
+                    className={`p-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 transition-all ${
+                      suitType === opt.id
+                        ? 'bg-indigo-600 text-white border-indigo-400 shadow-md'
+                        : 'bg-gray-800 text-gray-300 border-gray-700 hover:bg-gray-700'
+                    }`}
+                  >
+                    <span className="text-lg">{opt.emoji}</span>
+                    <span className="truncate">{opt.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Retouch Sliders */}
+            <div className="bg-gray-900/90 rounded-3xl p-4 border border-gray-800 shadow-lg space-y-3">
+              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block">
+                AI রিটাচিং ও ব্রাইটনেস অ্যাডজাস্ট:
+              </span>
+              <div>
+                <div className="flex justify-between text-xs text-gray-300 mb-1">
+                  <span>উজ্জ্বলতা (Brightness)</span>
+                  <span className="font-mono">{brightness > 0 ? `+${brightness}` : brightness}</span>
+                </div>
+                <input
+                  type="range"
+                  min="-30"
+                  max="30"
+                  value={brightness}
+                  onChange={(e) => setBrightness(Number(e.target.value))}
+                  className="w-full accent-blue-500"
+                />
+              </div>
+
+              <div>
+                <div className="flex justify-between text-xs text-gray-300 mb-1">
+                  <span>কনট্রাস্ট (Contrast)</span>
+                  <span className="font-mono">{contrast > 0 ? `+${contrast}` : contrast}</span>
+                </div>
+                <input
+                  type="range"
+                  min="-30"
+                  max="30"
+                  value={contrast}
+                  onChange={(e) => setContrast(Number(e.target.value))}
+                  className="w-full accent-blue-500"
+                />
+              </div>
+            </div>
+
+            {/* Navigation buttons */}
+            <div className="flex gap-3 pt-2">
+              <button
+                onClick={() => setStep(1)}
+                className="flex-1 bg-gray-800 hover:bg-gray-700 text-white rounded-2xl py-3.5 font-bold text-sm"
+              >
+                ছবি পরিবর্তন
+              </button>
+              <button
+                onClick={() => setStep(3)}
+                className="flex-2 bg-blue-600 hover:bg-blue-500 text-white rounded-2xl py-3.5 font-bold text-sm flex items-center justify-center gap-1.5 shadow-lg shadow-blue-600/30"
+              >
+                <span>পরের ধাপ: সাইজ নির্বাচন</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          </motion.div>
+        )}
+
+        {/* Step 3: Size & Print Sheet Layout */}
+        {step === 3 && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="space-y-4"
+          >
+            {/* Sheet Layout Preview */}
+            <div className="bg-gray-900/90 rounded-3xl p-5 border border-gray-800 shadow-xl flex flex-col items-center">
+              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">
+                কাটিং গাইডলাইন সহ প্রিন্ট শিট প্রিভিউ:
+              </span>
+              <div className="w-64 bg-white p-3 rounded-2xl shadow-2xl border-2 border-gray-300 grid grid-cols-2 gap-2">
+                {[...Array(layoutPreset === '8_passport' ? 8 : 4)].map((_, i) => (
+                  <div
+                    key={i}
+                    className="aspect-[35/45] rounded-md relative overflow-hidden border border-dashed border-gray-400"
+                    style={{ backgroundColor: bgColor }}
+                  >
+                    {previewUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={previewUrl}
+                        alt="Sheet Item"
+                        className="w-full h-full object-cover"
+                        style={{
+                          filter: `brightness(${100 + brightness}%) contrast(${100 + contrast}%)`,
+                        }}
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-center gap-1.5 text-xs text-gray-400 mt-3">
+                <Scissors className="w-3.5 h-3.5 text-blue-400" />
+                <span>প্রিন্ট শেষে সহজে কাটার জন্য ড্যাশড বর্ডার থাকবে</span>
+              </div>
+            </div>
+
+            {/* Layout Presets Selection */}
+            <div className="bg-gray-900/90 rounded-3xl p-4 border border-gray-800 shadow-lg">
+              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block mb-2.5">
+                প্রিন্ট সাইজ ও কপি ফরম্যাট:
+              </span>
+              <div className="space-y-2">
+                {[
+                  {
+                    id: '4_passport',
+                    title: '৪ কপি পাসপোর্ট সাইজ (১ শিট)',
+                    sub: 'স্ট্যান্ডার্ড ৪R ফটো পেপারে ৪টি পাসপোর্ট ছবি',
+                    price: '৳৫০',
+                  },
+                  {
+                    id: '8_passport',
+                    title: '৮ কপি পাসপোর্ট সাইজ (১ শিট)',
+                    sub: 'চাকরি বা ভিসার জন্য একসাথে ৮ কপি',
+                    price: '৳৮০',
+                  },
+                  {
+                    id: 'stamp_combo',
+                    title: '১২ কপি স্ট্যাম্প সাইজ কম্বো',
+                    sub: 'স্কুল, কলেজ ও ব্যাংক ফর্মের জন্য ১২টি স্ট্যাম্প ছবি',
+                    price: '৳৪০',
+                  },
+                ].map((l) => (
+                  <div
+                    key={l.id}
+                    onClick={() => setLayoutPreset(l.id)}
+                    className={`p-3.5 rounded-2xl border cursor-pointer transition-all flex items-center justify-between ${
+                      layoutPreset === l.id
+                        ? 'bg-blue-600/20 border-blue-500 text-white'
+                        : 'bg-gray-800/60 border-gray-700/60 text-gray-300 hover:bg-gray-800'
+                    }`}
+                  >
+                    <div>
+                      <div className="font-bold text-sm">{l.title}</div>
+                      <div className="text-xs text-gray-400 mt-0.5">{l.sub}</div>
+                    </div>
+                    <span className="font-bold text-green-400 text-sm font-mono">
+                      {l.price}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Paper Selection */}
+            <div className="bg-gray-900/90 rounded-3xl p-4 border border-gray-800 shadow-lg">
+              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block mb-2.5">
+                ফটো পেপার কোয়ালিটি:
+              </span>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  onClick={() => setPaperType('GLOSSY')}
+                  className={`p-3 rounded-2xl border text-left transition-all ${
+                    paperType === 'GLOSSY'
+                      ? 'bg-blue-600 text-white border-blue-400 shadow-md'
+                      : 'bg-gray-800 text-gray-300 border-gray-700'
+                  }`}
+                >
+                  <div className="font-bold text-sm">✨ হাই-গ্লসি ফটো পেপার</div>
+                  <div className="text-[11px] opacity-80 mt-0.5">চকচকে প্রিমিয়াম ফিনিশ</div>
+                </button>
+                <button
+                  onClick={() => setPaperType('MATTE')}
+                  className={`p-3 rounded-2xl border text-left transition-all ${
+                    paperType === 'MATTE'
+                      ? 'bg-blue-600 text-white border-blue-400 shadow-md'
+                      : 'bg-gray-800 text-gray-300 border-gray-700'
+                  }`}
+                >
+                  <div className="font-bold text-sm">📄 ম্যাট ফটো পেপার</div>
+                  <div className="text-[11px] opacity-80 mt-0.5">স্মুথ নন-গ্লেয়ার ফিনিশ</div>
+                </button>
+              </div>
+            </div>
+
+            {/* Navigation buttons */}
+            <div className="flex gap-3 pt-2">
+              <button
+                onClick={() => setStep(2)}
+                className="flex-1 bg-gray-800 hover:bg-gray-700 text-white rounded-2xl py-3.5 font-bold text-sm"
+              >
+                আগের ধাপ
+              </button>
+              <button
+                onClick={() => setStep(4)}
+                className="flex-2 bg-blue-600 hover:bg-blue-500 text-white rounded-2xl py-3.5 font-bold text-sm flex items-center justify-center gap-1.5 shadow-lg shadow-blue-600/30"
+              >
+                <span>পরের ধাপ: অর্ডার ও প্রিন্ট</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          </motion.div>
+        )}
+
+        {/* Step 4: Contact & Confirm Order */}
+        {step === 4 && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="space-y-4"
+          >
+            <div className="bg-gray-900/90 rounded-3xl p-6 border border-gray-800 shadow-xl space-y-4">
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <Printer className="w-5 h-5 text-blue-400" />
+                <span>অর্ডার নিশ্চিতকরণ ও টোকেন গ্রহণ</span>
+              </h2>
+
+              {/* Phone Input (Required for Reprint & Token linking) */}
+              <div>
+                <label className="text-xs font-bold text-gray-300 block mb-1.5">
+                  মোবাইল নম্বর <span className="text-red-400">*</span> (টোকেন সেভ ও রিপ্রিন্টের জন্য)
+                </label>
+                <div className="relative">
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="01XXXXXXXXX"
+                    maxLength={14}
+                    className="w-full bg-gray-800 text-white rounded-2xl px-4 py-3.5 pl-11 text-base font-mono border border-gray-700 focus:outline-none focus:border-blue-500"
+                  />
+                  <Phone className="w-5 h-5 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                </div>
+              </div>
+
+              {/* Customer Name */}
+              <div>
+                <label className="text-xs font-bold text-gray-300 block mb-1.5">
+                  আপনার নাম (ঐচ্ছিক)
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="যেমন: মোঃ সাকিব হোসেন"
+                    className="w-full bg-gray-800 text-white rounded-2xl px-4 py-3.5 pl-11 text-sm border border-gray-700 focus:outline-none focus:border-blue-500"
+                  />
+                  <User className="w-5 h-5 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                </div>
+              </div>
+
+              {/* Number of Copies Stepper */}
+              <div className="flex items-center justify-between p-3.5 bg-gray-800/80 rounded-2xl border border-gray-700">
+                <div>
+                  <div className="font-bold text-sm text-white">শিট সংখ্যা (Copies)</div>
+                  <div className="text-xs text-gray-400">প্রতি শিটে সিলেক্টেড ছবি থাকবে</div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setCopyCount(Math.max(1, copyCount - 1))}
+                    className="w-8 h-8 rounded-xl bg-gray-700 text-white font-bold flex items-center justify-center hover:bg-gray-600"
+                  >
+                    -
+                  </button>
+                  <span className="w-8 text-center font-mono font-bold text-white text-lg">
+                    {copyCount}
+                  </span>
+                  <button
+                    onClick={() => setCopyCount(copyCount + 1)}
+                    className="w-8 h-8 rounded-xl bg-gray-700 text-white font-bold flex items-center justify-center hover:bg-gray-600"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              {/* Bill Summary */}
+              <div className="bg-blue-950/40 rounded-2xl p-4 border border-blue-600/30 space-y-2 text-sm">
+                <div className="flex justify-between text-gray-300">
+                  <span>সার্ভিস:</span>
+                  <span className="font-semibold text-white">AI Photo Studio Print</span>
+                </div>
+                <div className="flex justify-between text-gray-300">
+                  <span>কাগজ:</span>
+                  <span className="font-semibold text-white">{paperType}</span>
+                </div>
+                <div className="flex justify-between text-gray-300">
+                  <span>কপি:</span>
+                  <span className="font-mono font-semibold text-white">{copyCount} শিট</span>
+                </div>
+                <div className="pt-2 border-t border-blue-600/30 flex justify-between items-center">
+                  <span className="font-bold text-white">মোট প্রদেয় বিল:</span>
+                  <span className="text-2xl font-black text-green-400 font-mono">
+                    ৳{calculateTotal()}
+                  </span>
+                </div>
+              </div>
+
+              {error && (
+                <div className="p-3 bg-red-950/70 border border-red-500/40 rounded-xl text-xs text-red-300 text-center font-bold">
+                  {error}
+                </div>
+              )}
+
+              {/* Submit Button */}
+              <button
+                onClick={handleSubmit}
+                disabled={submitting}
+                className="w-full bg-gradient-to-r from-green-600 via-emerald-600 to-teal-600 hover:from-green-500 hover:to-teal-500 text-white rounded-2xl py-4 font-bold text-base flex items-center justify-center gap-2 shadow-xl shadow-green-600/30 active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer"
+              >
+                {submitting ? (
+                  <>
+                    <RefreshCw className="w-5 h-5 animate-spin" />
+                    <span>AI প্রসেসিং ও টোকেন তৈরি হচ্ছে...</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-5 h-5 text-yellow-300" />
+                    <span>প্রিন্ট অর্ডার নিশ্চিত করুন (৳{calculateTotal()})</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                onClick={() => setStep(3)}
+                className="w-full bg-gray-800 hover:bg-gray-700 text-white rounded-2xl py-3 font-bold text-xs sm:text-sm"
+              >
+                আগের ধাপে ফিরে যান
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function PhotoStudioPage() {
+  return (
+    <Suspense fallback={<LoadingSpinner fullPage message="AI স্টুডিও লোড হচ্ছে..." />}>
+      <PhotoStudioContent />
+    </Suspense>
+  );
+}

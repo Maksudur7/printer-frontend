@@ -52,10 +52,8 @@ function CheckoutContent() {
 
     try {
       if (selected === 'CASH') {
-        // Simulation: Mark payment as completed for CASH
-        await apiClient.patch(`/v1/order/${orderId}`, {
-          paymentStatus: 'COMPLETED',
-        });
+        // Cash intent only — kiosk hardware will confirm actual payment
+        await apiClient.post(`/v1/payments/cash-intent`, { orderId });
         router.push(`/track?orderId=${orderId}`);
         return;
       }
@@ -66,13 +64,19 @@ function CheckoutContent() {
       });
 
       if (res.data.paymentUrl) {
-        window.location.href = res.data.paymentUrl;
+        // Validate payment URL origin before redirect
+        const TRUSTED_DOMAINS = [
+          'https://sandbox.sslcommerz.com', 'https://securepay.sslcommerz.com',
+          'https://checkout.stripe.com',
+        ];
+        const targetUrl = new URL(res.data.paymentUrl);
+        if (TRUSTED_DOMAINS.some(d => targetUrl.origin === new URL(d).origin)) {
+          window.location.href = res.data.paymentUrl;
+        } else {
+          setPayError('Untrusted payment gateway. Please contact support.');
+        }
       } else {
-        // Fallback for simulation or methods without URL
-        await apiClient.patch(`/v1/order/${orderId}`, {
-          paymentStatus: 'COMPLETED',
-        });
-        router.push(`/track?orderId=${orderId}`);
+        setPayError('Payment gateway unavailable. Please try again.');
       }
     } catch (e: unknown) {
       setPayError(e instanceof Error ? e.message : 'Payment initiation failed.');
@@ -212,7 +216,7 @@ function CheckoutContent() {
                 <div>
                   <p className="text-xs font-bold text-green-800">Cash Payment Instruction</p>
                   <p className="text-[10px] text-green-700 leading-normal mt-1">
-                    Please click "Confirm & Track" below and then insert your cash into the kiosk machine's collector.
+                    Please click &quot;Confirm &amp; Track&quot; below and then insert your cash into the kiosk machine&apos;s collector.
                   </p>
                 </div>
               </motion.div>

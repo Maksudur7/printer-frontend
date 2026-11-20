@@ -19,15 +19,27 @@ export const useAuthStore = create<AuthState>()(
       token: null,
       isApproved: false,
 
-      setAuth: (user, token) => set({ 
-        user, 
-        token, 
-        isApproved: user.role === 'ADMIN' ? (user as any).isApproved : true 
-      }),
+      setAuth: (user, token) => {
+        // Set HTTP cookie for Next.js Edge Middleware
+        if (typeof document !== 'undefined') {
+          document.cookie = `print_auth_token=${token}; path=/; max-age=${7*24*60*60}; SameSite=Lax; Secure`;
+        }
+        set({ 
+          user, 
+          token, 
+          isApproved: user.role === 'ADMIN' ? (user as any).isApproved : true 
+        });
+      },
       
       setApproved: (isApproved) => set({ isApproved }),
       
-      logout: () => set({ user: null, token: null, isApproved: false }),
+      logout: () => {
+        // Clear the auth cookie
+        if (typeof document !== 'undefined') {
+          document.cookie = 'print_auth_token=; path=/; max-age=0; SameSite=Lax; Secure';
+        }
+        set({ user: null, token: null, isApproved: false });
+      },
     }),
     {
       name: 'printer-auth-store',

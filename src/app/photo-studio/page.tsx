@@ -21,9 +21,12 @@ import {
   Phone,
   Image as ImageIcon,
   CheckCircle2,
+  Menu,
+  FileText,
 } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import { useJobStore } from '@/store/job.store';
+import { useDrawerStore } from '@/store/useDrawerStore';
 import TokenSuccessScreen from '@/components/TokenSuccessScreen';
 import LoadingSpinner from '@/components/LoadingSpinner';
 
@@ -86,6 +89,7 @@ function PhotoStudioContent() {
   const searchParams = useSearchParams();
   const kioskId = searchParams.get('kiosk') || 'KIOSK-01';
 
+  const { openDrawer } = useDrawerStore();
   const { customerPhone, setCustomerPhone, setCurrentJob } = useJobStore();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
@@ -216,16 +220,26 @@ function PhotoStudioContent() {
     <div className="min-h-screen bg-gray-950 text-white p-3 sm:p-6 pb-24">
       {/* Top Header */}
       <div className="max-w-2xl mx-auto flex items-center justify-between py-2 mb-3">
-        <Link
-          href={`/${kioskId ? `?kiosk=${kioskId}` : ''}`}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-400 hover:text-white bg-gray-900 border border-gray-800 px-3 py-1.5 rounded-xl transition-all"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>হোম</span>
-        </Link>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 bg-blue-900/40 text-blue-300 rounded-full border border-blue-700/50">
-            AI Photo Studio v2.0
+          <Link
+            href={`/${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-400 hover:text-white bg-gray-900 border border-gray-800 px-3 py-1.5 rounded-xl transition-all"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>হোম</span>
+          </Link>
+          <button
+            type="button"
+            onClick={openDrawer}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#9AD872] bg-gray-900 hover:bg-gray-800 border border-gray-800 px-3 py-1.5 rounded-xl transition-all"
+          >
+            <Menu className="w-3.5 h-3.5" />
+            <span>সার্ভিস মেনু</span>
+          </button>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 bg-green-950 text-[#9AD872] rounded-full border border-green-800">
+            AI Photo Studio
           </span>
         </div>
       </div>

@@ -12,6 +12,8 @@ const statusConfig: Record<KioskStatus, { label: string; bg: string; dot: string
   OFFLINE:       { label: 'OFFLINE',       bg: '#fee2e2', dot: '#ef4444', text: '#991b1b' },
   MAINTENANCE:   { label: 'MAINTENANCE',   bg: '#FFEF91', dot: '#FFA02E', text: '#854d0e' },
   OUT_OF_PAPER:  { label: 'OUT OF PAPER',  bg: '#ffedd5', dot: '#f97316', text: '#9a3412' },
+  OUT_OF_INK:    { label: 'OUT OF INK',    bg: '#fef3c7', dot: '#f59e0b', text: '#78350f' },
+  SYSTEM_ERROR:  { label: 'SYSTEM ERROR',  bg: '#ffe4e6', dot: '#e11d48', text: '#881337' },
 };
 
 export default function StatusBadge({ status, showLabel = true }: StatusBadgeProps) {

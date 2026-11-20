@@ -1,14 +1,16 @@
 'use client';
-import { Kiosk } from '@/lib/types';
+import type { Kiosk, KioskStatus } from '@/lib/types';
 import Link from 'next/link';
 import { MapPin, Cpu, Droplets, FileText, ArrowRight, Sparkles } from 'lucide-react';
 import { motion } from 'framer-motion';
 
-const statusConfig = {
+const statusConfig: Record<KioskStatus, { label: string; color: string; dot: string; glow: string }> = {
   ONLINE:       { label: 'Active',        color: 'text-success',  dot: 'bg-success', glow: 'shadow-success/20' },
   OFFLINE:      { label: 'Offline',       color: 'text-slate-400',  dot: 'bg-slate-400', glow: 'shadow-slate-400/20' },
   MAINTENANCE:  { label: 'Maintenance',   color: 'text-warning', dot: 'bg-warning', glow: 'shadow-warning/20' },
   OUT_OF_PAPER: { label: 'Paper Out',  color: 'text-danger',    dot: 'bg-danger', glow: 'shadow-danger/20' },
+  OUT_OF_INK:   { label: 'Ink Low',    color: 'text-amber-500', dot: 'bg-amber-500', glow: 'shadow-amber-500/20' },
+  SYSTEM_ERROR: { label: 'Error',      color: 'text-rose-500',  dot: 'bg-rose-500',  glow: 'shadow-rose-500/20' },
 };
 
 export default function KioskCard({ kiosk }: { kiosk: Kiosk }) {
@@ -91,7 +93,7 @@ export default function KioskCard({ kiosk }: { kiosk: Kiosk }) {
             #{kiosk.deviceId.slice(0, 8)}
           </div>
           <Link
-            href={`/kiosk/${kiosk.deviceId}`}
+            href={`/upload?kiosk=${kiosk.deviceId}`}
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 8,
               padding: '10px 20px', borderRadius: 100,

@@ -51,7 +51,7 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
 
   // Background & Retouching
   const [bgColor, setBgColor] = useState<string>('#38BDF8');
-  const [backdropStyle, setBackdropStyle] = useState<'studio_flash' | 'flat'>('studio_flash');
+  const [backdropStyle, setBackdropStyle] = useState<'studio_flash' | 'flat'>('flat');
   const [suitType, setSuitType] = useState<string>('suit_navy');
   const [autoRetouch, setAutoRetouch] = useState<boolean>(true);
   const [brightness, setBrightness] = useState<number>(5);

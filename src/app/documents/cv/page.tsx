@@ -302,9 +302,8 @@ function CvGeneratorContent() {
                   placeholder="ডিগ্রি (যেমন: B.Sc.)"
                   value={edu.degree}
                   onChange={(e) => {
-                    const list = [...educations];
-                    list[idx].degree = e.target.value;
-                    setEducations(list);
+                    const val = e.target.value;
+                    setEducations(prev => prev.map((item, i) => i === idx ? { ...item, degree: val } : item));
                   }}
                   className="bg-gray-800 rounded-lg p-2 text-xs text-white border border-gray-700"
                 />
@@ -313,9 +312,8 @@ function CvGeneratorContent() {
                   placeholder="প্রতিষ্ঠান (Board/Uni)"
                   value={edu.institute}
                   onChange={(e) => {
-                    const list = [...educations];
-                    list[idx].institute = e.target.value;
-                    setEducations(list);
+                    const val = e.target.value;
+                    setEducations(prev => prev.map((item, i) => i === idx ? { ...item, institute: val } : item));
                   }}
                   className="bg-gray-800 rounded-lg p-2 text-xs text-white border border-gray-700"
                 />
@@ -324,9 +322,8 @@ function CvGeneratorContent() {
                   placeholder="সাল (Year)"
                   value={edu.year}
                   onChange={(e) => {
-                    const list = [...educations];
-                    list[idx].year = e.target.value;
-                    setEducations(list);
+                    const val = e.target.value;
+                    setEducations(prev => prev.map((item, i) => i === idx ? { ...item, year: val } : item));
                   }}
                   className="bg-gray-800 rounded-lg p-2 text-xs text-white border border-gray-700"
                 />
@@ -336,9 +333,8 @@ function CvGeneratorContent() {
                     placeholder="GPA/CGPA"
                     value={edu.result}
                     onChange={(e) => {
-                      const list = [...educations];
-                      list[idx].result = e.target.value;
-                      setEducations(list);
+                      const val = e.target.value;
+                      setEducations(prev => prev.map((item, i) => i === idx ? { ...item, result: val } : item));
                     }}
                     className="w-full bg-gray-800 rounded-lg p-2 text-xs text-white border border-gray-700"
                   />

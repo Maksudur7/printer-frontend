@@ -44,9 +44,8 @@ export default function AdminUsersPage() {
    const handleApprove = async (id: string) => {
       setActionLoading(id);
       try {
-         // Documentation says: PATCH /v1/auth/user/:id
          await apiClient.patch(`/v1/auth/user/${id}`, { isApproved: true });
-         setUsers(users.map(u => u.id === id ? { ...u, isApproved: true } : u));
+         setUsers(prev => prev.map(u => u.id === id ? { ...u, isApproved: true } : u));
       } catch (err) {
          console.error('Approval failed:', err);
       } finally {
@@ -59,7 +58,7 @@ export default function AdminUsersPage() {
       setActionLoading(id);
       try {
          await apiClient.post(`/v1/auth/delete-user/${id}`);
-         setUsers(users.filter(u => u.id !== id));
+         setUsers(prev => prev.filter(u => u.id !== id));
       } catch (err) {
          console.error('Delete failed:', err);
       } finally {

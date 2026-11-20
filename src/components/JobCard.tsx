@@ -64,32 +64,32 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
     { icon: React.ReactNode; label: string; bg: string; text: string; border: string }
   > = {
     photo: {
-      icon: <Camera className="w-4 h-4 text-blue-400" />,
+      icon: <Camera className="w-4 h-4 text-[var(--color-primary)]" />,
       label: 'ফটো স্টুডিও',
-      bg: 'bg-blue-500/10',
-      text: 'text-blue-400',
-      border: 'border-blue-500/30',
+      bg: 'bg-[var(--color-primary)]/10',
+      text: 'text-[var(--color-primary)]',
+      border: 'border-[var(--color-primary)]/30',
     },
     design: {
-      icon: <Palette className="w-4 h-4 text-orange-400" />,
+      icon: <Palette className="w-4 h-4 text-[var(--color-accent)]" />,
       label: 'ডিজাইন স্টুডিও',
-      bg: 'bg-orange-500/10',
-      text: 'text-orange-400',
-      border: 'border-orange-500/30',
+      bg: 'bg-[var(--color-accent)]/10',
+      text: 'text-[var(--color-accent)]',
+      border: 'border-[var(--color-accent)]/30',
     },
     document: {
-      icon: <FileText className="w-4 h-4 text-emerald-400" />,
+      icon: <FileText className="w-4 h-4 text-[var(--color-primary)]" />,
       label: 'ডকুমেন্ট সার্ভিস',
-      bg: 'bg-emerald-500/10',
-      text: 'text-emerald-400',
-      border: 'border-emerald-500/30',
+      bg: 'bg-[var(--color-primary)]/10',
+      text: 'text-[var(--color-primary)]',
+      border: 'border-[var(--color-primary)]/30',
     },
     print: {
-      icon: <Printer className="w-4 h-4 text-purple-400" />,
+      icon: <Printer className="w-4 h-4 text-[var(--color-text-dark)]" />,
       label: 'ফাইল প্রিন্ট',
-      bg: 'bg-purple-500/10',
-      text: 'text-purple-400',
-      border: 'border-purple-500/30',
+      bg: 'bg-[var(--color-text-dark)]/10',
+      text: 'text-[var(--color-text-dark)]',
+      border: 'border-[var(--color-text-dark)]/20',
     },
   };
 
@@ -148,10 +148,10 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
     : null;
 
   return (
-    <div className="bg-gray-900/90 hover:bg-gray-900 border border-gray-800 rounded-2xl p-4 transition-all shadow-md">
+    <div className="glass-card hover:bg-white/60 p-4 transition-all shadow-md">
       <div className="flex items-start gap-3.5">
         {/* Thumbnail or Fallback Icon */}
-        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-gray-800/80 border border-gray-700/50 flex-shrink-0 overflow-hidden flex items-center justify-center relative">
+        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/50 border border-white/60 flex-shrink-0 overflow-hidden flex items-center justify-center relative shadow-inner">
           {thumbnailSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -164,9 +164,9 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
               }}
             />
           ) : (
-            <div className="flex flex-col items-center justify-center text-gray-400">
+            <div className="flex flex-col items-center justify-center text-[var(--color-primary)]">
               {cfg.icon}
-              <span className="text-[10px] mt-1 font-bold">{cfg.label.split(' ')[0]}</span>
+              <span className="text-[10px] mt-1 font-black">{cfg.label.split(' ')[0]}</span>
             </div>
           )}
         </div>
@@ -184,41 +184,41 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
             <span
               className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${
                 isCompleted
-                  ? 'bg-green-500/15 text-green-400 border border-green-500/30'
-                  : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                  ? 'bg-[var(--color-secondary)]/30 text-[var(--color-text-dark)] border border-[var(--color-secondary)]/50'
+                  : 'bg-[var(--color-accent)]/15 text-[var(--color-accent)] border border-[var(--color-accent)]/30'
               }`}
             >
-              {isCompleted ? <CheckCircle2 className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
+              {isCompleted ? <CheckCircle2 className="w-3 h-3 text-[var(--color-primary)]" /> : <Clock className="w-3 h-3 text-[var(--color-accent)]" />}
               {isCompleted ? 'সম্পন্ন' : 'প্রক্রিয়াধীন'}
             </span>
           </div>
 
           {/* Token Header with Copy Button */}
           <div className="flex items-center gap-2 mt-1">
-            <span className="text-white font-mono font-bold text-sm sm:text-base tracking-wider truncate">
+            <span className="text-[var(--color-text-dark)] font-mono font-black text-sm sm:text-base tracking-wider truncate">
               {job.token}
             </span>
             <button
               onClick={handleCopy}
               aria-label="Copy Token"
-              className="p-1 rounded-md text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
+              className="p-1 rounded-md text-[var(--color-primary)] hover:bg-white/80 transition-colors"
               title="Copy Token"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-green-400" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? <Check className="w-3.5 h-3.5 text-green-600" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
           </div>
 
           {/* Job Details Meta */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-400 mt-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--color-text-dark)]/70 mt-1 font-medium">
             <span>📅 {dateStr}</span>
             {job.totalAmount !== undefined && (
-              <span className="font-semibold text-gray-200">৳{job.totalAmount}</span>
+              <span className="font-bold text-[var(--color-text-dark)]">৳{job.totalAmount}</span>
             )}
             {job.copyCount && job.copyCount > 1 && (
-              <span className="text-gray-300">({job.copyCount} কপি)</span>
+              <span className="text-[var(--color-text-dark)]/60">({job.copyCount} কপি)</span>
             )}
             {job.reprintCount && job.reprintCount > 0 ? (
-              <span className="text-blue-400 font-semibold inline-flex items-center gap-0.5">
+              <span className="text-[var(--color-primary)] font-bold inline-flex items-center gap-0.5">
                 <RefreshCw className="w-3 h-3" /> {job.reprintCount} বার রিপ্রিন্ট
               </span>
             ) : null}
@@ -229,7 +229,7 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
         <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
           <button
             onClick={() => setShowConfig(!showConfig)}
-            className="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-md shadow-blue-600/20 transition-all"
+            className="btn-primary !py-2 !px-3.5 !rounded-xl !text-xs !shadow-sm flex items-center gap-1.5"
           >
             <Printer className="w-4 h-4" />
             <span className="hidden sm:inline">রিপ্রিন্ট</span>
@@ -242,25 +242,25 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
         <motion.div
           initial={{ opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: 'auto' }}
-          className="mt-3 pt-3 border-t border-gray-800 flex flex-wrap items-center justify-between gap-3 text-xs"
+          className="mt-3 pt-3 border-t border-white/60 flex flex-wrap items-center justify-between gap-3 text-xs"
         >
-          <div className="flex items-center gap-2 text-gray-300">
-            <span className="font-semibold">কপি সংখ্যা:</span>
-            <div className="flex items-center gap-1 bg-gray-800 rounded-lg p-1 border border-gray-700">
+          <div className="flex items-center gap-2 text-[var(--color-text-dark)]">
+            <span className="font-bold">কপি সংখ্যা:</span>
+            <div className="flex items-center gap-1 bg-white/70 rounded-xl p-1 border border-white/80">
               <button
                 onClick={() => setReprintCopies(Math.max(1, reprintCopies - 1))}
                 aria-label="Decrease copies"
-                className="w-6 h-6 flex items-center justify-center font-bold text-gray-300 hover:text-white"
+                className="w-6 h-6 flex items-center justify-center font-bold text-[var(--color-text-dark)] hover:bg-white rounded-lg"
               >
                 -
               </button>
-              <span className="w-6 text-center font-bold font-mono text-white">
+              <span className="w-6 text-center font-bold font-mono text-[var(--color-primary)]">
                 {reprintCopies}
               </span>
               <button
                 onClick={() => setReprintCopies(reprintCopies + 1)}
                 aria-label="Increase copies"
-                className="w-6 h-6 flex items-center justify-center font-bold text-gray-300 hover:text-white"
+                className="w-6 h-6 flex items-center justify-center font-bold text-[var(--color-text-dark)] hover:bg-white rounded-lg"
               >
                 +
               </button>
@@ -270,14 +270,14 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowConfig(false)}
-              className="px-3 py-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800"
+              className="px-3 py-1.5 rounded-xl text-xs font-bold text-[var(--color-text-dark)]/70 hover:bg-white/50"
             >
               বাতিল
             </button>
             <button
               onClick={handleReprint}
               disabled={reprinting}
-              className="bg-green-600 hover:bg-green-500 text-white font-bold px-4 py-1.5 rounded-lg flex items-center gap-1.5 disabled:opacity-50"
+              className="btn-secondary !py-1.5 !px-4 !text-xs !rounded-xl flex items-center gap-1.5"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${reprinting ? 'animate-spin' : ''}`} />
               <span>{reprinting ? 'প্রিন্ট হচ্ছে...' : 'প্রিন্ট নিশ্চিত করুন'}</span>
@@ -291,8 +291,8 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
         <div
           className={`mt-2.5 p-2.5 rounded-xl text-xs font-bold text-center border ${
             feedback.type === 'success'
-              ? 'bg-green-950/70 border-green-500/40 text-green-300'
-              : 'bg-red-950/70 border-red-500/40 text-red-300'
+              ? 'bg-green-100 text-green-800 border-green-200'
+              : 'bg-red-100 text-red-800 border-red-200'
           }`}
         >
           {feedback.message}

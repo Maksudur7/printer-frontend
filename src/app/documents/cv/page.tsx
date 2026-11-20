@@ -151,29 +151,29 @@ function CvGeneratorContent() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white p-3 sm:p-6 pb-24">
+    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 pb-28 text-[var(--color-text-dark)]">
       {/* Top Bar */}
-      <div className="max-w-5xl mx-auto flex items-center justify-between py-2 mb-4">
+      <div className="max-w-5xl mx-auto flex items-center justify-between py-2 mb-6">
         <Link
           href={`/${kioskId ? `?kiosk=${kioskId}` : ''}`}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-400 hover:text-white bg-gray-900 border border-gray-800 px-3.5 py-2 rounded-xl transition-all"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--color-text-dark)]/80 hover:text-[var(--color-text-dark)] glass-card px-4 py-2 rounded-xl transition-all shadow-sm"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>হোম পেজে ফিরুন</span>
         </Link>
         <Link
           href={`/documents/legal${kioskId ? `?kiosk=${kioskId}` : ''}`}
-          className="text-xs font-bold text-emerald-400 hover:underline"
+          className="text-xs font-bold text-[var(--color-primary)] hover:underline"
         >
           আইনি দলিল / চুক্তিপত্র ড্রাফটার →
         </Link>
       </div>
 
       <div className="max-w-5xl mx-auto mb-6 text-center">
-        <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white flex items-center justify-center gap-2">
+        <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[var(--color-text-dark)] flex items-center justify-center gap-2">
           <span>📄 স্মার্ট সিভি ও বায়োডাটা জেনারেটর</span>
         </h1>
-        <p className="text-gray-400 text-xs sm:text-sm mt-1">
+        <p className="text-[var(--color-text-dark)]/70 text-xs sm:text-sm mt-1">
           তথ্য দিন → এক নজরে প্রফেশনাল A4 প্রিভিউ দেখুন → সরাসরি কিয়স্কে প্রিন্ট পান
         </p>
 
@@ -181,16 +181,20 @@ function CvGeneratorContent() {
         <div className="flex justify-center gap-2 mt-4 lg:hidden">
           <button
             onClick={() => setActiveTab('edit')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold ${
-              activeTab === 'edit' ? 'bg-emerald-600 text-white' : 'bg-gray-800 text-gray-400'
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+              activeTab === 'edit'
+                ? 'bg-[var(--color-primary)] text-white shadow-md'
+                : 'bg-white/60 text-[var(--color-text-dark)]/70 hover:bg-white/90'
             }`}
           >
             ✏️ তথ্য পূরণ করুন
           </button>
           <button
             onClick={() => setActiveTab('preview')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold ${
-              activeTab === 'preview' ? 'bg-emerald-600 text-white' : 'bg-gray-800 text-gray-400'
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+              activeTab === 'preview'
+                ? 'bg-[var(--color-primary)] text-white shadow-md'
+                : 'bg-white/60 text-[var(--color-text-dark)]/70 hover:bg-white/90'
             }`}
           >
             👁️ সিভি প্রিভিউ দেখুন
@@ -206,32 +210,32 @@ function CvGeneratorContent() {
           }`}
         >
           {/* Personal Info */}
-          <div className="bg-gray-900/90 rounded-3xl p-5 border border-gray-800 shadow-xl space-y-3">
-            <h2 className="text-sm font-bold text-emerald-400 flex items-center gap-2">
+          <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
+            <h2 className="text-sm font-black text-[var(--color-primary)] uppercase tracking-wide flex items-center gap-2">
               <User className="w-4 h-4" />
               <span>১. ব্যক্তিগত তথ্য (Personal Details)</span>
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-xs text-gray-300 block mb-1">পূর্ণ নাম</label>
+                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">পূর্ণ নাম</label>
                 <input
                   type="text"
                   value={personal.name}
                   onChange={(e) => setPersonal({ ...personal, name: e.target.value })}
-                  className="w-full bg-gray-800 text-white rounded-xl px-3 py-2 text-xs sm:text-sm border border-gray-700"
+                  className="w-full input-field text-xs sm:text-sm"
                 />
               </div>
               <div>
-                <label className="text-xs text-gray-300 block mb-1">পিতার নাম</label>
+                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">পিতার নাম</label>
                 <input
                   type="text"
                   value={personal.fatherName}
                   onChange={(e) => setPersonal({ ...personal, fatherName: e.target.value })}
-                  className="w-full bg-gray-800 text-white rounded-xl px-3 py-2 text-xs sm:text-sm border border-gray-700"
+                  className="w-full input-field text-xs sm:text-sm"
                 />
               </div>
               <div>
-                <label className="text-xs text-gray-300 block mb-1">মোবাইল নম্বর</label>
+                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">মোবাইল নম্বর</label>
                 <input
                   type="text"
                   value={personal.phone}
@@ -239,33 +243,33 @@ function CvGeneratorContent() {
                     setPersonal({ ...personal, phone: e.target.value });
                     setOrderPhone(e.target.value);
                   }}
-                  className="w-full bg-gray-800 text-white rounded-xl px-3 py-2 text-xs sm:text-sm border border-gray-700 font-mono"
+                  className="w-full input-field text-xs sm:text-sm font-mono"
                 />
               </div>
               <div>
-                <label className="text-xs text-gray-300 block mb-1">ইমেইল</label>
+                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">ইমেইল</label>
                 <input
                   type="email"
                   value={personal.email}
                   onChange={(e) => setPersonal({ ...personal, email: e.target.value })}
-                  className="w-full bg-gray-800 text-white rounded-xl px-3 py-2 text-xs sm:text-sm border border-gray-700"
+                  className="w-full input-field text-xs sm:text-sm"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="text-xs text-gray-300 block mb-1">বর্তমান ঠিকানা</label>
+                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">বর্তমান ঠিকানা</label>
                 <input
                   type="text"
                   value={personal.address}
                   onChange={(e) => setPersonal({ ...personal, address: e.target.value })}
-                  className="w-full bg-gray-800 text-white rounded-xl px-3 py-2 text-xs sm:text-sm border border-gray-700"
+                  className="w-full input-field text-xs sm:text-sm"
                 />
               </div>
             </div>
           </div>
 
           {/* Career Objective */}
-          <div className="bg-gray-900/90 rounded-3xl p-5 border border-gray-800 shadow-xl space-y-2">
-            <h2 className="text-sm font-bold text-emerald-400 flex items-center gap-2">
+          <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-3">
+            <h2 className="text-sm font-black text-[var(--color-primary)] uppercase tracking-wide flex items-center gap-2">
               <Sparkles className="w-4 h-4" />
               <span>২. ক্যারিয়ার অবজেক্টিভ (Objective)</span>
             </h2>
@@ -273,29 +277,29 @@ function CvGeneratorContent() {
               rows={3}
               value={objective}
               onChange={(e) => setObjective(e.target.value)}
-              className="w-full bg-gray-800 text-white rounded-xl p-3 text-xs sm:text-sm border border-gray-700"
+              className="w-full input-field p-3 text-xs sm:text-sm"
             />
           </div>
 
           {/* Educations */}
-          <div className="bg-gray-900/90 rounded-3xl p-5 border border-gray-800 shadow-xl space-y-3">
+          <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-emerald-400 flex items-center gap-2">
+              <h2 className="text-sm font-black text-[var(--color-primary)] uppercase tracking-wide flex items-center gap-2">
                 <GraduationCap className="w-4 h-4" />
                 <span>৩. শিক্ষাগত যোগ্যতা (Education)</span>
               </h2>
               <button
                 type="button"
                 onClick={handleAddEducation}
-                className="text-xs bg-emerald-700 hover:bg-emerald-600 px-2.5 py-1 rounded-lg flex items-center gap-1 text-white font-bold"
+                className="text-xs btn-secondary px-3 py-1.5 rounded-xl flex items-center gap-1 font-bold shadow-sm"
               >
-                <Plus className="w-3 h-3" /> নতুন ডিগ্রি
+                <Plus className="w-3.5 h-3.5" /> নতুন ডিগ্রি
               </button>
             </div>
             {educations.map((edu, idx) => (
               <div
                 key={idx}
-                className="p-3 bg-gray-850 rounded-xl border border-gray-700/60 grid grid-cols-2 sm:grid-cols-4 gap-2 relative"
+                className="p-3 bg-white/50 rounded-2xl border border-white/80 grid grid-cols-2 sm:grid-cols-4 gap-2 relative shadow-sm"
               >
                 <input
                   type="text"
@@ -305,7 +309,7 @@ function CvGeneratorContent() {
                     const val = e.target.value;
                     setEducations(prev => prev.map((item, i) => i === idx ? { ...item, degree: val } : item));
                   }}
-                  className="bg-gray-800 rounded-lg p-2 text-xs text-white border border-gray-700"
+                  className="input-field p-2 text-xs"
                 />
                 <input
                   type="text"
@@ -315,7 +319,7 @@ function CvGeneratorContent() {
                     const val = e.target.value;
                     setEducations(prev => prev.map((item, i) => i === idx ? { ...item, institute: val } : item));
                   }}
-                  className="bg-gray-800 rounded-lg p-2 text-xs text-white border border-gray-700"
+                  className="input-field p-2 text-xs"
                 />
                 <input
                   type="text"
@@ -325,7 +329,7 @@ function CvGeneratorContent() {
                     const val = e.target.value;
                     setEducations(prev => prev.map((item, i) => i === idx ? { ...item, year: val } : item));
                   }}
-                  className="bg-gray-800 rounded-lg p-2 text-xs text-white border border-gray-700"
+                  className="input-field p-2 text-xs"
                 />
                 <div className="flex items-center gap-1">
                   <input
@@ -336,15 +340,15 @@ function CvGeneratorContent() {
                       const val = e.target.value;
                       setEducations(prev => prev.map((item, i) => i === idx ? { ...item, result: val } : item));
                     }}
-                    className="w-full bg-gray-800 rounded-lg p-2 text-xs text-white border border-gray-700"
+                    className="w-full input-field p-2 text-xs"
                   />
                   {educations.length > 1 && (
                     <button
                       type="button"
                       onClick={() => handleRemoveEducation(idx)}
-                      className="p-1 text-red-400 hover:bg-gray-700 rounded"
+                      className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   )}
                 </div>
@@ -353,27 +357,27 @@ function CvGeneratorContent() {
           </div>
 
           {/* Skills & Experience */}
-          <div className="bg-gray-900/90 rounded-3xl p-5 border border-gray-800 shadow-xl space-y-3">
-            <h2 className="text-sm font-bold text-emerald-400 flex items-center gap-2">
+          <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
+            <h2 className="text-sm font-black text-[var(--color-primary)] uppercase tracking-wide flex items-center gap-2">
               <Briefcase className="w-4 h-4" />
               <span>৪. অভিজ্ঞতা ও দক্ষতা</span>
             </h2>
             <div>
-              <label className="text-xs text-gray-300 block mb-1">দক্ষতা (Skills)</label>
+              <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">দক্ষতা (Skills)</label>
               <input
                 type="text"
                 value={skills}
                 onChange={(e) => setSkills(e.target.value)}
-                className="w-full bg-gray-800 text-white rounded-xl px-3 py-2 text-xs sm:text-sm border border-gray-700"
+                className="w-full input-field text-xs sm:text-sm"
               />
             </div>
             <div>
-              <label className="text-xs text-gray-300 block mb-1">কাজের অভিজ্ঞতা (Work Experience)</label>
+              <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">কাজের অভিজ্ঞতা (Work Experience)</label>
               <input
                 type="text"
                 value={experience}
                 onChange={(e) => setExperience(e.target.value)}
-                className="w-full bg-gray-800 text-white rounded-xl px-3 py-2 text-xs sm:text-sm border border-gray-700"
+                className="w-full input-field text-xs sm:text-sm"
               />
             </div>
           </div>
@@ -386,9 +390,9 @@ function CvGeneratorContent() {
           }`}
         >
           {/* A4 Paper Simulated Container */}
-          <div className="bg-white text-gray-900 rounded-2xl p-6 shadow-2xl border border-gray-300 min-h-[460px] text-left text-xs leading-relaxed font-sans">
-            <div className="border-b-2 border-emerald-600 pb-3 mb-3">
-              <h2 className="text-lg font-black text-emerald-800 uppercase tracking-wide">
+          <div className="bg-white text-gray-900 rounded-3xl p-6 shadow-glass border border-white min-h-[460px] text-left text-xs leading-relaxed font-sans">
+            <div className="border-b-2 border-[var(--color-primary)] pb-3 mb-3">
+              <h2 className="text-lg font-black text-[var(--color-primary)] uppercase tracking-wide">
                 {personal.name || 'FULL NAME'}
               </h2>
               <div className="text-[10px] text-gray-600 mt-1 flex flex-wrap gap-x-3">
@@ -399,14 +403,14 @@ function CvGeneratorContent() {
             </div>
 
             <div className="mb-3">
-              <h4 className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider border-b border-gray-200 pb-0.5 mb-1">
+              <h4 className="text-[11px] font-bold text-[var(--color-primary)] uppercase tracking-wider border-b border-black/10 pb-0.5 mb-1">
                 Career Objective
               </h4>
               <p className="text-[10px] text-gray-700 leading-normal">{objective}</p>
             </div>
 
             <div className="mb-3">
-              <h4 className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider border-b border-gray-200 pb-0.5 mb-1">
+              <h4 className="text-[11px] font-bold text-[var(--color-primary)] uppercase tracking-wider border-b border-black/10 pb-0.5 mb-1">
                 Academic Qualifications
               </h4>
               <div className="space-y-1">
@@ -420,14 +424,14 @@ function CvGeneratorContent() {
             </div>
 
             <div className="mb-3">
-              <h4 className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider border-b border-gray-200 pb-0.5 mb-1">
+              <h4 className="text-[11px] font-bold text-[var(--color-primary)] uppercase tracking-wider border-b border-black/10 pb-0.5 mb-1">
                 Skills & Competencies
               </h4>
               <p className="text-[10px] text-gray-700">{skills}</p>
             </div>
 
             <div>
-              <h4 className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider border-b border-gray-200 pb-0.5 mb-1">
+              <h4 className="text-[11px] font-bold text-[var(--color-primary)] uppercase tracking-wider border-b border-black/10 pb-0.5 mb-1">
                 Experience
               </h4>
               <p className="text-[10px] text-gray-700">{experience}</p>
@@ -435,20 +439,22 @@ function CvGeneratorContent() {
           </div>
 
           {/* Print Order Card */}
-          <div className="bg-gray-900/90 rounded-3xl p-5 border border-gray-800 shadow-xl space-y-3">
-            <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+          <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
+            <h3 className="text-xs font-black text-[var(--color-primary)] uppercase tracking-wider">
               প্রিন্ট সেটিংস ও অর্ডার
             </h3>
 
             {/* Color toggle */}
             <div className="flex items-center justify-between text-xs">
-              <span className="text-gray-300 font-semibold">প্রিন্ট মোড:</span>
+              <span className="text-[var(--color-text-dark)] font-bold">প্রিন্ট মোড:</span>
               <div className="flex gap-1.5">
                 <button
                   type="button"
                   onClick={() => setIsColor(false)}
-                  className={`px-3 py-1.5 rounded-lg font-bold ${
-                    !isColor ? 'bg-gray-700 text-white' : 'bg-gray-800 text-gray-400'
+                  className={`px-3 py-1.5 rounded-xl font-bold transition-all ${
+                    !isColor
+                      ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                      : 'bg-white/60 text-[var(--color-text-dark)]/70 hover:bg-white'
                   }`}
                 >
                   সাদা-কালো (৳৫)
@@ -456,8 +462,10 @@ function CvGeneratorContent() {
                 <button
                   type="button"
                   onClick={() => setIsColor(true)}
-                  className={`px-3 py-1.5 rounded-lg font-bold ${
-                    isColor ? 'bg-emerald-600 text-white' : 'bg-gray-800 text-gray-400'
+                  className={`px-3 py-1.5 rounded-xl font-bold transition-all ${
+                    isColor
+                      ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                      : 'bg-white/60 text-[var(--color-text-dark)]/70 hover:bg-white'
                   }`}
                 >
                   রঙিন (৳১৫)
@@ -467,20 +475,20 @@ function CvGeneratorContent() {
 
             {/* Copies */}
             <div className="flex items-center justify-between text-xs">
-              <span className="text-gray-300 font-semibold">কপি সংখ্যা:</span>
+              <span className="text-[var(--color-text-dark)] font-bold">কপি সংখ্যা:</span>
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setCopyCount(Math.max(1, copyCount - 1))}
-                  className="w-6 h-6 rounded bg-gray-800 text-white font-bold"
+                  className="w-7 h-7 rounded-lg bg-white/70 hover:bg-white text-[var(--color-text-dark)] font-black border border-white/80 flex items-center justify-center transition-all"
                 >
                   -
                 </button>
-                <span className="w-6 text-center font-mono font-bold text-white">
+                <span className="w-8 text-center font-mono font-black text-base text-[var(--color-text-dark)]">
                   {copyCount}
                 </span>
                 <button
                   onClick={() => setCopyCount(copyCount + 1)}
-                  className="w-6 h-6 rounded bg-gray-800 text-white font-bold"
+                  className="w-7 h-7 rounded-lg bg-white/70 hover:bg-white text-[var(--color-text-dark)] font-black border border-white/80 flex items-center justify-center transition-all"
                 >
                   +
                 </button>
@@ -489,7 +497,7 @@ function CvGeneratorContent() {
 
             {/* Phone */}
             <div>
-              <label className="text-xs text-gray-300 block mb-1">
+              <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">
                 টোকেন গ্রহণের মোবাইল নম্বর:
               </label>
               <input
@@ -497,20 +505,20 @@ function CvGeneratorContent() {
                 value={orderPhone}
                 onChange={(e) => setOrderPhone(e.target.value)}
                 placeholder="01XXXXXXXXX"
-                className="w-full bg-gray-800 text-white rounded-xl px-3 py-2 text-xs sm:text-sm font-mono border border-gray-700"
+                className="w-full input-field text-xs sm:text-sm font-mono"
               />
             </div>
 
             {/* Bill summary */}
-            <div className="pt-2 border-t border-gray-800 flex justify-between items-center text-sm">
-              <span className="font-bold text-white">মোট বিল:</span>
-              <span className="text-xl font-black text-green-400 font-mono">
+            <div className="pt-3 border-t border-black/10 flex justify-between items-center text-sm">
+              <span className="font-bold text-[var(--color-text-dark)]">মোট বিল:</span>
+              <span className="text-xl font-black text-[var(--color-accent)] font-mono">
                 ৳{calculateTotal()}
               </span>
             </div>
 
             {error && (
-              <div className="p-2.5 bg-red-950/70 border border-red-500/40 rounded-xl text-xs text-red-300 text-center font-bold">
+              <div className="p-2.5 bg-red-100 border border-red-300 rounded-xl text-xs text-red-700 text-center font-bold">
                 {error}
               </div>
             )}
@@ -518,7 +526,7 @@ function CvGeneratorContent() {
             <button
               onClick={handleSubmit}
               disabled={submitting}
-              className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-2xl py-3.5 font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 active:scale-95 transition-all disabled:opacity-50 cursor-pointer"
+              className="btn-primary w-full py-4 text-sm font-black rounded-2xl flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 cursor-pointer"
             >
               {submitting ? (
                 <>

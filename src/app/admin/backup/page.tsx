@@ -254,7 +254,7 @@ export default function AdminBackupPage() {
             <span className="text-[10px] font-black uppercase tracking-widest opacity-50">
               Total Snapshots
             </span>
-            <div className="w-10 h-10 rounded-2xl bg-blue-500/10 flex items-center justify-center text-blue-600">
+            <div className="w-10 h-10 rounded-2xl bg-[var(--color-primary)]/10 flex items-center justify-center text-[var(--color-primary)]">
               <Database size={20} />
             </div>
           </div>
@@ -274,7 +274,7 @@ export default function AdminBackupPage() {
             <span className="text-[10px] font-black uppercase tracking-widest opacity-50">
               Latest Backup
             </span>
-            <div className="w-10 h-10 rounded-2xl bg-purple-500/10 flex items-center justify-center text-purple-600">
+            <div className="w-10 h-10 rounded-2xl bg-[var(--color-accent)]/10 flex items-center justify-center text-[var(--color-accent)]">
               <Clock size={20} />
             </div>
           </div>
@@ -288,7 +288,7 @@ export default function AdminBackupPage() {
                 })
               : 'কোনো ব্যাকআপ নেই'}
           </div>
-          <div className="text-[10px] font-bold text-purple-600">
+          <div className="text-[10px] font-bold text-[var(--color-accent)]">
             {stats?.latest?.filename || 'Pending first run'}
           </div>
         </motion.div>
@@ -393,7 +393,7 @@ export default function AdminBackupPage() {
             <p className="text-[10px] text-gray-500 mt-0.5">পুনরায় প্রিন্ট নেওয়ার জন্য ৩০ দিন পর্যন্ত রেডি থাকে।</p>
           </div>
           <div className="p-4 rounded-2xl bg-white/50 border border-white/60">
-            <span className="text-[9px] font-black uppercase tracking-wider text-blue-600">Design/Doc (৯০ দিন)</span>
+            <span className="text-[9px] font-black uppercase tracking-wider text-[var(--color-primary)]">Design/Doc (৯০ দিন)</span>
             <p className="font-bold text-gray-900 mt-1">PDF & High-Res Prints</p>
             <p className="text-[10px] text-gray-500 mt-0.5">ডিজাইন ও ডকুমেন্ট প্রিন্ট ফাইল ৯০ দিন সংরক্ষিত থাকে।</p>
           </div>

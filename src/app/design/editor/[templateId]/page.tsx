@@ -32,7 +32,7 @@ const CATALOG: Record<string, any> = {
     defaultPrice: 250,
     minQuantity: 100,
     unitPrice: 2.5,
-    colors: ['#0f172a', '#1e3a8a', '#065f46', '#581c87'],
+    colors: ['#1A2E0D', '#468432', '#2A581E', '#FFA02E'],
     defaultFields: {
       companyName: 'Tech Park BD',
       ownerName: 'মোঃ সাকিব আহমেদ',
@@ -50,7 +50,7 @@ const CATALOG: Record<string, any> = {
     defaultPrice: 250,
     minQuantity: 100,
     unitPrice: 2.5,
-    colors: ['#18181b', '#0f766e', '#7c2d12', '#1e293b'],
+    colors: ['#1A2E0D', '#468432', '#9AD872', '#2A581E'],
     defaultFields: {
       companyName: 'Apex Solutions',
       ownerName: 'তানভীর হাসান',
@@ -68,7 +68,7 @@ const CATALOG: Record<string, any> = {
     defaultPrice: 60,
     minQuantity: 1,
     unitPrice: 60,
-    colors: ['#1e40af', '#047857', '#b91c1c'],
+    colors: ['#1A2E0D', '#468432', '#FFA02E'],
     defaultFields: {
       instituteName: 'ঢাকা আইডিয়াল কলেজ',
       studentName: 'মাহমুদুল হাসান',
@@ -197,32 +197,32 @@ export default function TemplateEditorPage({
   }
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white p-3 sm:p-6 pb-24">
+    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
       {/* Top Bar */}
-      <div className="max-w-5xl mx-auto flex items-center justify-between py-2 mb-4">
+      <div className="flex items-center justify-between mb-6">
         <Link
-          href={`/design${kioskId ? `?kiosk=${kioskId}` : ''}`}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-400 hover:text-white bg-gray-900 border border-gray-800 px-3.5 py-2 rounded-xl transition-all"
+          href={`/design${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`}
+          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[var(--color-primary)] hover:opacity-80 bg-white/70 border border-white/80 px-4 py-2 rounded-2xl backdrop-blur-md shadow-sm transition-all"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>গ্যালারিতে ফিরুন</span>
         </Link>
-        <span className="text-xs font-mono font-bold text-orange-400 bg-orange-950/60 border border-orange-800 px-3 py-1 rounded-full">
+        <span className="text-xs font-mono font-black text-[var(--color-primary)] bg-white/70 border border-white/80 px-3.5 py-1.5 rounded-full shadow-sm">
           সাইজ: {template.dimensions}
         </span>
       </div>
 
-      <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Live Card Canvas Preview */}
         <div className="lg:col-span-6 flex flex-col items-center">
           <div className="sticky top-6 w-full flex flex-col items-center">
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">
+            <span className="text-xs font-black uppercase tracking-wider text-[var(--color-primary)] mb-3">
               লাইভ ডিজাইন প্রিভিউ (Real-time Preview):
             </span>
 
             {/* Virtual Card Canvas */}
             <div
-              className="w-full max-w-md aspect-[1.75/1] rounded-2xl p-6 shadow-2xl border-2 border-white/20 flex flex-col justify-between transition-colors duration-300 relative overflow-hidden"
+              className="w-full max-w-md aspect-[1.75/1] rounded-3xl p-6 shadow-2xl border-2 border-white/30 flex flex-col justify-between transition-colors duration-300 relative overflow-hidden"
               style={{ backgroundColor: selectedBg }}
             >
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
@@ -233,11 +233,11 @@ export default function TemplateEditorPage({
                   <h3 className="text-lg sm:text-xl font-black text-white tracking-wide">
                     {formData.companyName || 'প্রতিষ্ঠানের নাম'}
                   </h3>
-                  <div className="text-[11px] text-gray-300 font-medium mt-0.5">
+                  <div className="text-[11px] text-white/70 font-medium mt-0.5">
                     {formData.instituteName || 'Exclusive Brand Solutions'}
                   </div>
                 </div>
-                <div className="w-8 h-8 rounded-lg bg-white/20 backdrop-blur-md flex items-center justify-center text-sm font-bold border border-white/30">
+                <div className="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center text-sm font-bold border border-white/30">
                   ⚡
                 </div>
               </div>
@@ -247,31 +247,31 @@ export default function TemplateEditorPage({
                 <div className="text-base sm:text-lg font-extrabold text-white">
                   {formData.ownerName || formData.studentName || 'মোঃ নাম'}
                 </div>
-                <div className="text-xs text-orange-400 font-bold tracking-wider">
+                <div className="text-xs text-[var(--color-accent)] font-bold tracking-wider">
                   {formData.designation || formData.className || 'পদবী / শ্রেণী'}
                 </div>
               </div>
 
               {/* Card Footer: Contact details */}
-              <div className="pt-2 border-t border-white/20 flex flex-wrap items-center justify-between text-[10px] text-gray-300 gap-2 relative z-10 font-medium">
+              <div className="pt-2 border-t border-white/20 flex flex-wrap items-center justify-between text-[10px] text-white/80 gap-2 relative z-10 font-medium">
                 <div>📱 {formData.phone || formData.emergencyPhone || '01XXXXXXXXX'}</div>
                 <div>✉️ {formData.email || 'info@company.com'}</div>
-                <div className="w-full truncate text-[9px] text-gray-400">
+                <div className="w-full truncate text-[9px] text-white/60">
                   📍 {formData.address || 'ঢাকা, বাংলাদেশ'}
                 </div>
               </div>
             </div>
 
             {/* Theme Color Selector */}
-            <div className="mt-4 flex items-center gap-2 bg-gray-900 px-4 py-2 rounded-2xl border border-gray-800">
-              <span className="text-xs text-gray-400 font-bold">কালার থিম:</span>
+            <div className="mt-4 flex items-center gap-2.5 bg-white/70 px-5 py-2.5 rounded-2xl border border-white/80 shadow-sm">
+              <span className="text-xs text-[var(--color-text-dark)] font-black">কালার থিম:</span>
               <div className="flex items-center gap-2">
                 {template.colors.map((c: string) => (
                   <button
                     key={c}
                     onClick={() => setSelectedBg(c)}
-                    className={`w-6 h-6 rounded-full border-2 transition-all ${
-                      selectedBg === c ? 'scale-125 border-orange-400' : 'border-transparent'
+                    className={`w-7 h-7 rounded-full border-2 transition-all ${
+                      selectedBg === c ? 'scale-125 border-[var(--color-primary)] ring-2 ring-[var(--color-primary)]/30' : 'border-transparent'
                     }`}
                     style={{ backgroundColor: c }}
                   />
@@ -283,16 +283,16 @@ export default function TemplateEditorPage({
 
         {/* Right Column: Customization Fields & Print Order Form */}
         <div className="lg:col-span-6 space-y-4">
-          <div className="bg-gray-900/90 rounded-3xl p-5 sm:p-6 border border-gray-800 shadow-xl space-y-4">
-            <h2 className="text-base font-bold text-white flex items-center gap-2">
-              <Palette className="w-5 h-5 text-orange-400" />
+          <div className="glass-card p-6 sm:p-8 space-y-4">
+            <h2 className="text-base font-black text-[var(--color-text-dark)] flex items-center gap-2">
+              <Palette className="w-5 h-5 text-[var(--color-primary)]" />
               <span>কার্ডের তথ্য পরিবর্তন করুন</span>
             </h2>
 
             {/* Dynamic Fields */}
             {Object.keys(template.defaultFields).map((fieldKey) => (
               <div key={fieldKey}>
-                <label className="text-xs font-bold text-gray-300 block mb-1 capitalize">
+                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1 capitalize">
                   {fieldKey === 'companyName'
                     ? 'প্রতিষ্ঠানের নাম'
                     : fieldKey === 'ownerName'
@@ -313,14 +313,14 @@ export default function TemplateEditorPage({
                   onChange={(e) =>
                     setFormData({ ...formData, [fieldKey]: e.target.value })
                   }
-                  className="w-full bg-gray-800 text-white rounded-xl px-4 py-3 text-sm border border-gray-700 focus:outline-none focus:border-orange-500"
+                  className="input-field !py-3 text-sm"
                 />
               </div>
             ))}
 
             {/* Print Specs & Quantity */}
-            <div className="pt-2 border-t border-gray-800 space-y-3">
-              <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+            <div className="pt-3 border-t border-[var(--color-primary)]/15 space-y-3">
+              <h3 className="text-xs font-black text-[var(--color-primary)] uppercase tracking-wider">
                 প্রিন্ট স্পেসিফিকেশন ও কপি সংখ্যা
               </h3>
 
@@ -330,10 +330,10 @@ export default function TemplateEditorPage({
                     key={qty}
                     type="button"
                     onClick={() => setCopyCount(qty)}
-                    className={`py-2 rounded-xl text-xs font-bold border transition-all ${
+                    className={`py-2.5 rounded-xl text-xs font-black border transition-all ${
                       copyCount === qty
-                        ? 'bg-orange-600 text-white border-orange-500'
-                        : 'bg-gray-800 text-gray-300 border-gray-700'
+                        ? 'bg-[var(--color-primary)] text-white border-[var(--color-primary)] shadow-sm'
+                        : 'bg-white/60 text-[var(--color-text-dark)] border-white/80 hover:bg-white'
                     }`}
                   >
                     {qty} কপি
@@ -342,13 +342,13 @@ export default function TemplateEditorPage({
               </div>
 
               <div>
-                <label className="text-xs font-bold text-gray-300 block mb-1">
+                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">
                   কাগজ ও ল্যামিনেশন:
                 </label>
                 <select
                   value={paperType}
                   onChange={(e) => setPaperType(e.target.value)}
-                  className="w-full bg-gray-800 text-white rounded-xl px-3 py-2.5 text-xs sm:text-sm border border-gray-700 focus:outline-none focus:border-orange-500"
+                  className="input-field !py-2.5 text-xs sm:text-sm"
                 >
                   <option value="300 GSM Art Card">৩০০ জিএসএম প্রিমিয়াম আর্ট কার্ড</option>
                   <option value="Matt Laminated 300 GSM">ম্যাট ল্যামিনেশন আর্ট কার্ড</option>
@@ -358,39 +358,39 @@ export default function TemplateEditorPage({
 
               {/* Customer Contact for Token */}
               <div>
-                <label className="text-xs font-bold text-gray-300 block mb-1">
-                  আপনার মোবাইল নম্বর <span className="text-red-400">*</span> (টোকেনের জন্য)
+                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">
+                  আপনার মোবাইল নম্বর <span className="text-red-500">*</span> (টোকেনের জন্য)
                 </label>
                 <input
                   type="tel"
                   value={orderPhone}
                   onChange={(e) => setOrderPhone(e.target.value)}
                   placeholder="01XXXXXXXXX"
-                  className="w-full bg-gray-800 text-white rounded-xl px-4 py-3 text-sm font-mono border border-gray-700 focus:outline-none focus:border-orange-500"
+                  className="input-field !py-3 text-sm font-mono"
                 />
               </div>
             </div>
 
             {/* Bill Summary */}
-            <div className="bg-orange-950/30 rounded-2xl p-4 border border-orange-600/30 space-y-1.5 text-xs sm:text-sm">
-              <div className="flex justify-between text-gray-300">
+            <div className="bg-white/60 rounded-2xl p-5 border border-white/80 space-y-2 text-xs sm:text-sm font-bold">
+              <div className="flex justify-between text-[var(--color-text-dark)]/70">
                 <span>অর্ডার সাইজ:</span>
-                <span className="font-semibold text-white">{copyCount} কপি</span>
+                <span className="font-black text-[var(--color-text-dark)]">{copyCount} কপি</span>
               </div>
-              <div className="flex justify-between text-gray-300">
+              <div className="flex justify-between text-[var(--color-text-dark)]/70">
                 <span>পেপার:</span>
-                <span className="font-semibold text-white">{paperType}</span>
+                <span className="font-black text-[var(--color-text-dark)]">{paperType}</span>
               </div>
-              <div className="pt-2 border-t border-orange-600/30 flex justify-between items-center">
-                <span className="font-bold text-white">সর্বমোট বিল:</span>
-                <span className="text-xl font-black text-green-400 font-mono">
+              <div className="pt-2 border-t border-[var(--color-primary)]/15 flex justify-between items-center">
+                <span className="font-black text-[var(--color-text-dark)]">সর্বমোট বিল:</span>
+                <span className="text-2xl font-black text-[var(--color-primary)] font-mono">
                   ৳{calculateTotal()}
                 </span>
               </div>
             </div>
 
             {error && (
-              <div className="p-3 bg-red-950/70 border border-red-500/40 rounded-xl text-xs text-red-300 text-center font-bold">
+              <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 text-center font-bold">
                 {error}
               </div>
             )}
@@ -398,7 +398,7 @@ export default function TemplateEditorPage({
             <button
               onClick={handleSubmit}
               disabled={submitting}
-              className="w-full bg-gradient-to-r from-orange-500 via-pink-600 to-rose-600 hover:from-orange-400 hover:to-rose-500 text-white rounded-2xl py-4 font-bold text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg shadow-orange-600/30 active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer"
+              className="btn-primary w-full py-4 text-base shadow-xl"
             >
               {submitting ? (
                 <>

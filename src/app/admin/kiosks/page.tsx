@@ -184,7 +184,7 @@ export default function KiosksPage() {
                                 📶 {kiosk.wifiSsid}
                              </span>
                           ) : kiosk.connectionType === 'ETHERNET' ? (
-                             <span className="text-[9px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
+                             <span className="text-[9px] font-bold text-[var(--color-primary)] bg-[var(--color-primary)]/10 px-2 py-0.5 rounded-full border border-[var(--color-primary)]/20">
                                 🌐 LAN
                              </span>
                           ) : null}
@@ -243,13 +243,13 @@ export default function KiosksPage() {
                  <div className="space-y-2">
                     <div className="flex justify-between text-[8px] font-black uppercase tracking-widest">
                        <span className="opacity-50">Ink Capacity</span>
-                       <span className={kiosk.inkLevel < 20 ? 'text-red-500' : 'text-blue-500'}>{kiosk.inkLevel}%</span>
+                       <span className={kiosk.inkLevel < 20 ? 'text-red-500' : 'text-[var(--color-accent)]'}>{kiosk.inkLevel}%</span>
                     </div>
                     <div className="h-2 bg-white/40 rounded-full overflow-hidden">
                        <motion.div 
                          initial={{ width: 0 }}
                          animate={{ width: `${kiosk.inkLevel}%` }}
-                         className={`h-full rounded-full ${kiosk.inkLevel < 20 ? 'bg-red-500' : 'bg-blue-500'}`} 
+                         className={`h-full rounded-full ${kiosk.inkLevel < 20 ? 'bg-red-500' : 'bg-[var(--color-accent)]'}`} 
                        />
                     </div>
                  </div>

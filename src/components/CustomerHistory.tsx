@@ -145,28 +145,28 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
   return (
     <div className="w-full">
       {/* Customer Profile Banner */}
-      <div className="bg-gradient-to-r from-blue-900/60 via-indigo-900/50 to-purple-900/60 rounded-3xl p-5 mb-5 border border-blue-500/30 shadow-xl backdrop-blur-md">
+      <div className="glass-card p-6 mb-5 border-white/80 relative overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-2xl font-black text-white shadow-lg shadow-blue-600/30">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-secondary)] flex items-center justify-center text-2xl font-black text-white shadow-lg shadow-green-900/10">
               {customer.name ? customer.name.charAt(0).toUpperCase() : <User className="w-7 h-7" />}
             </div>
             <div>
-              <div className="text-lg font-bold text-white flex items-center gap-2">
+              <div className="text-lg font-black text-[var(--color-text-dark)] flex items-center gap-2">
                 <span>{customer.name || 'সম্মানিত কাস্টমার'}</span>
               </div>
-              <div className="text-blue-300 text-xs sm:text-sm font-mono flex items-center gap-1.5 mt-0.5">
+              <div className="text-[var(--color-primary)] text-xs sm:text-sm font-mono font-bold flex items-center gap-1.5 mt-0.5">
                 <Phone className="w-3.5 h-3.5" />
                 <span>{customer.maskedPhone || customer.phone}</span>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 bg-black/30 backdrop-blur-sm px-4 py-2 rounded-2xl border border-white/10 self-start sm:self-auto">
-            <Layers className="w-4 h-4 text-blue-400" />
+          <div className="flex items-center gap-2 bg-white/60 backdrop-blur-sm px-4 py-2 rounded-2xl border border-white/70 self-start sm:self-auto shadow-sm">
+            <Layers className="w-4 h-4 text-[var(--color-primary)]" />
             <div className="text-xs">
-              <span className="text-gray-400">সর্বমোট কাজ: </span>
-              <span className="font-bold text-white font-mono text-sm">{allJobs.length}টি</span>
+              <span className="text-[var(--color-text-dark)] opacity-60 font-bold">সর্বমোট কাজ: </span>
+              <span className="font-black text-[var(--color-primary)] font-mono text-sm">{allJobs.length}টি</span>
             </div>
           </div>
         </div>
@@ -180,8 +180,8 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
             onClick={() => setActiveFilter('all')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
               activeFilter === 'all'
-                ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20'
-                : 'bg-gray-800/80 text-gray-300 hover:bg-gray-700'
+                ? 'bg-[var(--color-primary)] text-white shadow-md shadow-green-900/10'
+                : 'bg-white/60 text-[var(--color-text-dark)]/70 hover:bg-white border border-white/70'
             }`}
           >
             সব ({counts.all})
@@ -190,8 +190,8 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
             onClick={() => setActiveFilter('photo')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1 ${
               activeFilter === 'photo'
-                ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20'
-                : 'bg-gray-800/80 text-gray-300 hover:bg-gray-700'
+                ? 'bg-[var(--color-primary)] text-white shadow-md shadow-green-900/10'
+                : 'bg-white/60 text-[var(--color-text-dark)]/70 hover:bg-white border border-white/70'
             }`}
           >
             <Camera className="w-3.5 h-3.5" />
@@ -201,8 +201,8 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
             onClick={() => setActiveFilter('design')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1 ${
               activeFilter === 'design'
-                ? 'bg-orange-600 text-white shadow-md shadow-orange-600/20'
-                : 'bg-gray-800/80 text-gray-300 hover:bg-gray-700'
+                ? 'bg-[var(--color-accent)] text-white shadow-md shadow-orange-900/10'
+                : 'bg-white/60 text-[var(--color-text-dark)]/70 hover:bg-white border border-white/70'
             }`}
           >
             <Palette className="w-3.5 h-3.5" />
@@ -212,8 +212,8 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
             onClick={() => setActiveFilter('document')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1 ${
               activeFilter === 'document'
-                ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
-                : 'bg-gray-800/80 text-gray-300 hover:bg-gray-700'
+                ? 'bg-[var(--color-primary)] text-white shadow-md shadow-green-900/10'
+                : 'bg-white/60 text-[var(--color-text-dark)]/70 hover:bg-white border border-white/70'
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
@@ -229,7 +229,7 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
               value={searchFilter}
               onChange={(e) => setSearchFilter(e.target.value)}
               placeholder="টোকেন দিয়ে ফিল্টার..."
-              className="w-full sm:w-44 bg-gray-900 border border-gray-700 rounded-xl px-3 py-1.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-blue-500"
+              className="w-full sm:w-44 bg-white/70 border border-white/80 rounded-xl px-3 py-1.5 text-xs text-[var(--color-text-dark)] placeholder-[var(--color-text-dark)]/40 focus:outline-none focus:border-[var(--color-primary)]"
             />
           </div>
         )}
@@ -237,12 +237,12 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
 
       {/* Jobs List */}
       {filteredJobs.length === 0 ? (
-        <div className="bg-gray-900/60 rounded-2xl p-8 text-center border border-gray-800 text-gray-400">
-          <p className="text-sm font-medium">কোনো কাজের রেকর্ড পাওয়া যায়নি।</p>
+        <div className="glass-card p-8 text-center text-[var(--color-text-dark)]/60">
+          <p className="text-sm font-bold">কোনো কাজের রেকর্ড পাওয়া যায়নি।</p>
           {activeFilter !== 'all' && (
             <button
               onClick={() => setActiveFilter('all')}
-              className="mt-2 text-xs text-blue-400 font-bold hover:underline"
+              className="mt-2 text-xs text-[var(--color-primary)] font-black hover:underline"
             >
               সব রেকর্ড দেখুন
             </button>

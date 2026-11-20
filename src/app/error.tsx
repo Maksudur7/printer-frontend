@@ -30,13 +30,13 @@ export default function GlobalError({
         <div className="flex flex-col sm:flex-row gap-3 pt-2">
           <button
             onClick={() => reset()}
-            className="flex-1 py-3 px-4 bg-[var(--color-primary,#2563eb)] text-white rounded-xl font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity"
+            className="flex-1 py-3 px-4 bg-[var(--color-primary)] text-white rounded-xl font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity"
           >
             <RotateCcw size={16} /> Try Again
           </button>
           <Link
             href="/"
-            className="flex-1 py-3 px-4 bg-gray-100 text-gray-800 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-gray-200 transition-colors"
+            className="flex-1 py-3 px-4 bg-white/60 text-[var(--color-text-dark)] border border-white/60 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-white/80 transition-colors"
           >
             <Home size={16} /> Return Home
           </Link>

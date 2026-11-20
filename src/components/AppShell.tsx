@@ -13,7 +13,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   if (isAdmin) {
     return (
-      <main className="min-h-screen bg-[#0d0d1a]">
+      <main className="min-h-screen bg-gradient-to-br from-[#FFEF91] to-[#FDF6B2]">
         <OfflineBanner />
         {children}
       </main>

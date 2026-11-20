@@ -61,7 +61,7 @@ export default function AdminDashboardPage() {
       value: `৳${data?.stats?.totalRevenue?.toLocaleString() || '0'}`, 
       trend: 'Lifetime', 
       isUp: true, 
-      icon: CreditCard, color: 'bg-blue-500' 
+      icon: CreditCard, color: 'bg-[var(--color-accent)]' 
     },
     { 
       label: 'Fleet Status', 
@@ -75,14 +75,14 @@ export default function AdminDashboardPage() {
       value: data?.stats?.errorCount || '0', 
       trend: data?.stats?.errorCount === 0 ? 'Healthy' : 'Needs Attention', 
       isUp: data?.stats?.errorCount === 0, 
-      icon: ShieldAlert, color: 'bg-orange-500' 
+      icon: ShieldAlert, color: 'bg-[var(--color-accent)]' 
     },
     { 
       label: 'Active Users', 
       value: 'N/A', 
       trend: 'User Tracking', 
       isUp: true, 
-      icon: Users, color: 'bg-purple-500' 
+      icon: Users, color: 'bg-[var(--color-secondary)]' 
     },
   ];
 
@@ -199,8 +199,8 @@ export default function AdminDashboardPage() {
 
               <div className="p-4 bg-white/40 rounded-2xl border border-white/60">
                  <div className="flex items-center justify-between mb-4">
-                    <DatabaseIcon size={20} className="text-blue-500" />
-                    <span className="text-[10px] font-black uppercase text-blue-600">Active</span>
+                    <DatabaseIcon size={20} className="text-[var(--color-primary)]" />
+                    <span className="text-[10px] font-black uppercase text-[var(--color-primary)]">Active</span>
                  </div>
                  <p className="text-xs font-black uppercase tracking-tight">Database Synced</p>
                  <p className="text-[9px] opacity-40 font-bold uppercase mt-1">Uptime: 99.9%</p>

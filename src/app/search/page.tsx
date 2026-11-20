@@ -84,40 +84,40 @@ function SearchPageContent() {
   }, [initialQuery]);
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white p-4 sm:p-6 pb-20">
+    <div className="w-full max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
       {/* Top Navigation */}
-      <div className="max-w-3xl mx-auto flex items-center justify-between py-2 mb-4">
+      <div className="flex items-center justify-between mb-6">
         <Link
-          href={`/${kioskId ? `?kiosk=${kioskId}` : ''}`}
-          className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-gray-400 hover:text-white bg-gray-900 border border-gray-800 px-3.5 py-2 rounded-xl transition-all"
+          href={`/${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`}
+          className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-[var(--color-primary)] hover:opacity-80 bg-white/70 border border-white/80 px-4 py-2 rounded-2xl backdrop-blur-md shadow-sm transition-all"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>হোম পেজে ফিরুন</span>
         </Link>
 
         {kioskId && (
-          <span className="text-[11px] font-mono font-bold bg-blue-950/60 text-blue-300 border border-blue-800 px-3 py-1 rounded-full">
+          <span className="text-xs font-mono font-black bg-white/70 text-[var(--color-primary)] border border-white/80 px-3.5 py-1.5 rounded-full shadow-sm">
             Kiosk: {kioskId}
           </span>
         )}
       </div>
 
       {/* Hero Header */}
-      <div className="max-w-2xl mx-auto text-center pt-2 pb-6">
-        <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center mx-auto mb-3 shadow-lg shadow-blue-600/30">
-          <Search className="w-8 h-8 text-white" />
+      <div className="text-center pt-2 pb-6">
+        <div className="w-20 h-20 rounded-[2rem] bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-secondary)] flex items-center justify-center mx-auto mb-4 shadow-xl shadow-green-900/15">
+          <Search className="w-10 h-10 text-white" />
         </div>
-        <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
-          পুরনো কাজ ও টোকেন সার্চ
+        <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tighter mb-2">
+          পুরনো কাজ ও <span className="text-[var(--color-accent)]">টোকেন সার্চ</span>
         </h1>
-        <p className="text-gray-400 text-xs sm:text-sm mt-1.5 max-w-md mx-auto">
+        <p className="text-[var(--color-text-dark)] opacity-70 text-sm max-w-md mx-auto font-bold">
           টোকেন নম্বর (PH / DS / DC / PR) অথবা আপনার ১১ ডিজিটের মোবাইল নম্বর দিন
         </p>
       </div>
 
       {/* Search Input Box */}
-      <div className="max-w-2xl mx-auto">
-        <div className="bg-gray-900/90 rounded-3xl p-4 sm:p-5 border border-gray-800 shadow-2xl backdrop-blur-md">
+      <div>
+        <div className="glass-card p-6 sm:p-8">
           <div className="relative">
             <input
               type="text"
@@ -125,15 +125,15 @@ function SearchPageContent() {
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
               placeholder="PH-20261119-XXXX  অথবা  01XXXXXXXXX"
-              className="w-full bg-gray-800/90 text-white rounded-2xl px-5 py-4 pl-12 text-sm sm:text-base font-medium placeholder-gray-500 border border-gray-700/60 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all font-mono"
+              className="input-field !pl-12 font-mono text-base"
             />
-            <Search className="w-5 h-5 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" />
+            <Search className="w-5 h-5 text-[var(--color-primary)] opacity-60 absolute left-4 top-1/2 -translate-y-1/2" />
           </div>
 
           <button
             onClick={() => handleSearch()}
             disabled={loading || !query.trim()}
-            className="w-full mt-3.5 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-500 hover:to-indigo-500 text-white rounded-2xl py-4 font-bold text-base flex items-center justify-center gap-2 shadow-lg shadow-blue-600/30 active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer"
+            className="btn-primary w-full mt-4 py-4 text-base"
           >
             {loading ? (
               <>
@@ -150,8 +150,8 @@ function SearchPageContent() {
 
           {/* Quick Helper / Recents */}
           {recentTokens.length > 0 && (
-            <div className="mt-4 pt-4 border-t border-gray-800 text-xs">
-              <span className="text-gray-400 font-semibold block mb-2">
+            <div className="mt-5 pt-4 border-t border-[var(--color-primary)]/15 text-xs">
+              <span className="text-[var(--color-text-dark)] opacity-60 font-bold uppercase tracking-wider block mb-2">
                 সাম্প্রতিক টোকেন:
               </span>
               <div className="flex flex-wrap gap-2">
@@ -162,7 +162,7 @@ function SearchPageContent() {
                       setQuery(tok);
                       handleSearch(tok);
                     }}
-                    className="bg-gray-800 hover:bg-gray-700 text-blue-300 font-mono px-2.5 py-1 rounded-lg border border-gray-700 transition-colors"
+                    className="bg-white/70 hover:bg-white text-[var(--color-primary)] font-mono font-bold px-3 py-1.5 rounded-xl border border-white/80 shadow-sm transition-all"
                   >
                     {tok}
                   </button>
@@ -177,9 +177,9 @@ function SearchPageContent() {
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mt-4 bg-red-950/70 border border-red-500/40 rounded-2xl p-4 text-center text-red-300 text-sm font-semibold flex items-center justify-center gap-2"
+            className="mt-4 bg-red-50 border border-red-200 rounded-2xl p-4 text-center text-red-700 text-sm font-bold flex items-center justify-center gap-2"
           >
-            <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0" />
+            <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0" />
             <span>{error}</span>
           </motion.div>
         )}
@@ -216,8 +216,8 @@ function SearchPageContent() {
                 {/* Result Type 3: Single Document Job */}
                 {result.type === 'document' && (
                   <div className="space-y-4">
-                    <div className="bg-gray-900 rounded-2xl p-4 border border-gray-800">
-                      <h2 className="text-sm font-bold text-emerald-400 mb-2 flex items-center gap-1.5">
+                    <div className="glass-card p-6">
+                      <h2 className="text-sm font-black uppercase tracking-wider text-[var(--color-primary)] mb-3 flex items-center gap-1.5">
                         <CheckCircle className="w-4 h-4" />
                         <span>ডকুমেন্ট সার্ভিস রেকর্ড</span>
                       </h2>
@@ -252,7 +252,7 @@ function SearchPageContent() {
                 {/* Result Type 5: Customer List (Name Search match) */}
                 {result.type === 'customer_list' && (
                   <div className="space-y-3">
-                    <h2 className="text-sm font-bold text-gray-300">
+                    <h2 className="text-sm font-black uppercase tracking-wider text-[var(--color-text-dark)] opacity-70">
                       একাধিক কাস্টমার পাওয়া গেছে, আপনার প্রোফাইল নির্বাচন করুন:
                     </h2>
                     {result.results.map((c: any) => (
@@ -262,22 +262,22 @@ function SearchPageContent() {
                           setQuery(c.phone);
                           handleSearch(c.phone);
                         }}
-                        className="bg-gray-900 hover:bg-gray-800/80 p-4 rounded-2xl border border-gray-800 cursor-pointer transition-all flex items-center justify-between"
+                        className="glass-card hover:bg-white/60 p-4 cursor-pointer transition-all flex items-center justify-between"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-blue-600/30 text-blue-400 flex items-center justify-center font-bold">
+                          <div className="w-10 h-10 rounded-2xl bg-[var(--color-primary)]/15 text-[var(--color-primary)] flex items-center justify-center font-bold">
                             <User className="w-5 h-5" />
                           </div>
                           <div>
-                            <div className="font-bold text-white text-sm">
+                            <div className="font-extrabold text-[var(--color-text-dark)] text-sm">
                               {c.name || 'অজ্ঞাত কাস্টমার'}
                             </div>
-                            <div className="text-xs text-gray-400 font-mono">
+                            <div className="text-xs text-[var(--color-text-dark)]/60 font-mono font-bold">
                               📱 {c.maskedPhone || c.phone}
                             </div>
                           </div>
                         </div>
-                        <span className="text-xs text-blue-400 font-bold hover:underline">
+                        <span className="text-xs text-[var(--color-primary)] font-black hover:underline">
                           ইতিহাস দেখুন →
                         </span>
                       </div>

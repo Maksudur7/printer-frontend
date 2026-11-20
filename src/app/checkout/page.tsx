@@ -20,10 +20,10 @@ interface PaymentOption {
 }
 
 const PAYMENT_OPTIONS: PaymentOption[] = [
-  { method: 'BKASH',      label: 'bKash',      description: 'Mobile Wallet', color: '#fdf2f8', textColor: '#9d174d', logoColor: '#d946ef', icon: '💳' },
-  { method: 'NAGAD',      label: 'Nagad',      description: 'Digital Wallet', color: '#fff7ed', textColor: '#9a3412', logoColor: '#f97316', icon: '🔶' },
-  { method: 'SSLCOMMERZ', label: 'Cards/Bank', description: 'Visa/MasterCard', color: '#eff6ff', textColor: '#1e40af', logoColor: '#3b82f6', icon: '🏦' },
-  { method: 'CASH',       label: 'Cash',       description: 'Pay at Machine', color: '#f0fdf4', textColor: '#166534', logoColor: '#22c55e', icon: '💵' },
+  { method: 'BKASH',      label: 'bKash',      description: 'Mobile Wallet', color: 'rgba(255, 255, 255, 0.7)', textColor: 'var(--color-text-dark)', logoColor: 'var(--color-accent)', icon: '💳' },
+  { method: 'NAGAD',      label: 'Nagad',      description: 'Digital Wallet', color: 'rgba(255, 255, 255, 0.7)', textColor: 'var(--color-text-dark)', logoColor: 'var(--color-accent)', icon: '🔶' },
+  { method: 'SSLCOMMERZ', label: 'Cards/Bank', description: 'Visa/MasterCard', color: 'rgba(255, 255, 255, 0.7)', textColor: 'var(--color-text-dark)', logoColor: 'var(--color-primary)', icon: '🏦' },
+  { method: 'CASH',       label: 'Cash',       description: 'Pay at Machine', color: 'rgba(255, 255, 255, 0.7)', textColor: 'var(--color-text-dark)', logoColor: 'var(--color-secondary)', icon: '💵' },
 ];
 
 function CheckoutContent() {
@@ -210,12 +210,12 @@ function CheckoutContent() {
             {selected === 'CASH' && (
               <motion.div
                 initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
-                className="mt-6 p-4 bg-green-50 rounded-xl border border-green-100 flex gap-3 items-start overflow-hidden"
+                className="mt-6 p-4 bg-[var(--color-primary)]/10 rounded-2xl border border-[var(--color-primary)]/20 flex gap-3 items-start overflow-hidden"
               >
-                <AlertTriangle size={20} className="text-green-600 shrink-0 mt-0.5" />
+                <AlertTriangle size={20} className="text-[var(--color-primary)] shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-xs font-bold text-green-800">Cash Payment Instruction</p>
-                  <p className="text-[10px] text-green-700 leading-normal mt-1">
+                  <p className="text-xs font-bold text-[var(--color-text-dark)]">Cash Payment Instruction</p>
+                  <p className="text-[10px] text-[var(--color-text-dark)]/80 leading-normal mt-1">
                     Please click &quot;Confirm &amp; Track&quot; below and then insert your cash into the kiosk machine&apos;s collector.
                   </p>
                 </div>

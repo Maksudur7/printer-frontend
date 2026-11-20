@@ -31,9 +31,9 @@ export default function KioskCard({ kiosk }: { kiosk: Kiosk }) {
           alt={kiosk.name}
           className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#06060e] to-transparent opacity-60" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#1A2E0D] to-transparent opacity-75" />
         
-        <div className={`absolute top-4 right-4 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#06060e]/60 backdrop-blur-md border border-white/10 shadow-lg`}>
+        <div className={`absolute top-4 right-4 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#1A2E0D]/70 backdrop-blur-md border border-white/20 shadow-lg`}>
           <span className={`w-2 h-2 rounded-full ${status.dot} ${isAvailable ? 'animate-pulse' : ''}`} />
           <span className={`text-[10px] font-black uppercase tracking-widest ${status.color}`}>{status.label}</span>
         </div>
@@ -42,12 +42,12 @@ export default function KioskCard({ kiosk }: { kiosk: Kiosk }) {
       <div className="flex flex-col flex-1 p-8">
         {/* Title & Location */}
         <div className="mb-6">
-          <h3 className="text-2xl font-bold text-white mb-2 group-hover:text-[#a78bfa] transition-colors leading-tight">
+          <h3 className="text-2xl font-bold text-white mb-2 group-hover:text-[#9AD872] transition-colors leading-tight">
             {kiosk.name}
           </h3>
           {kiosk.location && (
-            <div className="flex items-center gap-2 text-sm text-white/40 font-medium">
-              <MapPin size={14} className="text-[#a78bfa]" />
+            <div className="flex items-center gap-2 text-sm text-white/60 font-medium">
+              <MapPin size={14} className="text-[#9AD872]" />
               {kiosk.location}
             </div>
           )}
@@ -55,34 +55,34 @@ export default function KioskCard({ kiosk }: { kiosk: Kiosk }) {
 
         {/* Status Indicators */}
         <div className="grid grid-cols-2 gap-4 mb-8">
-          <div className="p-4 rounded-2xl bg-white/5 border border-white/5 space-y-3">
+          <div className="p-4 rounded-2xl bg-white/10 border border-white/15 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-widest text-white/40 flex items-center gap-1">
+              <span className="text-[10px] font-black uppercase tracking-widest text-white/60 flex items-center gap-1">
                 <FileText size={10} /> Paper
               </span>
               <span className="text-xs font-bold text-white">{kiosk.paperLevel}%</span>
             </div>
-            <div className="h-1 rounded-full bg-white/10 overflow-hidden">
+            <div className="h-1 rounded-full bg-white/20 overflow-hidden">
               <motion.div 
                 initial={{ width: 0 }}
                 whileInView={{ width: `${kiosk.paperLevel}%` }}
-                className="h-full bg-[#a78bfa]" 
+                className="h-full bg-[var(--color-primary)]" 
               />
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white/5 border border-white/5 space-y-3">
+          <div className="p-4 rounded-2xl bg-white/10 border border-white/15 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-widest text-white/40 flex items-center gap-1">
+              <span className="text-[10px] font-black uppercase tracking-widest text-white/60 flex items-center gap-1">
                 <Droplets size={10} /> Ink
               </span>
               <span className="text-xs font-bold text-white">{kiosk.inkLevel}%</span>
             </div>
-            <div className="h-1 rounded-full bg-white/10 overflow-hidden">
+            <div className="h-1 rounded-full bg-white/20 overflow-hidden">
               <motion.div 
                 initial={{ width: 0 }}
                 whileInView={{ width: `${kiosk.inkLevel}%` }}
-                className="h-full bg-[#60a5fa]" 
+                className="h-full bg-[var(--color-secondary)]" 
               />
             </div>
           </div>

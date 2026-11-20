@@ -45,7 +45,7 @@ function FailContent() {
         <div className="space-y-3">
           <motion.button
             whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
-            className="btn-accent w-full py-4 flex items-center justify-center gap-2 font-black text-lg"
+            className="btn-primary w-full py-4 flex items-center justify-center gap-2 font-black text-lg"
             onClick={() => router.push(orderId ? `/checkout?orderId=${orderId}` : '/checkout')}
           >
             <RefreshCw size={20} /> Try Again

@@ -156,26 +156,26 @@ function LegalDeedContent() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white p-3 sm:p-6 pb-24">
+    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 pb-28 text-[var(--color-text-dark)]">
       {/* Top Bar */}
-      <div className="max-w-5xl mx-auto flex items-center justify-between py-2 mb-4">
+      <div className="max-w-5xl mx-auto flex items-center justify-between py-2 mb-6">
         <Link
           href={`/${kioskId ? `?kiosk=${kioskId}` : ''}`}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-400 hover:text-white bg-gray-900 border border-gray-800 px-3.5 py-2 rounded-xl transition-all"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--color-text-dark)]/80 hover:text-[var(--color-text-dark)] glass-card px-4 py-2 rounded-xl transition-all shadow-sm"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>হোম পেজে ফিরুন</span>
         </Link>
-        <span className="text-xs font-bold text-teal-400 bg-teal-950/60 border border-teal-800 px-3 py-1 rounded-full">
+        <span className="text-xs font-bold text-[var(--color-primary)] bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/30 px-3.5 py-1.5 rounded-full">
           ⚖️ বাংলাদেশ ৩০০ টাকার নন-জুডিশিয়াল স্ট্যাম্প ফরম্যাট
         </span>
       </div>
 
       <div className="max-w-5xl mx-auto text-center mb-6">
-        <h1 className="text-2xl sm:text-3xl font-black text-white">
+        <h1 className="text-2xl sm:text-3xl font-black text-[var(--color-text-dark)]">
           আইনি দলিল ও চুক্তিপত্র ড্রাফটার
         </h1>
-        <p className="text-gray-400 text-xs sm:text-sm mt-1 max-w-lg mx-auto">
+        <p className="text-[var(--color-text-dark)]/70 text-xs sm:text-sm mt-1 max-w-lg mx-auto">
           আইনি নিয়ম মেনে স্বয়ংক্রিয়ভাবে দলিল প্রস্তুত করুন ও কিয়স্কে লিগ্যাল সাইজ পেপারে প্রিন্ট নিন
         </p>
       </div>
@@ -192,12 +192,12 @@ function LegalDeedContent() {
             }}
             className={`p-4 rounded-2xl border cursor-pointer transition-all ${
               selectedType === dt.id
-                ? 'bg-teal-600/20 border-teal-500 shadow-lg text-white'
-                : 'bg-gray-900 border-gray-800 text-gray-400 hover:bg-gray-850'
+                ? 'glass-card border-2 border-[var(--color-primary)] bg-[var(--color-primary)]/10 shadow-glass text-[var(--color-text-dark)]'
+                : 'glass-card border border-white/70 bg-white/40 hover:bg-white/60 text-[var(--color-text-dark)]/70'
             }`}
           >
-            <div className="font-bold text-sm text-white">{dt.name}</div>
-            <div className="text-xs text-gray-400 mt-1">{dt.subtitle}</div>
+            <div className="font-black text-sm text-[var(--color-text-dark)]">{dt.name}</div>
+            <div className="text-xs text-[var(--color-text-dark)]/60 mt-1">{dt.subtitle}</div>
           </div>
         ))}
       </div>
@@ -206,129 +206,129 @@ function LegalDeedContent() {
         {/* Left Inputs Column */}
         <div className="lg:col-span-7 space-y-4">
           {/* 1st Party */}
-          <div className="bg-gray-900/90 rounded-3xl p-5 border border-gray-800 shadow-xl space-y-3">
-            <h2 className="text-sm font-bold text-teal-400 flex items-center gap-1.5">
+          <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
+            <h2 className="text-sm font-black text-[var(--color-primary)] uppercase tracking-wide flex items-center gap-1.5">
               <User className="w-4 h-4" />
               <span>১ম পক্ষ (মালিক / পাওনাদার):</span>
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
-                <label className="text-gray-300 block mb-1">পূর্ণ নাম</label>
+                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">পূর্ণ নাম</label>
                 <input
                   type="text"
                   value={firstParty.name}
                   onChange={(e) => setFirstParty({ ...firstParty, name: e.target.value })}
-                  className="w-full bg-gray-800 text-white rounded-xl p-2.5 border border-gray-700"
+                  className="w-full input-field p-2.5 text-xs"
                 />
               </div>
               <div>
-                <label className="text-gray-300 block mb-1">পিতার নাম</label>
+                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">পিতার নাম</label>
                 <input
                   type="text"
                   value={firstParty.father}
                   onChange={(e) => setFirstParty({ ...firstParty, father: e.target.value })}
-                  className="w-full bg-gray-800 text-white rounded-xl p-2.5 border border-gray-700"
+                  className="w-full input-field p-2.5 text-xs"
                 />
               </div>
               <div>
-                <label className="text-gray-300 block mb-1">জাতীয় পরিচয়পত্র (NID)</label>
+                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">জাতীয় পরিচয়পত্র (NID)</label>
                 <input
                   type="text"
                   value={firstParty.nid}
                   onChange={(e) => setFirstParty({ ...firstParty, nid: e.target.value })}
-                  className="w-full bg-gray-800 text-white rounded-xl p-2.5 border border-gray-700 font-mono"
+                  className="w-full input-field p-2.5 text-xs font-mono"
                 />
               </div>
               <div>
-                <label className="text-gray-300 block mb-1">ঠিকানা</label>
+                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">ঠিকানা</label>
                 <input
                   type="text"
                   value={firstParty.address}
                   onChange={(e) => setFirstParty({ ...firstParty, address: e.target.value })}
-                  className="w-full bg-gray-800 text-white rounded-xl p-2.5 border border-gray-700"
+                  className="w-full input-field p-2.5 text-xs"
                 />
               </div>
             </div>
           </div>
 
           {/* 2nd Party */}
-          <div className="bg-gray-900/90 rounded-3xl p-5 border border-gray-800 shadow-xl space-y-3">
-            <h2 className="text-sm font-bold text-teal-400 flex items-center gap-1.5">
+          <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
+            <h2 className="text-sm font-black text-[var(--color-primary)] uppercase tracking-wide flex items-center gap-1.5">
               <User className="w-4 h-4" />
               <span>২য় পক্ষ (ভাড়াটিয়া / দেনাদার):</span>
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
-                <label className="text-gray-300 block mb-1">পূর্ণ নাম</label>
+                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">পূর্ণ নাম</label>
                 <input
                   type="text"
                   value={secondParty.name}
                   onChange={(e) => setSecondParty({ ...secondParty, name: e.target.value })}
-                  className="w-full bg-gray-800 text-white rounded-xl p-2.5 border border-gray-700"
+                  className="w-full input-field p-2.5 text-xs"
                 />
               </div>
               <div>
-                <label className="text-gray-300 block mb-1">পিতার নাম</label>
+                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">পিতার নাম</label>
                 <input
                   type="text"
                   value={secondParty.father}
                   onChange={(e) => setSecondParty({ ...secondParty, father: e.target.value })}
-                  className="w-full bg-gray-800 text-white rounded-xl p-2.5 border border-gray-700"
+                  className="w-full input-field p-2.5 text-xs"
                 />
               </div>
               <div>
-                <label className="text-gray-300 block mb-1">জাতীয় পরিচয়পত্র (NID)</label>
+                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">জাতীয় পরিচয়পত্র (NID)</label>
                 <input
                   type="text"
                   value={secondParty.nid}
                   onChange={(e) => setSecondParty({ ...secondParty, nid: e.target.value })}
-                  className="w-full bg-gray-800 text-white rounded-xl p-2.5 border border-gray-700 font-mono"
+                  className="w-full input-field p-2.5 text-xs font-mono"
                 />
               </div>
               <div>
-                <label className="text-gray-300 block mb-1">স্থায়ী ঠিকানা</label>
+                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">স্থায়ী ঠিকানা</label>
                 <input
                   type="text"
                   value={secondParty.address}
                   onChange={(e) => setSecondParty({ ...secondParty, address: e.target.value })}
-                  className="w-full bg-gray-800 text-white rounded-xl p-2.5 border border-gray-700"
+                  className="w-full input-field p-2.5 text-xs"
                 />
               </div>
             </div>
           </div>
 
           {/* Financial Terms */}
-          <div className="bg-gray-900/90 rounded-3xl p-5 border border-gray-800 shadow-xl space-y-3">
-            <h2 className="text-sm font-bold text-teal-400 flex items-center gap-1.5">
+          <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
+            <h2 className="text-sm font-black text-[var(--color-primary)] uppercase tracking-wide flex items-center gap-1.5">
               <Scale className="w-4 h-4" />
               <span>শর্ত ও আর্থিক বিবরণ:</span>
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div>
-                <label className="text-gray-300 block mb-1">মাসিক ভাড়া / ঋণের অংক (টাকা)</label>
+                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">মাসিক ভাড়া / ঋণের অংক (টাকা)</label>
                 <input
                   type="text"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  className="w-full bg-gray-800 text-white rounded-xl p-2.5 border border-gray-700 font-mono"
+                  className="w-full input-field p-2.5 text-xs font-mono"
                 />
               </div>
               <div>
-                <label className="text-gray-300 block mb-1">জামানত / অগ্রিম (টাকা)</label>
+                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">জামানত / অগ্রিম (টাকা)</label>
                 <input
                   type="text"
                   value={advance}
                   onChange={(e) => setAdvance(e.target.value)}
-                  className="w-full bg-gray-800 text-white rounded-xl p-2.5 border border-gray-700 font-mono"
+                  className="w-full input-field p-2.5 text-xs font-mono"
                 />
               </div>
               <div>
-                <label className="text-gray-300 block mb-1">মেয়াদ (মাস)</label>
+                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">মেয়াদ (মাস)</label>
                 <input
                   type="text"
                   value={durationMonths}
                   onChange={(e) => setDurationMonths(e.target.value)}
-                  className="w-full bg-gray-800 text-white rounded-xl p-2.5 border border-gray-700 font-mono"
+                  className="w-full input-field p-2.5 text-xs font-mono"
                 />
               </div>
             </div>
@@ -337,9 +337,9 @@ function LegalDeedContent() {
 
         {/* Right Column: Simulated Stamp Deed Paper Preview & Print Submit */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="bg-amber-50 text-gray-900 rounded-2xl p-5 shadow-2xl border-2 border-amber-200 min-h-[460px] text-xs font-serif leading-relaxed">
+          <div className="bg-amber-50/90 text-gray-900 rounded-3xl p-6 shadow-glass border-2 border-amber-200/80 min-h-[460px] text-xs font-serif leading-relaxed">
             {/* Top Space for 300 Tk Govt Stamp */}
-            <div className="w-full h-24 border-2 border-dashed border-amber-400 bg-amber-100/60 rounded-xl flex flex-col items-center justify-center text-center p-2 mb-4">
+            <div className="w-full h-24 border-2 border-dashed border-amber-400 bg-amber-100/60 rounded-2xl flex flex-col items-center justify-center text-center p-2 mb-4">
               <Stamp className="w-6 h-6 text-amber-700 mb-1" />
               <span className="text-[10px] font-bold uppercase tracking-wider text-amber-900">
                 ৩০০ টাকার নন-জুডিশিয়াল স্ট্যাম্পের জন্য নির্ধারিত খালি স্থান
@@ -372,9 +372,9 @@ function LegalDeedContent() {
           </div>
 
           {/* Print Order Card */}
-          <div className="bg-gray-900/90 rounded-3xl p-5 border border-gray-800 shadow-xl space-y-3">
+          <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
             <div>
-              <label className="text-xs text-gray-300 block mb-1">
+              <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">
                 টোকেন ও রিপ্রিন্ট মোবাইল নম্বর:
               </label>
               <input
@@ -382,19 +382,19 @@ function LegalDeedContent() {
                 value={orderPhone}
                 onChange={(e) => setOrderPhone(e.target.value)}
                 placeholder="01XXXXXXXXX"
-                className="w-full bg-gray-800 text-white rounded-xl px-3 py-2 text-xs sm:text-sm font-mono border border-gray-700"
+                className="w-full input-field text-xs sm:text-sm font-mono"
               />
             </div>
 
-            <div className="flex justify-between items-center text-sm pt-2 border-t border-gray-800">
-              <span className="font-bold text-white">সর্বমোট বিল (২ পাতা):</span>
-              <span className="text-xl font-black text-green-400 font-mono">
+            <div className="flex justify-between items-center text-sm pt-3 border-t border-black/10">
+              <span className="font-bold text-[var(--color-text-dark)]">সর্বমোট বিল (২ পাতা):</span>
+              <span className="text-xl font-black text-[var(--color-accent)] font-mono">
                 ৳{calculateTotal()}
               </span>
             </div>
 
             {error && (
-              <div className="p-2.5 bg-red-950/70 border border-red-500/40 rounded-xl text-xs text-red-300 text-center font-bold">
+              <div className="p-2.5 bg-red-100 border border-red-300 rounded-xl text-xs text-red-700 text-center font-bold">
                 {error}
               </div>
             )}
@@ -402,7 +402,7 @@ function LegalDeedContent() {
             <button
               onClick={handleSubmit}
               disabled={submitting}
-              className="w-full bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-500 hover:to-cyan-500 text-white rounded-2xl py-3.5 font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-teal-600/30 active:scale-95 transition-all disabled:opacity-50 cursor-pointer"
+              className="btn-primary w-full py-4 text-sm font-black rounded-2xl flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 cursor-pointer"
             >
               {submitting ? (
                 <>

@@ -43,7 +43,8 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* Buttons */
-.btn-primary {
+.btn-primary,
+.btn-accent {
   @apply bg-[var(--color-accent)] text-white font-black rounded-2xl px-8 py-4 transition-all duration-300 hover:scale-105 hover:shadow-xl hover:shadow-orange-500/30 disabled:opacity-50 disabled:grayscale disabled:hover:scale-100 flex items-center justify-center gap-2 uppercase tracking-wider text-sm;
 }
 

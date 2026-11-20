@@ -217,13 +217,13 @@ function PhotoStudioContent() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white p-3 sm:p-6 pb-24">
+    <div className="w-full max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
       {/* Top Header */}
-      <div className="max-w-2xl mx-auto flex items-center justify-between py-2 mb-3">
+      <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <Link
             href={`/${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-400 hover:text-white bg-gray-900 border border-gray-800 px-3 py-1.5 rounded-xl transition-all"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--color-primary)] hover:opacity-80 bg-white/70 border border-white/80 px-3 py-1.5 rounded-xl transition-all shadow-sm"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>হোম</span>
@@ -231,21 +231,21 @@ function PhotoStudioContent() {
           <button
             type="button"
             onClick={openDrawer}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#9AD872] bg-gray-900 hover:bg-gray-800 border border-gray-800 px-3 py-1.5 rounded-xl transition-all"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--color-primary)] bg-white/70 hover:bg-white border border-white/80 px-3 py-1.5 rounded-xl transition-all shadow-sm"
           >
             <Menu className="w-3.5 h-3.5" />
             <span>সার্ভিস মেনু</span>
           </button>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 bg-green-950 text-[#9AD872] rounded-full border border-green-800">
+          <span className="text-[10px] font-black tracking-wider uppercase px-3 py-1 bg-white/70 text-[var(--color-primary)] rounded-full border border-white/80 shadow-sm">
             AI Photo Studio
           </span>
         </div>
       </div>
 
       {/* Step Indicators */}
-      <div className="max-w-2xl mx-auto mb-5">
+      <div className="mb-6">
         <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
           {[
             { s: 1, label: '১. আপলোড' },
@@ -258,12 +258,12 @@ function PhotoStudioContent() {
               onClick={() => {
                 if (previewUrl || s === 1) setStep(s as any);
               }}
-              className={`py-2 px-1 text-center rounded-xl text-xs font-bold transition-all ${
+              className={`py-2.5 px-1 text-center rounded-2xl text-xs font-black transition-all ${
                 step === s
-                  ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30 ring-2 ring-blue-400/40'
+                  ? 'bg-[var(--color-primary)] text-white shadow-md shadow-green-900/10'
                   : step > s
-                  ? 'bg-green-950/70 text-green-300 border border-green-700/50'
-                  : 'bg-gray-900 text-gray-500 border border-gray-800'
+                  ? 'bg-[var(--color-secondary)]/30 text-[var(--color-text-dark)] border border-white/80'
+                  : 'bg-white/50 text-[var(--color-text-dark)]/50 border border-white/60'
               }`}
             >
               {label}
@@ -272,7 +272,7 @@ function PhotoStudioContent() {
         </div>
       </div>
 
-      <div className="max-w-2xl mx-auto">
+      <div>
         {/* Step 1: Upload Photo */}
         {step === 1 && (
           <motion.div
@@ -280,7 +280,7 @@ function PhotoStudioContent() {
             animate={{ opacity: 1, y: 0 }}
             className="space-y-4"
           >
-            <div className="bg-gray-900/90 rounded-3xl p-6 sm:p-8 border border-gray-800 text-center shadow-xl">
+            <div className="glass-card p-6 sm:p-8 text-center">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -291,27 +291,27 @@ function PhotoStudioContent() {
 
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className="border-2 border-dashed border-gray-700 hover:border-blue-500 rounded-2xl p-8 sm:p-12 cursor-pointer transition-all hover:bg-gray-800/40 flex flex-col items-center justify-center group"
+                className="border-2 border-dashed border-[var(--color-primary)]/40 hover:border-[var(--color-primary)] rounded-2xl p-8 sm:p-12 cursor-pointer transition-all hover:bg-white/40 flex flex-col items-center justify-center group"
               >
-                <div className="w-20 h-20 rounded-full bg-blue-600/20 text-blue-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-inner">
+                <div className="w-20 h-20 rounded-2xl bg-[var(--color-primary)]/15 text-[var(--color-primary)] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-inner">
                   <Camera className="w-10 h-10" />
                 </div>
-                <h3 className="text-lg font-bold text-white mb-1">
+                <h3 className="text-lg sm:text-xl font-black text-[var(--color-text-dark)] mb-1">
                   ছবি তুলুন অথবা গ্যালারি থেকে আপলোড করুন
                 </h3>
-                <p className="text-gray-400 text-xs sm:text-sm max-w-sm mb-4">
+                <p className="text-[var(--color-text-dark)]/70 text-xs sm:text-sm max-w-sm mb-5 font-bold">
                   স্মার্টফোন ক্যামেরা দিয়ে তোলা ছবি দিন — ব্যাকগ্রাউন্ড রিমুভ ও ফটোশপ রিটাচিং স্বয়ংক্রিয়ভাবে হবে
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-2">
-                  <span className="px-3 py-1.5 bg-blue-600 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-md">
+                  <span className="btn-primary !py-2.5 !px-5 !rounded-xl !text-xs">
                     <Upload className="w-3.5 h-3.5" /> গ্যালারি ফাইল বাছুন
                   </span>
                 </div>
               </div>
 
               {/* Tips */}
-              <div className="mt-6 text-left bg-gray-800/40 rounded-2xl p-4 border border-gray-800 text-xs text-gray-300 space-y-1.5">
-                <span className="font-bold text-blue-400 block mb-1">
+              <div className="mt-6 text-left bg-white/40 rounded-2xl p-4 border border-white/60 text-xs text-[var(--color-text-dark)]/80 font-bold space-y-1.5">
+                <span className="font-black text-[var(--color-primary)] block mb-1">
                   💡 ভালো ছবির জন্য পরামর্শ:
                 </span>
                 <div>• সোজা ক্যামেরার দিকে তাকিয়ে স্বাভাবিক আলোতে ছবি তুলুন</div>
@@ -330,7 +330,7 @@ function PhotoStudioContent() {
             className="space-y-4"
           >
             {/* Live Interactive Photo Canvas Preview */}
-            <div className="bg-gray-900/90 rounded-3xl p-5 border border-gray-800 shadow-xl flex flex-col items-center">
+            <div className="glass-card p-5 flex flex-col items-center">
               <div
                 className="w-48 h-60 rounded-2xl relative overflow-hidden shadow-2xl border-4 border-white/90 transition-all"
                 style={{
@@ -358,41 +358,41 @@ function PhotoStudioContent() {
                   </div>
                 )}
 
-                <div className="absolute top-2 right-2 z-30 bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-full text-[9px] font-mono font-bold text-white border border-white/20">
+                <div className="absolute top-2 right-2 z-30 bg-[#1A2E0D]/70 backdrop-blur-md px-2.5 py-0.5 rounded-full text-[9px] font-mono font-black text-white border border-white/20">
                   {layoutPreset === '4_passport' ? '45×55mm' : '35×45mm'}
                 </div>
               </div>
-              <span className="text-[11px] text-gray-400 mt-2 font-medium">
+              <span className="text-xs text-[var(--color-text-dark)]/70 mt-3 font-bold">
                 লাইভ প্রিভিউ (ব্যাকগ্রাউন্ড ও স্যুট সিমুলেশন)
               </span>
             </div>
 
             {/* BD Govt Quick Presets */}
-            <div className="bg-gray-900/90 rounded-3xl p-4 border border-gray-800 shadow-lg">
-              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block mb-2.5">
+            <div className="glass-card p-5">
+              <span className="text-xs font-black uppercase tracking-wider text-[var(--color-primary)] block mb-3">
                 বাংলাদেশ সরকারি ফরম্যাট প্রিসেট:
               </span>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 {BD_GOVT_PRESETS.map((p) => (
                   <button
                     key={p.id}
                     onClick={() => applyGovtPreset(p)}
                     className={`p-3 rounded-2xl text-left border transition-all ${
                       activePreset === p.id
-                        ? 'bg-blue-600/20 border-blue-500 text-white shadow-md'
-                        : 'bg-gray-800/60 border-gray-700/60 text-gray-300 hover:bg-gray-800'
+                        ? 'bg-[var(--color-primary)]/15 border-[var(--color-primary)] text-[var(--color-text-dark)] shadow-sm'
+                        : 'bg-white/50 border-white/70 text-[var(--color-text-dark)]/70 hover:bg-white'
                     }`}
                   >
-                    <div className="font-bold text-xs sm:text-sm">{p.name}</div>
-                    <div className="text-[10px] text-gray-400 mt-0.5">{p.spec}</div>
+                    <div className="font-black text-xs sm:text-sm text-[var(--color-text-dark)]">{p.name}</div>
+                    <div className="text-[10px] text-[var(--color-text-dark)]/60 font-bold mt-0.5">{p.spec}</div>
                   </button>
                 ))}
               </div>
             </div>
 
             {/* Custom Background Color Picker */}
-            <div className="bg-gray-900/90 rounded-3xl p-4 border border-gray-800 shadow-lg">
-              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block mb-2.5">
+            <div className="glass-card p-5">
+              <span className="text-xs font-black uppercase tracking-wider text-[var(--color-primary)] block mb-3">
                 ব্যাকগ্রাউন্ড কালার নির্বাচন:
               </span>
               <div className="flex items-center gap-3 overflow-x-auto pb-1">
@@ -400,9 +400,9 @@ function PhotoStudioContent() {
                   <button
                     key={bg.hex}
                     onClick={() => setBgColor(bg.hex)}
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center border-2 transition-all shadow-md relative ${
+                    className={`w-10 h-10 rounded-2xl flex items-center justify-center border-2 transition-all shadow-md relative ${
                       bg.border
-                    } ${bgColor === bg.hex ? 'scale-110 ring-2 ring-blue-500' : 'opacity-80'}`}
+                    } ${bgColor === bg.hex ? 'scale-110 ring-2 ring-[var(--color-primary)]' : 'opacity-80'}`}
                     style={{ backgroundColor: bg.hex }}
                     title={bg.name}
                   >
@@ -415,8 +415,8 @@ function PhotoStudioContent() {
             </div>
 
             {/* Attire / Suit Changer */}
-            <div className="bg-gray-900/90 rounded-3xl p-4 border border-gray-800 shadow-lg">
-              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block mb-2.5">
+            <div className="glass-card p-5">
+              <span className="text-xs font-black uppercase tracking-wider text-[var(--color-primary)] block mb-3">
                 পোশাক / স্যুট চেঞ্জার (AI Suit):
               </span>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -424,10 +424,10 @@ function PhotoStudioContent() {
                   <button
                     key={opt.id}
                     onClick={() => setSuitType(opt.id)}
-                    className={`p-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 transition-all ${
+                    className={`p-2.5 rounded-2xl border text-xs font-bold flex items-center gap-2 transition-all ${
                       suitType === opt.id
-                        ? 'bg-indigo-600 text-white border-indigo-400 shadow-md'
-                        : 'bg-gray-800 text-gray-300 border-gray-700 hover:bg-gray-700'
+                        ? 'bg-[var(--color-accent)] text-white border-white/30 shadow-md'
+                        : 'bg-white/50 text-[var(--color-text-dark)] border-white/70 hover:bg-white'
                     }`}
                   >
                     <span className="text-lg">{opt.emoji}</span>
@@ -438,12 +438,12 @@ function PhotoStudioContent() {
             </div>
 
             {/* Retouch Sliders */}
-            <div className="bg-gray-900/90 rounded-3xl p-4 border border-gray-800 shadow-lg space-y-3">
-              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block">
+            <div className="glass-card p-5 space-y-3">
+              <span className="text-xs font-black uppercase tracking-wider text-[var(--color-primary)] block">
                 AI রিটাচিং ও ব্রাইটনেস অ্যাডজাস্ট:
               </span>
               <div>
-                <div className="flex justify-between text-xs text-gray-300 mb-1">
+                <div className="flex justify-between text-xs text-[var(--color-text-dark)] font-bold mb-1">
                   <span>উজ্জ্বলতা (Brightness)</span>
                   <span className="font-mono">{brightness > 0 ? `+${brightness}` : brightness}</span>
                 </div>
@@ -453,12 +453,12 @@ function PhotoStudioContent() {
                   max="30"
                   value={brightness}
                   onChange={(e) => setBrightness(Number(e.target.value))}
-                  className="w-full accent-blue-500"
+                  className="w-full accent-[var(--color-primary)]"
                 />
               </div>
 
               <div>
-                <div className="flex justify-between text-xs text-gray-300 mb-1">
+                <div className="flex justify-between text-xs text-[var(--color-text-dark)] font-bold mb-1">
                   <span>কনট্রাস্ট (Contrast)</span>
                   <span className="font-mono">{contrast > 0 ? `+${contrast}` : contrast}</span>
                 </div>
@@ -468,7 +468,7 @@ function PhotoStudioContent() {
                   max="30"
                   value={contrast}
                   onChange={(e) => setContrast(Number(e.target.value))}
-                  className="w-full accent-blue-500"
+                  className="w-full accent-[var(--color-primary)]"
                 />
               </div>
             </div>
@@ -477,13 +477,13 @@ function PhotoStudioContent() {
             <div className="flex gap-3 pt-2">
               <button
                 onClick={() => setStep(1)}
-                className="flex-1 bg-gray-800 hover:bg-gray-700 text-white rounded-2xl py-3.5 font-bold text-sm"
+                className="btn-ghost flex-1 py-4 font-bold text-sm"
               >
                 ছবি পরিবর্তন
               </button>
               <button
                 onClick={() => setStep(3)}
-                className="flex-2 bg-blue-600 hover:bg-blue-500 text-white rounded-2xl py-3.5 font-bold text-sm flex items-center justify-center gap-1.5 shadow-lg shadow-blue-600/30"
+                className="btn-primary flex-2 py-4 font-bold text-sm flex items-center justify-center gap-1.5"
               >
                 <span>পরের ধাপ: সাইজ নির্বাচন</span>
                 <ArrowRight className="w-4 h-4" />
@@ -500,11 +500,11 @@ function PhotoStudioContent() {
             className="space-y-4"
           >
             {/* Sheet Layout Preview */}
-            <div className="bg-gray-900/90 rounded-3xl p-5 border border-gray-800 shadow-xl flex flex-col items-center">
-              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">
+            <div className="glass-card p-5 flex flex-col items-center">
+              <span className="text-xs font-black uppercase tracking-wider text-[var(--color-primary)] mb-3">
                 কাটিং গাইডলাইন সহ প্রিন্ট শিট প্রিভিউ:
               </span>
-              <div className="w-64 bg-white p-3 rounded-2xl shadow-2xl border-2 border-gray-300 grid grid-cols-2 gap-2">
+              <div className="w-64 bg-white p-3 rounded-2xl shadow-2xl border-2 border-white/80 grid grid-cols-2 gap-2">
                 {[...Array(layoutPreset === '8_passport' ? 8 : 4)].map((_, i) => (
                   <div
                     key={i}
@@ -525,15 +525,15 @@ function PhotoStudioContent() {
                   </div>
                 ))}
               </div>
-              <div className="flex items-center gap-1.5 text-xs text-gray-400 mt-3">
-                <Scissors className="w-3.5 h-3.5 text-blue-400" />
+              <div className="flex items-center gap-1.5 text-xs text-[var(--color-text-dark)]/70 mt-3 font-bold">
+                <Scissors className="w-3.5 h-3.5 text-[var(--color-primary)]" />
                 <span>প্রিন্ট শেষে সহজে কাটার জন্য ড্যাশড বর্ডার থাকবে</span>
               </div>
             </div>
 
             {/* Layout Presets Selection */}
-            <div className="bg-gray-900/90 rounded-3xl p-4 border border-gray-800 shadow-lg">
-              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block mb-2.5">
+            <div className="glass-card p-5">
+              <span className="text-xs font-black uppercase tracking-wider text-[var(--color-primary)] block mb-3">
                 প্রিন্ট সাইজ ও কপি ফরম্যাট:
               </span>
               <div className="space-y-2">
@@ -562,15 +562,15 @@ function PhotoStudioContent() {
                     onClick={() => setLayoutPreset(l.id)}
                     className={`p-3.5 rounded-2xl border cursor-pointer transition-all flex items-center justify-between ${
                       layoutPreset === l.id
-                        ? 'bg-blue-600/20 border-blue-500 text-white'
-                        : 'bg-gray-800/60 border-gray-700/60 text-gray-300 hover:bg-gray-800'
+                        ? 'bg-[var(--color-primary)]/15 border-[var(--color-primary)] text-[var(--color-text-dark)] shadow-sm'
+                        : 'bg-white/50 border-white/70 text-[var(--color-text-dark)]/70 hover:bg-white'
                     }`}
                   >
                     <div>
-                      <div className="font-bold text-sm">{l.title}</div>
-                      <div className="text-xs text-gray-400 mt-0.5">{l.sub}</div>
+                      <div className="font-black text-sm text-[var(--color-text-dark)]">{l.title}</div>
+                      <div className="text-xs text-[var(--color-text-dark)]/60 font-bold mt-0.5">{l.sub}</div>
                     </div>
-                    <span className="font-bold text-green-400 text-sm font-mono">
+                    <span className="font-black text-[var(--color-primary)] text-sm font-mono">
                       {l.price}
                     </span>
                   </div>
@@ -579,8 +579,8 @@ function PhotoStudioContent() {
             </div>
 
             {/* Paper Selection */}
-            <div className="bg-gray-900/90 rounded-3xl p-4 border border-gray-800 shadow-lg">
-              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block mb-2.5">
+            <div className="glass-card p-5">
+              <span className="text-xs font-black uppercase tracking-wider text-[var(--color-primary)] block mb-3">
                 ফটো পেপার কোয়ালিটি:
               </span>
               <div className="grid grid-cols-2 gap-3">
@@ -588,23 +588,23 @@ function PhotoStudioContent() {
                   onClick={() => setPaperType('GLOSSY')}
                   className={`p-3 rounded-2xl border text-left transition-all ${
                     paperType === 'GLOSSY'
-                      ? 'bg-blue-600 text-white border-blue-400 shadow-md'
-                      : 'bg-gray-800 text-gray-300 border-gray-700'
+                      ? 'bg-[var(--color-primary)] text-white border-white/40 shadow-md'
+                      : 'bg-white/50 text-[var(--color-text-dark)] border-white/70 hover:bg-white'
                   }`}
                 >
-                  <div className="font-bold text-sm">✨ হাই-গ্লসি ফটো পেপার</div>
-                  <div className="text-[11px] opacity-80 mt-0.5">চকচকে প্রিমিয়াম ফিনিশ</div>
+                  <div className="font-black text-sm">✨ হাই-গ্লসি ফটো পেপার</div>
+                  <div className="text-[11px] opacity-80 mt-0.5 font-bold">চকচকে প্রিমিয়াম ফিনিশ</div>
                 </button>
                 <button
                   onClick={() => setPaperType('MATTE')}
                   className={`p-3 rounded-2xl border text-left transition-all ${
                     paperType === 'MATTE'
-                      ? 'bg-blue-600 text-white border-blue-400 shadow-md'
-                      : 'bg-gray-800 text-gray-300 border-gray-700'
+                      ? 'bg-[var(--color-primary)] text-white border-white/40 shadow-md'
+                      : 'bg-white/50 text-[var(--color-text-dark)] border-white/70 hover:bg-white'
                   }`}
                 >
-                  <div className="font-bold text-sm">📄 ম্যাট ফটো পেপার</div>
-                  <div className="text-[11px] opacity-80 mt-0.5">স্মুথ নন-গ্লেয়ার ফিনিশ</div>
+                  <div className="font-black text-sm">📄 ম্যাট ফটো পেপার</div>
+                  <div className="text-[11px] opacity-80 mt-0.5 font-bold">স্মুথ নন-গ্লেয়ার ফিনিশ</div>
                 </button>
               </div>
             </div>
@@ -613,13 +613,13 @@ function PhotoStudioContent() {
             <div className="flex gap-3 pt-2">
               <button
                 onClick={() => setStep(2)}
-                className="flex-1 bg-gray-800 hover:bg-gray-700 text-white rounded-2xl py-3.5 font-bold text-sm"
+                className="btn-ghost flex-1 py-4 font-bold text-sm"
               >
                 আগের ধাপ
               </button>
               <button
                 onClick={() => setStep(4)}
-                className="flex-2 bg-blue-600 hover:bg-blue-500 text-white rounded-2xl py-3.5 font-bold text-sm flex items-center justify-center gap-1.5 shadow-lg shadow-blue-600/30"
+                className="btn-primary flex-2 py-4 font-bold text-sm flex items-center justify-center gap-1.5"
               >
                 <span>পরের ধাপ: অর্ডার ও প্রিন্ট</span>
                 <ArrowRight className="w-4 h-4" />
@@ -635,16 +635,16 @@ function PhotoStudioContent() {
             animate={{ opacity: 1, y: 0 }}
             className="space-y-4"
           >
-            <div className="bg-gray-900/90 rounded-3xl p-6 border border-gray-800 shadow-xl space-y-4">
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <Printer className="w-5 h-5 text-blue-400" />
+            <div className="glass-card p-6 sm:p-8 space-y-4">
+              <h2 className="text-base font-black text-[var(--color-text-dark)] flex items-center gap-2">
+                <Printer className="w-5 h-5 text-[var(--color-primary)]" />
                 <span>অর্ডার নিশ্চিতকরণ ও টোকেন গ্রহণ</span>
               </h2>
 
               {/* Phone Input (Required for Reprint & Token linking) */}
               <div>
-                <label className="text-xs font-bold text-gray-300 block mb-1.5">
-                  মোবাইল নম্বর <span className="text-red-400">*</span> (টোকেন সেভ ও রিপ্রিন্টের জন্য)
+                <label className="text-xs font-bold text-[var(--color-text-dark)] block mb-1.5">
+                  মোবাইল নম্বর <span className="text-red-500">*</span> (টোকেন সেভ ও রিপ্রিন্টের জন্য)
                 </label>
                 <div className="relative">
                   <input
@@ -653,15 +653,15 @@ function PhotoStudioContent() {
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="01XXXXXXXXX"
                     maxLength={14}
-                    className="w-full bg-gray-800 text-white rounded-2xl px-4 py-3.5 pl-11 text-base font-mono border border-gray-700 focus:outline-none focus:border-blue-500"
+                    className="input-field !pl-11 font-mono text-base"
                   />
-                  <Phone className="w-5 h-5 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Phone className="w-5 h-5 text-[var(--color-primary)] opacity-60 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 </div>
               </div>
 
               {/* Customer Name */}
               <div>
-                <label className="text-xs font-bold text-gray-300 block mb-1.5">
+                <label className="text-xs font-bold text-[var(--color-text-dark)] block mb-1.5">
                   আপনার নাম (ঐচ্ছিক)
                 </label>
                 <div className="relative">
@@ -670,31 +670,31 @@ function PhotoStudioContent() {
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     placeholder="যেমন: মোঃ সাকিব হোসেন"
-                    className="w-full bg-gray-800 text-white rounded-2xl px-4 py-3.5 pl-11 text-sm border border-gray-700 focus:outline-none focus:border-blue-500"
+                    className="input-field !pl-11 text-sm"
                   />
-                  <User className="w-5 h-5 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <User className="w-5 h-5 text-[var(--color-primary)] opacity-60 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 </div>
               </div>
 
               {/* Number of Copies Stepper */}
-              <div className="flex items-center justify-between p-3.5 bg-gray-800/80 rounded-2xl border border-gray-700">
+              <div className="flex items-center justify-between p-4 bg-white/50 rounded-2xl border border-white/70">
                 <div>
-                  <div className="font-bold text-sm text-white">শিট সংখ্যা (Copies)</div>
-                  <div className="text-xs text-gray-400">প্রতি শিটে সিলেক্টেড ছবি থাকবে</div>
+                  <div className="font-black text-sm text-[var(--color-text-dark)]">শিট সংখ্যা (Copies)</div>
+                  <div className="text-xs text-[var(--color-text-dark)]/60 font-bold">প্রতি শিটে সিলেক্টেড ছবি থাকবে</div>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setCopyCount(Math.max(1, copyCount - 1))}
-                    className="w-8 h-8 rounded-xl bg-gray-700 text-white font-bold flex items-center justify-center hover:bg-gray-600"
+                    className="w-8 h-8 rounded-xl bg-white text-[var(--color-text-dark)] font-black flex items-center justify-center hover:bg-white/80 border border-white/80"
                   >
                     -
                   </button>
-                  <span className="w-8 text-center font-mono font-bold text-white text-lg">
+                  <span className="w-8 text-center font-mono font-black text-[var(--color-primary)] text-lg">
                     {copyCount}
                   </span>
                   <button
                     onClick={() => setCopyCount(copyCount + 1)}
-                    className="w-8 h-8 rounded-xl bg-gray-700 text-white font-bold flex items-center justify-center hover:bg-gray-600"
+                    className="w-8 h-8 rounded-xl bg-white text-[var(--color-text-dark)] font-black flex items-center justify-center hover:bg-white/80 border border-white/80"
                   >
                     +
                   </button>
@@ -702,29 +702,29 @@ function PhotoStudioContent() {
               </div>
 
               {/* Bill Summary */}
-              <div className="bg-blue-950/40 rounded-2xl p-4 border border-blue-600/30 space-y-2 text-sm">
-                <div className="flex justify-between text-gray-300">
+              <div className="bg-white/60 rounded-2xl p-5 border border-white/80 space-y-2 text-sm">
+                <div className="flex justify-between text-[var(--color-text-dark)]/70 font-bold">
                   <span>সার্ভিস:</span>
-                  <span className="font-semibold text-white">AI Photo Studio Print</span>
+                  <span className="font-black text-[var(--color-text-dark)]">AI Photo Studio Print</span>
                 </div>
-                <div className="flex justify-between text-gray-300">
+                <div className="flex justify-between text-[var(--color-text-dark)]/70 font-bold">
                   <span>কাগজ:</span>
-                  <span className="font-semibold text-white">{paperType}</span>
+                  <span className="font-black text-[var(--color-text-dark)]">{paperType}</span>
                 </div>
-                <div className="flex justify-between text-gray-300">
+                <div className="flex justify-between text-[var(--color-text-dark)]/70 font-bold">
                   <span>কপি:</span>
-                  <span className="font-mono font-semibold text-white">{copyCount} শিট</span>
+                  <span className="font-mono font-black text-[var(--color-text-dark)]">{copyCount} শিট</span>
                 </div>
-                <div className="pt-2 border-t border-blue-600/30 flex justify-between items-center">
-                  <span className="font-bold text-white">মোট প্রদেয় বিল:</span>
-                  <span className="text-2xl font-black text-green-400 font-mono">
+                <div className="pt-2 border-t border-[var(--color-primary)]/15 flex justify-between items-center">
+                  <span className="font-black text-[var(--color-text-dark)]">মোট প্রদেয় বিল:</span>
+                  <span className="text-2xl font-black text-[var(--color-primary)] font-mono">
                     ৳{calculateTotal()}
                   </span>
                 </div>
               </div>
 
               {error && (
-                <div className="p-3 bg-red-950/70 border border-red-500/40 rounded-xl text-xs text-red-300 text-center font-bold">
+                <div className="p-3.5 bg-red-50 border border-red-200 rounded-2xl text-xs text-red-700 text-center font-bold">
                   {error}
                 </div>
               )}
@@ -733,7 +733,7 @@ function PhotoStudioContent() {
               <button
                 onClick={handleSubmit}
                 disabled={submitting}
-                className="w-full bg-gradient-to-r from-green-600 via-emerald-600 to-teal-600 hover:from-green-500 hover:to-teal-500 text-white rounded-2xl py-4 font-bold text-base flex items-center justify-center gap-2 shadow-xl shadow-green-600/30 active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer"
+                className="btn-primary w-full py-4 text-base"
               >
                 {submitting ? (
                   <>
@@ -742,7 +742,7 @@ function PhotoStudioContent() {
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-5 h-5 text-yellow-300" />
+                    <Sparkles className="w-5 h-5" />
                     <span>প্রিন্ট অর্ডার নিশ্চিত করুন (৳{calculateTotal()})</span>
                   </>
                 )}
@@ -750,7 +750,7 @@ function PhotoStudioContent() {
 
               <button
                 onClick={() => setStep(3)}
-                className="w-full bg-gray-800 hover:bg-gray-700 text-white rounded-2xl py-3 font-bold text-xs sm:text-sm"
+                className="btn-ghost w-full py-3.5 font-bold text-xs sm:text-sm"
               >
                 আগের ধাপে ফিরে যান
               </button>

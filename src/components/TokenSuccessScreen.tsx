@@ -198,13 +198,15 @@ export default function TokenSuccessScreen({
                                   <motion.div
                                     initial={{ opacity: 0, y: 10 }}
                                     animate={{ opacity: 1, y: 0 }}
-                                            ? 'bg-green-100 border-green-200 text-green-800'
-                                            : 'bg-red-100 border-red-200 text-red-800'
-                                        }`}
-          >
-            {reprintMessage}
-          </motion.div>
-        )}
+                                    className={`w-full mt-3 p-3.5 rounded-xl text-xs sm:text-sm text-center font-bold border ${
+                                      reprintMessage.startsWith('✅')
+                                        ? 'bg-green-100 border-green-200 text-green-800'
+                                        : 'bg-red-100 border-red-200 text-red-800'
+                                    }`}
+                                  >
+                                    {reprintMessage}
+                                  </motion.div>
+                                )}
 
         {/* Action Buttons */}
         <div className="w-full flex flex-col sm:flex-row gap-3 mt-5">

@@ -29,6 +29,7 @@ import { useJobStore } from '@/store/job.store';
 import { useDrawerStore } from '@/store/useDrawerStore';
 import TokenSuccessScreen from '@/components/TokenSuccessScreen';
 import LoadingSpinner from '@/components/LoadingSpinner';
+import StudioWorkspace from '@/components/studio/StudioWorkspace';
 
 const BD_GOVT_PRESETS = [
   {
@@ -88,6 +89,8 @@ const SUIT_OPTIONS = [
 function PhotoStudioContent() {
   const searchParams = useSearchParams();
   const kioskId = searchParams.get('kiosk') || 'KIOSK-01';
+  const modeParam = searchParams.get('mode');
+  const [viewMode, setViewMode] = useState<'pro' | 'express'>(modeParam === 'express' ? 'express' : 'pro');
 
   const { openDrawer } = useDrawerStore();
   const { customerPhone, setCustomerPhone, setCurrentJob } = useJobStore();
@@ -213,6 +216,28 @@ function PhotoStudioContent() {
         totalAmount={completedJob.totalAmount}
         jobType="photo"
       />
+    );
+  }
+
+  if (viewMode === 'pro') {
+    return (
+      <div className="relative">
+        <div className="fixed top-3 right-6 z-50 flex items-center gap-1.5 bg-slate-900/95 border border-slate-700/90 rounded-xl p-1 text-xs shadow-2xl backdrop-blur-md">
+          <button
+            onClick={() => setViewMode('pro')}
+            className="px-3 py-1.5 rounded-lg font-bold transition bg-indigo-600 text-white shadow-md"
+          >
+            Studio Pro (300 DPI)
+          </button>
+          <button
+            onClick={() => setViewMode('express')}
+            className="px-3 py-1.5 rounded-lg font-bold transition text-slate-400 hover:text-white"
+          >
+            Kiosk Express
+          </button>
+        </div>
+        <StudioWorkspace initialKioskId={kioskId} />
+      </div>
     );
   }
 
@@ -516,7 +541,7 @@ function PhotoStudioContent() {
                       <img
                         src={previewUrl}
                         alt="Sheet Item"
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-fill"
                         style={{
                           filter: `brightness(${100 + brightness}%) contrast(${100 + contrast}%)`,
                         }}

@@ -200,6 +200,7 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
             </span>
             <button
               onClick={handleCopy}
+              aria-label="Copy Token"
               className="p-1 rounded-md text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
               title="Copy Token"
             >
@@ -248,6 +249,7 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
             <div className="flex items-center gap-1 bg-gray-800 rounded-lg p-1 border border-gray-700">
               <button
                 onClick={() => setReprintCopies(Math.max(1, reprintCopies - 1))}
+                aria-label="Decrease copies"
                 className="w-6 h-6 flex items-center justify-center font-bold text-gray-300 hover:text-white"
               >
                 -
@@ -257,6 +259,7 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
               </span>
               <button
                 onClick={() => setReprintCopies(reprintCopies + 1)}
+                aria-label="Increase copies"
                 className="w-6 h-6 flex items-center justify-center font-bold text-gray-300 hover:text-white"
               >
                 +

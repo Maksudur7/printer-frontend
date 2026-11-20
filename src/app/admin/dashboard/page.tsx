@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { 
   TrendingUp, Printer, Users, CreditCard, 
@@ -137,12 +138,12 @@ export default function AdminDashboardPage() {
                <h2 className="text-2xl font-black uppercase tracking-tighter leading-none mb-1">Fleet Overview</h2>
                <p className="text-[10px] font-black uppercase tracking-widest opacity-40">Live Health Monitoring</p>
             </div>
-            <button 
-              onClick={() => window.location.href='/admin/kiosks'}
-              className="px-4 py-2 bg-white/40 border border-white/60 rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-white/60 transition-colors"
+            <Link 
+              href="/admin/kiosks"
+              className="px-4 py-2 bg-white/40 border border-white/60 rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-white/60 transition-colors inline-block"
             >
               Manage Fleet
-            </button>
+            </Link>
           </div>
 
           <div className="overflow-x-auto">

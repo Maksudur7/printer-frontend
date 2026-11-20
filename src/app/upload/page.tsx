@@ -7,7 +7,6 @@ import {
   Layers, RotateCcw, AlertCircle, QrCode, Palette, Layout, CheckCircle2,
   Maximize2, Eye, ShieldCheck, HelpCircle
 } from 'lucide-react';
-import { PDFDocument } from 'pdf-lib';
 import { apiClient } from '@/lib/apiClient';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { useOrderStore } from '@/store/useOrderStore';
@@ -123,6 +122,7 @@ function UploadContent() {
 
     try {
       if (ext === '.pdf') {
+        const { PDFDocument } = await import('pdf-lib');
         const arrayBuffer = await f.arrayBuffer();
         const pdfDoc = await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
         setPageCount(pdfDoc.getPageCount());
@@ -247,7 +247,7 @@ function UploadContent() {
                   {(file.size / 1024 / 1024).toFixed(2)} MB • {pageCount} {pageCount === 1 ? 'Page' : 'Pages'}
                 </p>
               </div>
-              <button onClick={handleClearFile} className="w-12 h-12 flex items-center justify-center bg-red-100 rounded-2xl text-red-600 hover:bg-red-200 transition-colors">
+              <button onClick={handleClearFile} aria-label="Remove uploaded file" className="w-12 h-12 flex items-center justify-center bg-red-100 rounded-2xl text-red-600 hover:bg-red-200 transition-colors">
                 <X size={24} />
               </button>
             </div>
@@ -435,7 +435,7 @@ function UploadContent() {
                 <RotateCcw size={18} className="text-[var(--color-primary)]" />
                 <span className="text-sm font-bold uppercase tracking-tight">{orientation}</span>
               </div>
-              <button onClick={() => setOrientation(orientation === 'PORTRAIT' ? 'LANDSCAPE' : 'PORTRAIT')} className="w-10 h-10 flex items-center justify-center bg-white/80 rounded-xl hover:rotate-90 transition-all duration-500 shadow-sm"><RotateCcw size={18} /></button>
+              <button onClick={() => setOrientation(orientation === 'PORTRAIT' ? 'LANDSCAPE' : 'PORTRAIT')} aria-label="Toggle document orientation" className="w-10 h-10 flex items-center justify-center bg-white/80 rounded-xl hover:rotate-90 transition-all duration-500 shadow-sm"><RotateCcw size={18} /></button>
             </div>
           </div>
 
@@ -445,12 +445,12 @@ function UploadContent() {
               <h3 className="text-sm font-black uppercase tracking-widest">Layout</h3>
             </div>
             <div className="flex items-center justify-between glass-panel p-2">
-              <button onClick={() => setCopyCount(Math.max(1, copyCount - 1))} className="w-12 h-12 flex items-center justify-center bg-white/80 rounded-xl shadow-sm hover:scale-105 transition-transform"><Minus size={20} /></button>
+              <button onClick={() => setCopyCount(Math.max(1, copyCount - 1))} aria-label="Decrease copies" className="w-12 h-12 flex items-center justify-center bg-white/80 rounded-xl shadow-sm hover:scale-105 transition-transform"><Minus size={20} /></button>
               <div className="text-center">
                 <p className="text-xs font-black text-[var(--color-primary)]/40 uppercase">Copies</p>
                 <p className="text-2xl font-black">{copyCount}</p>
               </div>
-              <button onClick={() => setCopyCount(Math.min(50, copyCount + 1))} className="w-12 h-12 flex items-center justify-center bg-white/80 rounded-xl shadow-sm hover:scale-105 transition-transform"><Plus size={20} /></button>
+              <button onClick={() => setCopyCount(Math.min(50, copyCount + 1))} aria-label="Increase copies" className="w-12 h-12 flex items-center justify-center bg-white/80 rounded-xl shadow-sm hover:scale-105 transition-transform"><Plus size={20} /></button>
             </div>
             <div className="flex items-center justify-between glass-panel p-4">
               <div className="flex items-center gap-3">
@@ -459,6 +459,7 @@ function UploadContent() {
               </div>
               <button
                 onClick={() => setIsDuplex(!isDuplex)}
+                aria-label="Toggle duplex double sided print"
                 className={`w-12 h-6 rounded-full transition-colors relative ${isDuplex ? 'bg-[var(--color-primary)]' : 'bg-white/60'}`}
               >
                 <span className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow-md transition-all ${isDuplex ? 'left-7' : 'left-1'}`} />

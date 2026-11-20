@@ -505,13 +505,16 @@ export default function AdminBackupPage() {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="modal-restore-title"
               className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl border border-rose-200"
             >
               <div className="w-14 h-14 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mb-5">
                 <ShieldAlert size={32} />
               </div>
 
-              <h3 className="text-xl font-black text-gray-900 uppercase tracking-tight mb-2">
+              <h3 id="modal-restore-title" className="text-xl font-black text-gray-900 uppercase tracking-tight mb-2">
                 ডাটাবেজ রিস্টোর নিশ্চিতকরণ
               </h3>
 

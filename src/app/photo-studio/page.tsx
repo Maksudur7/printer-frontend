@@ -92,7 +92,7 @@ function PhotoStudioContent() {
   const modeParam = searchParams.get('mode');
   const [viewMode, setViewMode] = useState<'pro' | 'express'>(modeParam === 'express' ? 'express' : 'pro');
 
-  const { openDrawer } = useDrawerStore();
+  const openDrawer = useDrawerStore((s) => s.openDrawer);
   const { customerPhone, setCustomerPhone, setCurrentJob } = useJobStore();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
@@ -256,7 +256,7 @@ function PhotoStudioContent() {
           <button
             type="button"
             onClick={openDrawer}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--color-primary)] bg-white/70 hover:bg-white border border-white/80 px-3 py-1.5 rounded-xl transition-all shadow-sm"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--color-primary)] bg-white/70 hover:bg-white border border-white/80 px-3 py-1.5 rounded-xl transition-all shadow-sm cursor-pointer"
           >
             <Menu className="w-3.5 h-3.5" />
             <span>সার্ভিস মেনু</span>

@@ -61,7 +61,7 @@ function UploadContent() {
   const router = useRouter();
   const deviceId = searchParams?.get('kiosk') || searchParams?.get('deviceId') || '';
 
-  const { openDrawer } = useDrawerStore();
+  const openDrawer = useDrawerStore((s) => s.openDrawer);
   const store = useOrderStore();
   const setKioskId = store.setKioskId;
 
@@ -286,7 +286,7 @@ function UploadContent() {
         <button
           type="button"
           onClick={openDrawer}
-          className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-white/70 hover:bg-white text-[var(--color-primary)] border border-white/80 shadow-sm transition-all duration-200 text-xs font-black active:scale-95"
+          className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-white/70 hover:bg-white text-[var(--color-primary)] border border-white/80 shadow-sm transition-all duration-200 text-xs font-black active:scale-95 cursor-pointer"
         >
           <Menu size={16} />
           <span>সার্ভিস ড্রয়ার মেনু</span>

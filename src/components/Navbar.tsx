@@ -17,7 +17,7 @@ export default function Navbar() {
             type="button"
             onClick={toggleDrawer}
             aria-label="সার্ভিস ড্রয়ার খুলুন"
-            className="flex items-center gap-2 px-3 py-2 rounded-2xl bg-white/15 hover:bg-white/25 active:scale-95 text-white transition-all text-xs font-bold border border-white/20 shadow-inner"
+            className="flex items-center gap-2 px-3 py-2 rounded-2xl bg-white/15 hover:bg-white/25 active:scale-95 text-white transition-all text-xs font-bold border border-white/20 shadow-inner cursor-pointer"
           >
             <Menu size={20} className="text-[#9AD872]" />
             <span className="hidden sm:inline font-bold">সার্ভিস মেনু</span>

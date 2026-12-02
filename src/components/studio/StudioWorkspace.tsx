@@ -3,10 +3,11 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   Upload, Sparkles, Printer, Download, RefreshCw, Scissors,
-  Sliders, Check, AlertCircle, ZoomIn, ZoomOut, Eye, Layers,
-  RotateCcw, ShieldCheck, FileText, Image as ImageIcon, CheckCircle2, Plus, Minus
+  Sliders, Check, AlertCircle, AlertTriangle, ZoomIn, ZoomOut, Eye, Layers,
+  RotateCcw, ShieldCheck, FileText, Image as ImageIcon, CheckCircle2, Plus, Minus, Eraser, X
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import TouchUpModal from './TouchUpModal';
 import {
   PHOTO_PRESETS,
   PAPER_PRESETS,
@@ -18,6 +19,7 @@ import {
   PhotoCategoryPreset,
   PaperSizePreset
 } from '@/lib/layoutEngine';
+import { env } from '@/lib/env';
 
 interface StudioWorkspaceProps {
   initialKioskId?: string;
@@ -41,6 +43,16 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
   const [processedUrl, setProcessedUrl] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [processingStatus, setProcessingStatus] = useState<string>('');
+  const [needsReview, setNeedsReview] = useState<boolean>(false);
+  const [reviewReasons, setReviewReasons] = useState<string[]>([]);
+  const [removedAreaPct, setRemovedAreaPct] = useState<number>(0);
+  const [removedMaxBlobPx, setRemovedMaxBlobPx] = useState<number>(0);
+  const [debugOverlayUrl, setDebugOverlayUrl] = useState<string | null>(null);
+  const [foregroundRgbaUrl, setForegroundRgbaUrl] = useState<string | null>(null);
+  const [backdropUrl, setBackdropUrl] = useState<string | null>(null);
+  const [originalCropUrl, setOriginalCropUrl] = useState<string | null>(null);
+  const [isTouchUpOpen, setIsTouchUpOpen] = useState<boolean>(false);
+  const [showDebugModal, setShowDebugModal] = useState<boolean>(false);
 
   // Sizing & Category Presets
   const [selectedPresetId, setSelectedPresetId] = useState<string>('BD_PASSPORT');
@@ -54,10 +66,10 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
   const [backdropStyle, setBackdropStyle] = useState<'studio_flash' | 'flat'>('flat');
   const [suitType, setSuitType] = useState<string>('suit_navy');
   const [autoRetouch, setAutoRetouch] = useState<boolean>(true);
-  const [brightness, setBrightness] = useState<number>(5);
-  const [contrast, setContrast] = useState<number>(8);
+  const [brightness, setBrightness] = useState<number>(2);
+  const [contrast, setContrast] = useState<number>(0);
   const [warmth, setWarmth] = useState<number>(0);
-  const [sharpness, setSharpness] = useState<number>(10);
+  const [sharpness, setSharpness] = useState<number>(0);
 
   // Paper & Imposition Controls
   const [paperId, setPaperId] = useState<string>('4R');
@@ -83,15 +95,31 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
   const fileInputRef = useRef<HTMLInputElement>(null);
   const socketRef = useRef<WebSocket | null>(null);
 
-  // Ping AI Vision Service on http://localhost:8000/health
+  // Ping AI Vision Service (direct hosted/local AI URL or backend proxy)
   useEffect(() => {
     let isMounted = true;
+    const healthUrl = env.AI_VISION_USE_PROXY
+      ? `${env.API_URL}/v1/photo-studio/ai-health`
+      : `${env.AI_VISION_URL}/health`;
+
     const checkVision = async () => {
       try {
-        const res = await fetch('http://localhost:8000/health', {
+        const res = await fetch(healthUrl, {
           signal: AbortSignal.timeout(2500),
         });
-        if (isMounted) setVisionOnline(res.ok);
+        if (res.ok) {
+          if (isMounted) setVisionOnline(true);
+          return;
+        }
+        // Fallback to backend proxy health if direct failed
+        if (!env.AI_VISION_USE_PROXY) {
+          const proxyRes = await fetch(`${env.API_URL}/v1/photo-studio/ai-health`, {
+            signal: AbortSignal.timeout(2500),
+          });
+          if (isMounted) setVisionOnline(proxyRes.ok);
+          return;
+        }
+        if (isMounted) setVisionOnline(false);
       } catch {
         if (isMounted) setVisionOnline(false);
       }
@@ -190,56 +218,120 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
     setRawPreviewUrl(url);
     setProcessedBlob(null);
     setProcessedUrl(null);
+    setNeedsReview(false);
+    setReviewReasons([]);
+    setRemovedAreaPct(0);
+    setRemovedMaxBlobPx(0);
+    setDebugOverlayUrl(null);
+    setForegroundRgbaUrl(null);
+    setBackdropUrl(null);
+    setOriginalCropUrl(null);
   };
 
-  // Reset Retouch Sliders to Auto Optimal
+  // Reset Retouch Sliders to Natural Subtle Default
   const resetToAutoRetouch = () => {
-    setBrightness(5);
-    setContrast(8);
+    setBrightness(2);
+    setContrast(0);
     setWarmth(0);
-    setSharpness(10);
+    setSharpness(0);
     setAutoRetouch(true);
   };
 
-  // Run AI Background Removal & Biometric Cropping
+  // Run AI Background Removal, Hair Matting & Biometric Cropping
   const handleRunAiPipeline = async () => {
     if (!selectedFile) return;
 
     if (!visionOnline) {
       alert(
-        "⚠️ AI Vision Engine (Port 8000) চালু নেই!\n\n" +
-        "ব্যাকগ্রাউন্ড রিমুভাল ও বায়োমেট্রিক আই-লেভেলিং চালু করতে প্রোজেক্ট ফোল্ডারের 'start_vision_service.bat' ডাবল-ক্লিক করে চালু করুন।\n" +
-        "(কমান্ড: python services/ai-vision/main.py)"
+        `⚠️ AI Vision Engine (${env.AI_VISION_URL}) চালু নেই!\n\n` +
+        "লোকাল মোডে চালু করতে প্রোজেক্ট ফোল্ডারের 'start_vision_service.bat' ডাবল-ক্লিক করুন অথবা আপনার hosted AI Vision সার্ভিসের URL (.env.local -> NEXT_PUBLIC_AI_VISION_URL) সেট করুন।"
       );
       return;
     }
 
     setIsProcessing(true);
-    setProcessingStatus('AI Background Removal & Biometric Eye-Level Alignment...');
+    setProcessingStatus('AI Hair Matting, Color Decontamination & Biometric Alignment...');
 
     try {
-      const formData = new FormData();
-      formData.append('file', selectedFile);
-      formData.append('bg_color_hex', bgColor);
-      formData.append('backdrop_style', backdropStyle);
-      formData.append('suit_type', suitType);
-      formData.append('target_width_px', photoWidthPx.toString());
-      formData.append('target_height_px', photoHeightPx.toString());
-      formData.append('auto_retouch', autoRetouch.toString());
+      const buildFormData = () => {
+        const fd = new FormData();
+        fd.append('file', selectedFile);
+        fd.append('bg_color_hex', bgColor);
+        fd.append('backdrop_style', backdropStyle);
+        fd.append('suit_type', suitType);
+        fd.append('target_width_px', photoWidthPx.toString());
+        fd.append('target_height_px', photoHeightPx.toString());
+        fd.append('auto_retouch', autoRetouch.toString());
+        fd.append('brightness', brightness.toString());
+        fd.append('contrast', contrast.toString());
+        fd.append('warmth', warmth.toString());
+        fd.append('sharpness', sharpness.toString());
+        fd.append('response_format', 'json');
+        return fd;
+      };
 
-      const res = await fetch('http://localhost:8000/api/v1/process-portrait', {
+      const targetUrl = env.AI_VISION_USE_PROXY
+        ? `${env.API_URL}/v1/photo-studio/ai-process`
+        : `${env.AI_VISION_URL}/api/v1/process-portrait`;
+
+      let res = await fetch(targetUrl, {
         method: 'POST',
-        body: formData,
+        body: buildFormData(),
       });
 
-      if (!res.ok) {
-        throw new Error(`Vision microservice error: ${res.statusText}`);
+      // If direct hosted AI Vision requires a server API key, retry transparently via backend proxy
+      if (!env.AI_VISION_USE_PROXY && res.status === 401) {
+        res = await fetch(`${env.API_URL}/v1/photo-studio/ai-process`, {
+          method: 'POST',
+          body: buildFormData(),
+        });
       }
 
-      const blob = await res.blob();
-      setProcessedBlob(blob);
-      setProcessedUrl(URL.createObjectURL(blob));
-      setProcessingStatus('Biometric Portrait Generated @ 300 DPI');
+      if (!res.ok) {
+        const errText = await res.text().catch(() => res.statusText);
+        throw new Error(`Vision microservice error: ${errText || res.statusText}`);
+      }
+
+      const contentType = res.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        const data = await res.json();
+        const imgRes = await fetch(data.image_base64);
+        const blob = await imgRes.blob();
+        setProcessedBlob(blob);
+        setProcessedUrl(URL.createObjectURL(blob));
+        setForegroundRgbaUrl(data.foreground_rgba_base64 || null);
+        setBackdropUrl(data.backdrop_base64 || null);
+        setOriginalCropUrl(data.original_crop_base64 || null);
+        setDebugOverlayUrl(data.debug_overlay_base64 || null);
+        const flagged = Boolean(data.needs_review);
+        setNeedsReview(flagged);
+        setReviewReasons(Array.isArray(data.review_reasons) ? data.review_reasons : []);
+        setRemovedAreaPct(Number(data.removed_area_pct || 0));
+        setRemovedMaxBlobPx(Number(data.removed_max_component_px || 0));
+        setProcessingStatus(
+          flagged
+            ? `Edge review recommended (${Number(data.removed_area_pct || 0).toFixed(1)}% clutter stripped)`
+            : `Biometric Portrait Generated (${data.model_used || 'AI'}) @ 300 DPI`,
+        );
+      } else {
+        const blob = await res.blob();
+        const hdrFlag = res.headers.get('x-needs-review') === 'true';
+        const hdrReasons = (res.headers.get('x-review-reasons') || '')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+        setProcessedBlob(blob);
+        setProcessedUrl(URL.createObjectURL(blob));
+        setNeedsReview(hdrFlag);
+        setReviewReasons(hdrReasons);
+        setRemovedAreaPct(Number(res.headers.get('x-removed-area-pct') || 0));
+        setRemovedMaxBlobPx(Number(res.headers.get('x-removed-max-blob-px') || 0));
+        setForegroundRgbaUrl(null);
+        setBackdropUrl(null);
+        setOriginalCropUrl(null);
+        setDebugOverlayUrl(null);
+        setProcessingStatus('Biometric Portrait Generated @ 300 DPI');
+      }
     } catch (err: any) {
       alert(`AI Vision Engine Error: ${err.message}.`);
     } finally {
@@ -645,6 +737,53 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
           {isProcessing ? 'Processing AI Matting...' : 'Run Automated Photoshop AI'}
         </button>
 
+        {/* Edge Review Warning Banner + Instant Brush Touch-Up */}
+        {needsReview && (
+          <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/40 space-y-2.5 text-xs">
+            <div className="flex items-start gap-2 text-amber-300">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
+              <div>
+                <p className="font-bold text-amber-200">Manual Edge Review Recommended</p>
+                <p className="text-[11px] text-amber-300/90 mt-0.5">
+                  Envelope guard removed {removedAreaPct.toFixed(1)}% background clutter
+                  {removedMaxBlobPx > 0 ? ` (max blob ${removedMaxBlobPx}px)` : ''}.
+                  Check hair &amp; shoulder outline before printing.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              {foregroundRgbaUrl && (
+                <button
+                  onClick={() => setIsTouchUpOpen(true)}
+                  className="flex-1 py-2 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-1.5 transition"
+                >
+                  <Eraser className="w-3.5 h-3.5" />
+                  Fix Edges (Brush)
+                </button>
+              )}
+              {debugOverlayUrl && (
+                <button
+                  onClick={() => setShowDebugModal(true)}
+                  className="py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium flex items-center gap-1 transition"
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  Inspect Mask
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {!needsReview && foregroundRgbaUrl && (
+          <button
+            onClick={() => setIsTouchUpOpen(true)}
+            className="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center justify-center gap-2 transition"
+          >
+            <Eraser className="w-3.5 h-3.5 text-indigo-400" />
+            Manual Brush Touch-Up (Eraser / Restore)
+          </button>
+        )}
+
         {/* Hardware & Microservice Status Indicators */}
         <div className="space-y-2 p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs">
           {/* AI Vision Status */}
@@ -655,7 +794,7 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
                   }`}
               />
               <span className="text-slate-300">
-                {visionOnline ? 'AI Vision Engine Online' : 'AI Vision Offline (Port 8000)'}
+                {visionOnline ? 'AI Vision Engine Online' : `AI Vision Offline (${env.AI_VISION_URL})`}
               </span>
             </div>
             {!visionOnline && (
@@ -696,6 +835,19 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
           </div>
 
           <div className="flex items-center gap-3">
+            {foregroundRgbaUrl && (
+              <button
+                onClick={() => setIsTouchUpOpen(true)}
+                className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition ${
+                  needsReview
+                    ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 border-amber-400 font-bold animate-pulse'
+                    : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
+                }`}
+              >
+                <Eraser className="w-3.5 h-3.5" />
+                {needsReview ? 'Fix Flagged Edges' : 'Brush Touch-Up'}
+              </button>
+            )}
             {/* Zoom Controls */}
             <div className="flex items-center gap-1 bg-slate-800 border border-slate-700 rounded-lg p-1 text-xs">
               <button
@@ -788,6 +940,57 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
           </div>
         </div>
       </div>
+
+      {foregroundRgbaUrl && backdropUrl && (
+        <TouchUpModal
+          isOpen={isTouchUpOpen}
+          onClose={() => setIsTouchUpOpen(false)}
+          foregroundRgbaUrl={foregroundRgbaUrl}
+          backdropUrl={backdropUrl}
+          originalCropUrl={originalCropUrl}
+          debugOverlayUrl={debugOverlayUrl}
+          needsReview={needsReview}
+          removedAreaPct={removedAreaPct}
+          removedMaxBlobPx={removedMaxBlobPx}
+          reviewReasons={reviewReasons}
+          width={photoWidthPx}
+          height={photoHeightPx}
+          onApply={(updatedBlob, updatedUrl, updatedFgUrl) => {
+            setProcessedBlob(updatedBlob);
+            setProcessedUrl(updatedUrl);
+            setForegroundRgbaUrl(updatedFgUrl);
+            setNeedsReview(false);
+            setProcessingStatus('Manual Touch-Up Applied @ 300 DPI');
+          }}
+        />
+      )}
+
+      {showDebugModal && debugOverlayUrl && (
+        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-xl w-full p-4 space-y-3 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-amber-300 flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4" />
+                Envelope Guard Mask Overlay
+              </h3>
+              <button
+                onClick={() => setShowDebugModal(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <img
+              src={debugOverlayUrl}
+              alt="Envelope Diagnostic"
+              className="w-full rounded-xl border border-slate-700"
+            />
+            <p className="text-xs text-slate-400">
+              Green contour = allowed head, hair &amp; shoulder envelope. Red highlight = stray object pixels automatically removed before alpha matting.
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

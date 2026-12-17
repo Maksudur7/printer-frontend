@@ -106,7 +106,7 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
     setReprinting(true);
     setFeedback(null);
     try {
-      const activeKiosk = kioskId || job.kioskId || 'KIOSK-01';
+      const activeKiosk = kioskId || job.kioskId || '';
       const res = await apiClient.post('/v1/search/reprint', {
         token: job.token,
         kioskId: activeKiosk,

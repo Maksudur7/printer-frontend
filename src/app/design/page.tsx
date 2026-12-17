@@ -45,7 +45,7 @@ const FALLBACK_TEMPLATES: TemplateItem[] = [
       { key: 'companyName', label: 'প্রতিষ্ঠানের নাম', type: 'text', default: 'Tech Park BD' },
       { key: 'ownerName', label: 'মালিকের নাম', type: 'text', default: 'মোঃ সাকিব আহমেদ' },
       { key: 'designation', label: 'পদবী', type: 'text', default: 'ব্যবস্থাপনা পরিচালক' },
-      { key: 'phone', label: 'মোবাইল নম্বর', type: 'text', default: '01712345678' },
+      { key: 'phone', label: 'মোবাইল নম্বর', type: 'text', default: '' },
       { key: 'email', label: 'ইমেইল', type: 'email', default: 'sajib@techpark.com' },
       { key: 'address', label: 'ঠিকানা', type: 'textarea', default: 'মতিঝিল বা/এ, ঢাকা' },
     ],
@@ -116,7 +116,7 @@ const FALLBACK_TEMPLATES: TemplateItem[] = [
       { key: 'tagline', label: 'স্লোগান / অফার বার্তা', type: 'text', default: 'শুভ উদ্বোধন উপলক্ষে বিশেষ ২০% ছাড়!' },
       { key: 'openingDate', label: 'উদ্বোধনের তারিখ', type: 'text', default: '০১ ডিসেম্বর, ২০২৬' },
       { key: 'address', label: 'ঠিকানা', type: 'textarea', default: 'দোকান নং ১২, সিটি প্লাজা, ঢাকা' },
-      { key: 'phone', label: 'যোগাযোগ নম্বর', type: 'text', default: '01700112233' },
+      { key: 'phone', label: 'যোগাযোগ নম্বর', type: 'text', default: '' },
     ],
   },
   {

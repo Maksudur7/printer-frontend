@@ -24,21 +24,21 @@ import LoadingSpinner from '@/components/LoadingSpinner';
 const DEED_TYPES = [
   {
     id: 'HOUSE_RENT',
-    name: 'বাসা ভাড়ার চুক্তিপত্র',
+    name: '',
     subtitle: 'বাড়িওয়ালা ও ভাড়াটিয়ার মধ্যকার দ্বিপাক্ষিক চুক্তি',
     defaultAmount: '১৫,০০০',
     defaultDeposit: '৩০,০০০',
   },
   {
     id: 'MONEY_LOAN',
-    name: 'টাকা ধারের অঙ্গীকারনামা',
+    name: '',
     subtitle: 'হাতে হাতে বা ব্যাংকে টাকা লেনদেন ও ফেরত দেওয়ার শর্ত',
     defaultAmount: '৫০,০০০',
     defaultDeposit: '০',
   },
   {
     id: 'SHOP_RENT',
-    name: 'দোকান ভাড়ার চুক্তিপত্র',
+    name: '',
     subtitle: 'মার্কেট বা বাণিজ্যিক দোকান বরাদ্দের চুক্তি',
     defaultAmount: '২৫,০০০',
     defaultDeposit: '১,০০,০০০',
@@ -47,7 +47,7 @@ const DEED_TYPES = [
 
 function LegalDeedContent() {
   const searchParams = useSearchParams();
-  const kioskId = searchParams.get('kiosk') || 'KIOSK-01';
+  const kioskId = searchParams.get('kiosk') || '';
 
   const { customerPhone, setCustomerPhone, setCurrentJob } = useJobStore();
 
@@ -55,23 +55,23 @@ function LegalDeedContent() {
 
   // Parties info
   const [firstParty, setFirstParty] = useState({
-    name: 'মোঃ আব্দুল মালেক',
-    father: 'মরহুম করিম মিয়া',
-    nid: '19852691234567890',
-    address: 'বাড়ি নং ৮, সেক্টর ৪, উত্তরা, ঢাকা',
+    name: '',
+    father: '',
+    nid: '',
+    address: '',
   });
 
   const [secondParty, setSecondParty] = useState({
-    name: 'মোঃ জহিরুল ইসলাম',
-    father: 'মোঃ রফিকুল হক',
-    nid: '19922699876543210',
-    address: 'গ্রাম: চরপাড়া, থানা: ভালুকা, জেলা: ময়মনসিংহ',
+    name: '',
+    father: '',
+    nid: '',
+    address: '',
   });
 
   const [amount, setAmount] = useState('১৫,০০০');
   const [advance, setAdvance] = useState('৩০,০০০');
   const [durationMonths, setDurationMonths] = useState('১১');
-  const [orderPhone, setOrderPhone] = useState(customerPhone || '01700000000');
+  const [orderPhone, setOrderPhone] = useState(customerPhone || '');
 
   const [copyCount, setCopyCount] = useState(1);
   const [submitting, setSubmitting] = useState(false);

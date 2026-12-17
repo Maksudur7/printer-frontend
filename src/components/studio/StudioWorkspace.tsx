@@ -35,7 +35,7 @@ const BG_SWATCHES = [
   { label: 'Crimson Red', hex: '#B91C1C', border: 'border-red-700' },
 ];
 
-export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSuccess }: StudioWorkspaceProps) {
+export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: StudioWorkspaceProps) {
   // Input Photo State
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [rawPreviewUrl, setRawPreviewUrl] = useState<string | null>(null);
@@ -78,7 +78,7 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
   const [customPaperHeight, setCustomPaperHeight] = useState<number>(6);
   const [customPaperUnit, setCustomPaperUnit] = useState<UnitType>('in');
 
-  const [requestedCopies, setRequestedCopies] = useState<number>(0); // 0 = Auto-fill Max
+  const [requestedCopies, setRequestedCopies] = useState<number>(1);
   const [cuttingGap, setCuttingGap] = useState<number>(20);
   const [drawBorder, setDrawBorder] = useState<boolean>(true);
 
@@ -98,9 +98,7 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
   // Ping AI Vision Service (direct hosted/local AI URL or backend proxy)
   useEffect(() => {
     let isMounted = true;
-    const healthUrl = env.AI_VISION_USE_PROXY
-      ? `${env.API_URL}/v1/photo-studio/ai-health`
-      : `${env.AI_VISION_URL}/health`;
+    const healthUrl = `${env.API_URL}/v1/photo-studio/ai-health`;
 
     const checkVision = async () => {
       try {
@@ -109,14 +107,6 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
         });
         if (res.ok) {
           if (isMounted) setVisionOnline(true);
-          return;
-        }
-        // Fallback to backend proxy health if direct failed
-        if (!env.AI_VISION_USE_PROXY) {
-          const proxyRes = await fetch(`${env.API_URL}/v1/photo-studio/ai-health`, {
-            signal: AbortSignal.timeout(2500),
-          });
-          if (isMounted) setVisionOnline(proxyRes.ok);
           return;
         }
         if (isMounted) setVisionOnline(false);
@@ -193,7 +183,7 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
       photoHeightPx,
       gapPx: cuttingGap,
       outerMarginPx: 25,
-      requestedCopies: requestedCopies === 0 ? undefined : requestedCopies,
+      requestedCopies: Math.max(1, requestedCopies),
       autoRotatePaper: true,
     });
   }, [paperWidthPx, paperHeightPx, photoWidthPx, photoHeightPx, cuttingGap, requestedCopies]);
@@ -242,15 +232,12 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
     if (!selectedFile) return;
 
     if (!visionOnline) {
-      alert(
-        `⚠️ AI Vision Engine (${env.AI_VISION_URL}) চালু নেই!\n\n` +
-        "লোকাল মোডে চালু করতে প্রোজেক্ট ফোল্ডারের 'start_vision_service.bat' ডাবল-ক্লিক করুন অথবা আপনার hosted AI Vision সার্ভিসের URL (.env.local -> NEXT_PUBLIC_AI_VISION_URL) সেট করুন।"
-      );
+      alert('ছবি তৈরির সার্ভিস এখন পাওয়া যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।');
       return;
     }
 
     setIsProcessing(true);
-    setProcessingStatus('AI Hair Matting, Color Decontamination & Biometric Alignment...');
+    setProcessingStatus('ব্যাকগ্রাউন্ড সরানো হচ্ছে…');
 
     try {
       const buildFormData = () => {
@@ -270,22 +257,12 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
         return fd;
       };
 
-      const targetUrl = env.AI_VISION_USE_PROXY
-        ? `${env.API_URL}/v1/photo-studio/ai-process`
-        : `${env.AI_VISION_URL}/api/v1/process-portrait`;
+      const targetUrl = `${env.API_URL}/v1/photo-studio/ai-process`;
 
-      let res = await fetch(targetUrl, {
+      const res = await fetch(targetUrl, {
         method: 'POST',
         body: buildFormData(),
       });
-
-      // If direct hosted AI Vision requires a server API key, retry transparently via backend proxy
-      if (!env.AI_VISION_USE_PROXY && res.status === 401) {
-        res = await fetch(`${env.API_URL}/v1/photo-studio/ai-process`, {
-          method: 'POST',
-          body: buildFormData(),
-        });
-      }
 
       if (!res.ok) {
         const errText = await res.text().catch(() => res.statusText);
@@ -330,10 +307,10 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
         setBackdropUrl(null);
         setOriginalCropUrl(null);
         setDebugOverlayUrl(null);
-        setProcessingStatus('Biometric Portrait Generated @ 300 DPI');
+        setProcessingStatus('ছবি তৈরি হয়েছে।');
       }
-    } catch (err: any) {
-      alert(`AI Vision Engine Error: ${err.message}.`);
+    } catch {
+      alert('ছবি তৈরি করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
     } finally {
       setIsProcessing(false);
     }
@@ -342,7 +319,7 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
   // Direct Silent Print Execution
   const handleDirectSilentPrint = async () => {
     if (!agentConnected || !socketRef.current) {
-      alert('Local Print Agent is not detected on ws://localhost:9100. Please start agent.js.');
+      alert('প্রিন্টার প্রস্তুত নয়। দোকানের সহায়তা নিন।');
       return;
     }
 
@@ -359,9 +336,9 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
       };
 
       socketRef.current.send(JSON.stringify(payload));
-      alert('Silent print command sent directly to photo printer queue!');
-    } catch (err: any) {
-      alert(`Print Error: ${err.message}`);
+      alert('প্রিন্ট পাঠানো হয়েছে।');
+    } catch {
+      alert('প্রিন্ট করতে সমস্যা হয়েছে। দোকানের সহায়তা নিন।');
     } finally {
       setIsPrinting(false);
     }
@@ -627,7 +604,7 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
 
           <div className="space-y-2 text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-slate-400">Brightness (Inkjet Boost)</span>
+              <span className="text-slate-400">উজ্জ্বলতা</span>
               <span className="font-mono text-indigo-300">+{brightness}%</span>
             </div>
             <input
@@ -640,7 +617,7 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
             />
 
             <div className="flex items-center justify-between pt-1">
-              <span className="text-slate-400">Contrast (CLAHE Depth)</span>
+              <span className="text-slate-400">কনট্রাস্ট</span>
               <span className="font-mono text-indigo-300">+{contrast}%</span>
             </div>
             <input
@@ -658,12 +635,12 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
         <div className="space-y-3 bg-slate-950/40 p-4 rounded-xl border border-slate-800/80">
           <label className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
             <Printer className="w-3.5 h-3.5 text-indigo-400" />
-            Paper Sheet & Imposition
+            কাগজ ও কপি
           </label>
 
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <span className="text-[10px] text-slate-400 uppercase">Paper Standard</span>
+              <span className="text-[10px] text-slate-400 uppercase">কাগজের মাপ</span>
               <select
                 value={paperId}
                 onChange={(e) => setPaperId(e.target.value)}
@@ -677,22 +654,22 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
               </select>
             </div>
             <div>
-              <span className="text-[10px] text-slate-400 uppercase">Copies</span>
+              <span className="text-[10px] text-slate-400 uppercase">কপি</span>
               <div className="flex items-center gap-1 mt-1">
                 <input
                   type="number"
-                  min={0}
+                  min={1}
                   max={layoutPlan.maxCapacity}
                   value={requestedCopies}
-                  onChange={(e) => setRequestedCopies(parseInt(e.target.value) || 0)}
+                  onChange={(e) => setRequestedCopies(Math.max(1, parseInt(e.target.value) || 1))}
                   className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-xs text-center font-bold"
                 />
                 <button
-                  onClick={() => setRequestedCopies(0)}
+                  onClick={() => setRequestedCopies(layoutPlan.maxCapacity)}
                   className="px-2.5 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-[11px] font-bold text-white whitespace-nowrap shadow"
-                  title="Auto-Fill Maximum Photos"
+                  title="সর্বোচ্চ বসান"
                 >
-                  Auto-Fill Max ({layoutPlan.maxCapacity})
+                  সর্বোচ্চ বসান ({layoutPlan.maxCapacity})
                 </button>
               </div>
             </div>
@@ -706,13 +683,13 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
                 onChange={(e) => setDrawBorder(e.target.checked)}
                 className="rounded bg-slate-800 border-slate-700 text-indigo-600 focus:ring-0"
               />
-              <span className="text-slate-300">2px Cut Border & Crop Marks</span>
+              <span className="text-slate-300">কাটার দাগ</span>
             </label>
             <div className="flex items-center gap-1.5">
-              <span className="text-slate-400 text-[11px]">Gap:</span>
+              <span className="text-slate-400 text-[11px]">ফাঁক:</span>
               <input
                 type="range"
-                min={0}
+                min={1}
                 max={40}
                 value={cuttingGap}
                 onChange={(e) => setCuttingGap(parseInt(e.target.value))}
@@ -794,7 +771,7 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
                   }`}
               />
               <span className="text-slate-300">
-                {visionOnline ? 'AI Vision Engine Online' : `AI Vision Offline (${env.AI_VISION_URL})`}
+                {visionOnline ? 'ছবি তৈরির সার্ভিস প্রস্তুত' : 'একটু অপেক্ষা করুন'}
               </span>
             </div>
             {!visionOnline && (
@@ -812,7 +789,7 @@ export default function StudioWorkspace({ initialKioskId = 'KIOSK-01', onJobSucc
                   }`}
               />
               <span className="text-slate-300">
-                {agentConnected ? 'Direct Print Spooler Connected' : 'Print Bridge Offline (Port 9100)'}
+                {agentConnected ? 'প্রিন্টার প্রস্তুত' : 'প্রিন্টার প্রস্তুত নয়'}
               </span>
             </div>
             {!agentConnected && (

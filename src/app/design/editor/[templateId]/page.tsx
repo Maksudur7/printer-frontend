@@ -37,7 +37,7 @@ const CATALOG: Record<string, any> = {
       companyName: 'Tech Park BD',
       ownerName: 'মোঃ সাকিব আহমেদ',
       designation: 'ব্যবস্থাপনা পরিচালক',
-      phone: '01712345678',
+      phone: '',
       email: 'sajib@techpark.com',
       address: 'মতিঝিল বা/এ, ঢাকা-১০০০',
     },
@@ -89,7 +89,7 @@ export default function TemplateEditorPage({
   const templateId = resolvedParams.templateId;
 
   const searchParams = useSearchParams();
-  const kioskId = searchParams.get('kiosk') || 'KIOSK-01';
+  const kioskId = searchParams.get('kiosk') || '';
 
   const { customerPhone, setCustomerPhone, setCurrentJob } = useJobStore();
 
@@ -106,7 +106,7 @@ export default function TemplateEditorPage({
       companyName: 'স্মার্ট বিজনেস',
       ownerName: 'মোঃ আব্দুল্লাহ',
       designation: 'প্রোপ্রাইটর',
-      phone: '01700000000',
+      phone: '',
       email: 'info@business.com',
       address: 'ঢাকা, বাংলাদেশ',
     },

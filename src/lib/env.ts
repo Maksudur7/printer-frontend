@@ -1,11 +1,6 @@
 export const env = {
-  API_URL: (() => {
-    const url = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
-    return url.replace(/\/+$/, '');
-  })(),
-  AI_VISION_URL: (() => {
-    const url = process.env.NEXT_PUBLIC_AI_VISION_URL || 'http://localhost:8000';
-    return url.replace(/\/+$/, '');
-  })(),
-  AI_VISION_USE_PROXY: process.env.NEXT_PUBLIC_AI_VISION_USE_PROXY === 'true',
+  API_URL: (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/+$/, ''),
+  // Browser always goes through the backend proxy; the AI service and its
+  // API key are server-side only and never exposed to customers.
+  AI_VISION_USE_PROXY: true,
 };

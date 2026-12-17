@@ -78,11 +78,3 @@ export function DisabledHint({ children }: { children: ReactNode }) {
   );
 }
 
-export function PriceRow({ label, value }: { label: ReactNode; value: ReactNode }) {
-  return (
-    <div className="flex items-end justify-between gap-3">
-      <span className="font-black">{label}</span>
-      <span className="text-2xl font-black text-accent-dark">{value}</span>
-    </div>
-  );
-}

@@ -97,7 +97,6 @@ export default function AdminPendingPage() {
 
           <div className="mt-12 flex items-center justify-center gap-2 opacity-20">
              <Sparkles size={16} />
-             <span className="text-[11px] font-black uppercase tracking-[0.5em]">Eco-Tech Security Engine</span>
           </div>
         </div>
       </motion.div>

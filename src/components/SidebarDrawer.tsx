@@ -59,7 +59,7 @@ export default function SidebarDrawer() {
         id: 'document-print',
         href: '/upload',
         title: 'ডকুমেন্ট প্রিন্ট',
-        subtitle: 'PDF, Word, যেকোনো ফাইল ও রঙিন/সাদা-কালো প্রিন্ট',
+        subtitle: 'PDF / ছবি ফাইল, রঙিন/সাদা-কালো প্রিন্ট',
         icon: FileText,
         badge: 'সরাসরি আপলোড',
         accent: 'primary',

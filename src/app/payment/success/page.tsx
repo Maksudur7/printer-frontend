@@ -20,7 +20,7 @@ function SuccessContent() {
     let tries = 0;
     const check = async () => {
       try {
-        const res = await apiClient.get<Order>(`/v1/order/${orderId}`);
+        const res = await apiClient.get<Order>(`/v1/order/${encodeURIComponent(orderId)}`);
         if (!alive) return;
         if (res.data.paymentStatus === 'COMPLETED') { setState('paid'); return; }
         if (res.data.paymentStatus === 'FAILED') { setState('failed'); return; }
@@ -48,7 +48,7 @@ function SuccessContent() {
         <h1 className="mt-4 text-3xl font-black" aria-live="polite">{view.title}</h1>
         <p className="mt-2 font-medium">{view.body}</p>
         {state !== 'checking' && (
-          <button type="button" onClick={() => router.push(state === 'failed' ? `/checkout?orderId=${orderId}` : `/track?orderId=${orderId}`)}
+          <button type="button" onClick={() => router.push(state === 'failed' ? `/checkout?orderId=${encodeURIComponent(orderId)}` : `/track?orderId=${encodeURIComponent(orderId)}`)}
             className="btn-primary mt-6 min-h-14 w-full">
             {state === 'failed' ? 'আবার পেমেন্ট করুন' : 'অর্ডার ট্র্যাক করুন'}
           </button>

@@ -22,7 +22,7 @@ interface Step {
 }
 
 const STEPS: Step[] = [
-  { key: 'WAITING_FOR_PAYMENT', label: 'পেমেন্ট হয়েছে', description: 'টাকা পাওয়া গেছে, অর্ডার নিশ্চিত।', icon: <CreditCard size={20} /> },
+  { key: 'WAITING_FOR_PAYMENT', label: 'পেমেন্ট বাকি', description: 'পেমেন্ট নিশ্চিত হলেই প্রিন্ট শুরু হবে।', icon: <CreditCard size={20} /> },
   { key: 'QUEUED', label: 'লাইনে আছে', description: 'আপনার পালা এলে প্রিন্ট শুরু হবে।', icon: <ListOrdered size={20} /> },
   { key: 'PRINTING', label: 'প্রিন্ট হচ্ছে', description: 'মেশিনে আপনার ফাইল প্রিন্ট হচ্ছে।', icon: <Printer size={20} /> },
   { key: 'COMPLETED', label: 'তৈরি!', description: 'দোকান থেকে প্রিন্ট নিন।', icon: <CheckCircle2 size={20} /> },
@@ -45,30 +45,17 @@ function TrackContent() {
   const handlePrintAnother = () => {
     const targetKiosk = order?.kioskId || kioskId;
     reset();
-    let sessionParam = '';
-    try {
-      if (typeof window !== 'undefined' && targetKiosk) {
-        const raw = localStorage.getItem(`sp_active_session_${targetKiosk}`);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.token) {
-            sessionParam = `&session=${parsed.token}`;
-          }
-        }
-      }
-    } catch (_) {}
-
     if (targetKiosk) {
-      router.replace(`/upload?kiosk=${targetKiosk}${sessionParam}`);
+      router.replace(`/upload?kiosk=${encodeURIComponent(targetKiosk)}`);
     } else {
       router.replace('/');
     }
   };
 
-  const { data: order, isLoading, isError, error } = useQuery<Order>({
+  const { data: order, isLoading, isError } = useQuery<Order>({
     queryKey: ['order', orderId],
     queryFn: async () => {
-      const res = await apiClient.get<Order>(`/v1/order/${orderId}`);
+      const res = await apiClient.get<Order>(`/v1/order/${encodeURIComponent(orderId)}`);
       return res.data;
     },
     refetchInterval: (query) => {
@@ -223,6 +210,16 @@ function TrackContent() {
             )}
           </AnimatePresence>
         </div>
+
+        {status === 'WAITING_FOR_PAYMENT' && (
+          <button
+            type="button"
+            onClick={() => router.push(`/checkout?orderId=${encodeURIComponent(orderId)}`)}
+            className="btn-primary w-full min-h-14 text-lg"
+          >
+            পেমেন্ট করুন
+          </button>
+        )}
 
         {/* Polling Indicator */}
         {!isCompleted && !isFailed && (

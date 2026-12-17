@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import { interpretReprintResponse } from '@/lib/reprint';
+import { env } from '@/lib/env';
 
 interface TokenSuccessScreenProps {
   token: string;
@@ -48,10 +49,7 @@ export default function TokenSuccessScreen({
   const [reprinting, setReprinting] = useState(false);
   const [reprintMessage, setReprintMessage] = useState<string | null>(null);
 
-  const apiBase =
-    process.env.NEXT_PUBLIC_API_URL ||
-    process.env.NEXT_PUBLIC_API ||
-    'http://localhost:5000';
+  const apiBase = env.API_URL;
 
   const handleCopy = () => {
     if (!token) return;
@@ -82,9 +80,9 @@ export default function TokenSuccessScreen({
         router.push(outcome.checkoutPath);
         return;
       }
-    } catch (err: any) {
+    } catch (err) {
       setReprintMessage(
-        err.message || '❌ রিব্রিন্ট করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।'
+        (err instanceof Error ? err.message : '') || '❌ রিব্রিন্ট করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।'
       );
     } finally {
       setReprinting(false);
@@ -122,7 +120,7 @@ export default function TokenSuccessScreen({
                     <div className="absolute bottom-0 left-0 w-32 h-32 bg-accent/20 rounded-full blur-2xl pointer-events-none" />
 
                       <span className="inline-block text-xs font-black uppercase px-3 py-1 bg-white/20 text-secondary rounded-full border border-white/20 mb-3">
-                        Your Pickup / Reprint Token
+                        টোকেন নম্বর
                       </span>
 
                       <div className="flex items-center justify-center gap-3 my-2">
@@ -143,7 +141,7 @@ export default function TokenSuccessScreen({
                       </div>
 
                         <p className="text-xs text-white/80 mt-2 font-bold">
-                          এই টোকেন নম্বর দিয়ে ভবিষ্যতে যেকোনো সময় কিয়স্কে এক ক্লিকে রিপ্রিন্ট করতে পারবেন
+                          এই টোকেন দিয়ে পরে আবার প্রিন্টের অর্ডার করতে পারবেন (পেমেন্টের পর প্রিন্ট হবে)
                         </p>
 
                         {/* QR Code Container */}
@@ -165,7 +163,7 @@ export default function TokenSuccessScreen({
 
                             {totalAmount && (
                                 <div className="mt-4 pt-4 border-t border-white/20 flex justify-between items-center text-sm font-bold text-white px-2">
-                                  <span>মোট পরিশোধিত:</span>
+                                  <span>মোট দাম:</span>
                                   <span className="text-secondary font-black text-xl font-mono">৳{totalAmount}</span>
                                 </div>
           )}
@@ -184,7 +182,7 @@ export default function TokenSuccessScreen({
                                       </li>
                                       <li className="flex items-start gap-2">
                                         <Printer className="w-4 h-4 text-primary-dark flex-shrink-0 mt-0.5" />
-                                        <span>রিপ্রিন্ট বাটনে চাপ দিলে তৎক্ষণাৎ কিয়স্ক প্রিন্টারে প্রিন্ট হবে</span>
+                                        <span>আবার প্রিন্ট চাইলে দাম দেখে পেমেন্ট করলেই প্রিন্ট হবে</span>
                                       </li>
                                       <li className="flex items-start gap-2">
                                         <Calendar className="w-4 h-4 text-accent-dark flex-shrink-0 mt-0.5" />
@@ -227,7 +225,7 @@ export default function TokenSuccessScreen({
             className="btn-primary min-h-14 flex-1"
           >
             <RefreshCw className={`w-4 h-4 ${reprinting ? 'animate-spin' : ''}`} />
-            <span>{reprinting ? 'প্রিন্ট হচ্ছে...' : 'আবার প্রিন্ট করুন'}</span>
+            <span>{reprinting ? 'পাঠানো হচ্ছে…' : 'আবার প্রিন্ট করুন'}</span>
           </button>
 
           {downloadUrl && (

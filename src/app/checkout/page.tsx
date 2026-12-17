@@ -27,6 +27,7 @@ function CheckoutContent() {
   const router = useRouter();
   const orderId = searchParams.get('orderId') ?? useOrderStore.getState().orderId ?? '';
   const token = searchParams.get('token') ?? '';
+  const gatewayStatus = searchParams.get('status') ?? '';
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -37,7 +38,7 @@ function CheckoutContent() {
 
   useEffect(() => {
     if (!orderId) { router.replace('/'); return; }
-    apiClient.get<Order>(`/v1/order/${orderId}`)
+    apiClient.get<Order>(`/v1/order/${encodeURIComponent(orderId)}`)
       .then((res) => {
         // Server total is authoritative; a missing/invalid total must
         // never render as ৳undefined or be payable.
@@ -60,7 +61,7 @@ function CheckoutContent() {
       // Re-fetch the server total right before paying: if it changed
       // since the page loaded, show the new total and make the customer
       // confirm again instead of paying a stale amount.
-      const fresh = (await apiClient.get<Order>(`/v1/order/${orderId}`)).data;
+      const fresh = (await apiClient.get<Order>(`/v1/order/${encodeURIComponent(orderId)}`)).data;
       if (!Number.isFinite(Number(fresh?.totalAmount))) {
         setPayError('দাম যাচাই করা যাচ্ছে না। টাকা দেবেন না — দোকানের সহায়তা নিন।');
         return;
@@ -106,7 +107,7 @@ function CheckoutContent() {
           <h1 className="mt-4 text-2xl font-black">দোকানে নগদ দিন</h1>
           <p className="mt-2 font-medium">টাকা এখনো নিশ্চিত হয়নি। দোকানে <strong>{order?.totalAmount !== undefined ? formatBdt(Number(order.totalAmount)) : '—'}</strong> দিয়ে বলুন নিশ্চিত করতে — তারপরই প্রিন্ট শুরু হবে।</p>
           {token && <p className="mt-4 rounded-2xl bg-white/80 p-3 text-xl font-black">টোকেন: {token}</p>}
-          <button type="button" onClick={() => router.push(`/track?orderId=${orderId}`)} className="btn-primary mt-6 min-h-14 w-full">অর্ডারের অবস্থা দেখুন</button>
+          <button type="button" onClick={() => router.push(`/track?orderId=${encodeURIComponent(orderId)}`)} className="btn-primary mt-6 min-h-14 w-full">অর্ডারের অবস্থা দেখুন</button>
         </div>
       </div>
     );
@@ -119,6 +120,11 @@ function CheckoutContent() {
       </button>
       <h1 className="mt-4 text-3xl font-black">পেমেন্ট <span className="text-accent-dark">করুন</span></h1>
       <p className="mt-1 font-medium">দাম সার্ভার থেকে যাচাই করা। পেমেন্ট নিশ্চিত হলেই প্রিন্ট শুরু হবে।</p>
+      {(gatewayStatus === 'failed' || gatewayStatus === 'cancelled') && !alreadyPaid && (
+        <p role="alert" className="mt-3 rounded-2xl bg-amber-100 p-3 font-bold text-amber-900">
+          আগের পেমেন্ট সম্পন্ন হয়নি। টাকা কেটে থাকলে আবার দেবেন না — দোকানের সহায়তা নিন। না কাটলে আবার চেষ্টা করুন।
+        </p>
+      )}
 
       <section aria-label="অর্ডারের বিবরণ" className="glass-card mt-5 p-5">
         <div className="flex items-center gap-3">
@@ -142,7 +148,7 @@ function CheckoutContent() {
           <CheckCircle2 className="mx-auto h-12 w-12 text-primary-dark" aria-hidden />
           <h2 className="mt-2 text-xl font-black">পেমেন্ট হয়ে গেছে</h2>
           <p className="font-medium">আবার টাকা দিতে হবে না। প্রিন্টের অবস্থা দেখুন।</p>
-          <button type="button" onClick={() => router.push(`/track?orderId=${orderId}`)} className="btn-primary mt-4 min-h-14 w-full">অর্ডার ট্র্যাক করুন</button>
+          <button type="button" onClick={() => router.push(`/track?orderId=${encodeURIComponent(orderId)}`)} className="btn-primary mt-4 min-h-14 w-full">অর্ডার ট্র্যাক করুন</button>
         </section>
       ) : (
         <section aria-label="পেমেন্ট মাধ্যম" className="glass-card mt-4 p-5">

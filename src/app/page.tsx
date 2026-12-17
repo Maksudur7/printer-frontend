@@ -1,14 +1,13 @@
 'use client';
 
 import { Suspense, useEffect, useState } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Printer,
   MapPin,
   AlertTriangle,
-  ArrowRight,
   QrCode,
   Wifi,
   ShieldCheck,
@@ -64,7 +63,7 @@ const services = [
     id: 'print',
     icon: Printer,
     title: 'ফাইল প্রিন্ট',
-    subtitle: 'PDF / Word / যেকোনো ডকুমেন্ট',
+    subtitle: 'PDF / ছবি ডকুমেন্ট',
     badge: 'সরাসরি আপলোড',
     color: 'from-text-dark via-primary-dark to-primary-dark',
     shadow: 'shadow-text-dark/25',
@@ -104,7 +103,7 @@ function ServiceGrid({ deviceId }: { deviceId?: string | null }) {
         return (
           <Link
             key={s.id}
-            href={deviceId ? `${s.href}?kiosk=${deviceId}` : s.href}
+            href={deviceId ? `${s.href}?kiosk=${encodeURIComponent(deviceId)}` : s.href}
             className={`relative flex min-h-[118px] flex-col justify-between overflow-hidden rounded-2xl border border-white/30 bg-gradient-to-br p-4 shadow-lg transition active:scale-[0.98] ${s.color} ${s.shadow} ${textClass}`}
           >
             <div className="flex items-start justify-between gap-2">
@@ -124,7 +123,6 @@ function ServiceGrid({ deviceId }: { deviceId?: string | null }) {
 
 function LandingContent() {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const deviceId = searchParams.get('kiosk') || searchParams.get('deviceId');
 
   const [kiosk, setKiosk] = useState<Kiosk | null>(null);
@@ -136,7 +134,7 @@ function LandingContent() {
   useEffect(() => {
     if (!deviceId) return;
     apiClient
-      .get<Kiosk>(`/v1/kiosk/${deviceId}`)
+      .get<Kiosk>(`/v1/kiosk/${encodeURIComponent(deviceId)}`)
       .then((res) => {
         setKiosk(res.data);
         setKioskId(res.data.id);
@@ -167,7 +165,6 @@ function LandingContent() {
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-black mb-3 uppercase tracking-tighter leading-none">
-            SmartPrint <br />
             <span className="text-accent-dark">দোকানে সহজ প্রিন্ট</span>
           </h1>
 
@@ -290,21 +287,8 @@ function LandingContent() {
           <ServiceGrid deviceId={deviceId} />
         </div>
 
-        {/* Quick Direct Upload Button */}
-        <motion.button
-          className="btn-primary w-full py-5 text-xl mb-4"
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={() => {
-            router.push(`/upload?kiosk=${deviceId}`);
-          }}
-        >
-          <span>সরাসরি ফাইল আপলোড ও প্রিন্ট</span>
-          <ArrowRight size={24} />
-        </motion.button>
-
         <div className="flex items-center justify-center gap-6 opacity-70 text-xs font-bold">
-          <span className="flex items-center gap-1.5"><Wifi size={14} /> দোকান সংযুক্ত</span>
+          <span className="flex items-center gap-1.5"><Wifi size={14} /> {kiosk?.status === 'ONLINE' ? 'দোকান চালু আছে' : 'দোকান এখন বন্ধ'}</span>
           <span className="flex items-center gap-1.5"><ShieldCheck size={14} /> নিরাপদ সংযোগ</span>
         </div>
       </div>

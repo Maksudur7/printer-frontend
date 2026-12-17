@@ -87,6 +87,10 @@ function CvGeneratorContent() {
   };
 
   const handleSubmit = async () => {
+    if (!kioskId) {
+      setError('দোকানের QR কোড স্ক্যান করে আসুন — কোন দোকানে প্রিন্ট হবে তা জানা দরকার।');
+      return;
+    }
     if (!personal.name.trim()) {
       setError('সিভিতে ছাপার জন্য আপনার পূর্ণ নাম দিন।');
       return;

@@ -183,9 +183,6 @@ function DesignGalleryContent() {
       {/* Top Bar */}
       <div className="flex items-center justify-between mb-6">
         <BackLink href={`/${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`} />
-        <span className="text-xs font-black text-primary-dark bg-white/70 border border-white/80 px-3.5 py-1.5 rounded-full shadow-sm">
-          ডিজাইন স্টুডিও
-        </span>
       </div>
 
       {/* Header */}
@@ -291,7 +288,7 @@ function DesignGalleryContent() {
               </div>
 
               <Link
-                href={`/design/editor/${t.id}${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`}
+                href={`/design/editor/${encodeURIComponent(t.id)}${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`}
                 className="btn-primary mt-5 w-full"
               >
                 <span>তথ্য দিয়ে প্রিন্ট করুন</span>

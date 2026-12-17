@@ -86,6 +86,10 @@ function LegalDeedContent() {
     deedPrice ? deedPrice.unitPricePerPage * 2 * copyCount : null;
 
   const handleSubmit = async () => {
+    if (!kioskId) {
+      setError('দোকানের QR কোড স্ক্যান করে আসুন — কোন দোকানে প্রিন্ট হবে তা জানা দরকার।');
+      return;
+    }
     if (!firstParty.name.trim() || !secondParty.name.trim()) {
       setError('দলিলের জন্য উভয় পক্ষের পূর্ণ নাম দিন।');
       return;
@@ -129,7 +133,7 @@ function LegalDeedContent() {
         pageCount: 2,
         copyCount,
         isColor: false,
-        paperSize: 'Legal',
+        paperSize: 'LEGAL',
       };
 
       const res = await apiClient.post('/v1/document-studio/jobs', payload);

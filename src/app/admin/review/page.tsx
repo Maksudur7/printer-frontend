@@ -116,10 +116,10 @@ export default function AdminReviewPage() {
     <div className="mx-auto w-full max-w-5xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-2xl font-black">
+          <h1 className="flex items-center gap-2 text-2xl font-black">
             <ShieldAlert className="h-7 w-7 text-amber-600" aria-hidden />
             ছবি যাচাই (অপারেটর রিভিউ)
-          </h2>
+          </h1>
           <p className="mt-1 font-medium opacity-70">
             AI যেসব ছবিতে সমস্যা পেয়েছে সেগুলো এখানে আটকে আছে — অনুমোদন না দিলে প্রিন্ট হবে না।
           </p>

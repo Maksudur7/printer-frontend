@@ -42,6 +42,7 @@ import {
   type TemplateCategory,
   type TemplateField,
   type TemplateInput,
+  friendlyTemplateError,
 } from '@/lib/templates';
 
 const PAGE_LIMIT = 20;
@@ -137,8 +138,7 @@ export default function AdminTemplatesPage() {
   const total = listQuery.data?.total ?? 0;
   const loading = listQuery.isLoading;
   const listError = listQuery.isError
-    ? (listQuery.error instanceof Error ? listQuery.error.message : '') ||
-      'টেমপ্লেটের তালিকা লোড করা যাচ্ছে না। আবার চেষ্টা করুন।'
+    ? friendlyTemplateError(listQuery.error)
     : '';
 
   const refreshAll = () => {

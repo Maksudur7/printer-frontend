@@ -20,6 +20,7 @@ import {
   languageLabel,
   type Template,
   type TemplateField,
+  friendlyTemplateError,
 } from '@/lib/templates';
 import { useJobStore } from '@/store/job.store';
 
@@ -57,8 +58,7 @@ function TemplateUseContent() {
   const notFound =
     (templateQuery.error as (Error & { status?: number }) | null)?.status === 404;
   const loadError = templateQuery.isError && !notFound
-    ? (templateQuery.error instanceof Error ? templateQuery.error.message : '') ||
-      'টেমপ্লেট লোড করা যাচ্ছে না। ইন্টারনেট দেখে আবার চেষ্টা করুন।'
+    ? friendlyTemplateError(templateQuery.error)
     : '';
 
   const [values, setValues] = useState<Record<string, string>>({});

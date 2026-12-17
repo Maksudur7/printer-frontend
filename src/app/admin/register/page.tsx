@@ -21,9 +21,9 @@ export default function AdminRegisterPage() {
     setError('');
 
     try {
-      await apiClient.post('/v1/auth/register', { 
-        name, 
-        email, 
+      await apiClient.post('/v1/auth/register', {
+        name: name.trim(),
+        email: email.trim(),
         password,
         role: 'ADMIN' // Explicitly requesting admin role
       });
@@ -85,6 +85,7 @@ export default function AdminRegisterPage() {
                 <User className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-primary)]" size={18} />
                 <input
                   type="text"
+                  autoComplete="name"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -100,6 +101,7 @@ export default function AdminRegisterPage() {
                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-primary)]" size={18} />
                 <input
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -115,11 +117,13 @@ export default function AdminRegisterPage() {
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-primary)]" size={18} />
                 <input
                   type="password"
+                  autoComplete="new-password"
+                  minLength={8}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="input-field !pl-12"
-                  placeholder="••••••••"
+                  placeholder="At least 8 characters"
                 />
               </div>
             </div>
@@ -132,7 +136,7 @@ export default function AdminRegisterPage() {
             </div>
 
             {error && (
-              <p className="text-xs font-bold text-red-600 bg-red-50 p-3 rounded-xl border border-red-100 text-center">
+              <p role="alert" className="text-xs font-bold text-red-600 bg-red-50 p-3 rounded-xl border border-red-100 text-center">
                 {error}
               </p>
             )}

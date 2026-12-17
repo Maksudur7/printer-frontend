@@ -24,14 +24,16 @@ export default function AdminUsersPage() {
    const [loading, setLoading] = useState(true);
    const [actionLoading, setActionLoading] = useState<string | null>(null);
    const [search, setSearch] = useState('');
+   const [error, setError] = useState('');
 
    const fetchUsers = async () => {
       setLoading(true);
+      setError('');
       try {
          const res = await apiClient.get('/v1/auth/all-users');
-         setUsers(res.data);
+         setUsers(Array.isArray(res.data) ? res.data : []);
       } catch (err) {
-         console.error('Failed to fetch users:', err);
+         setError((err instanceof Error ? err.message : '') || 'Failed to load users.');
       } finally {
          setLoading(false);
       }
@@ -47,7 +49,7 @@ export default function AdminUsersPage() {
          await apiClient.patch(`/v1/auth/user/${id}`, { isApproved: true });
          setUsers(prev => prev.map(u => u.id === id ? { ...u, isApproved: true } : u));
       } catch (err) {
-         console.error('Approval failed:', err);
+         setError((err instanceof Error ? err.message : '') || 'Approval failed. Please retry.');
       } finally {
          setActionLoading(null);
       }
@@ -60,15 +62,15 @@ export default function AdminUsersPage() {
          await apiClient.post(`/v1/auth/delete-user/${id}`);
          setUsers(prev => prev.filter(u => u.id !== id));
       } catch (err) {
-         console.error('Delete failed:', err);
+         setError((err instanceof Error ? err.message : '') || 'Delete failed. Please retry.');
       } finally {
          setActionLoading(null);
       }
    };
 
-   const filteredUsers = users.filter(u => 
-      u.name.toLowerCase().includes(search.toLowerCase()) || 
-      u.email.toLowerCase().includes(search.toLowerCase())
+   const filteredUsers = users.filter(u =>
+      (u.name || '').toLowerCase().includes(search.toLowerCase()) ||
+      (u.email || '').toLowerCase().includes(search.toLowerCase())
    );
 
    if (currentUser?.role !== 'SUPER_ADMIN') {
@@ -100,14 +102,22 @@ export default function AdminUsersPage() {
                      placeholder="Search users..." 
                      value={search}
                      onChange={(e) => setSearch(e.target.value)}
-                     className="w-full bg-white/60 border border-white/80 rounded-2xl py-4 pl-12 pr-6 text-xs font-black uppercase tracking-widest outline-none focus:border-[var(--color-primary)] transition-all min-w-[300px]" 
+                     aria-label="Search users"
+                     className="w-full bg-white/60 border border-white/80 rounded-2xl py-4 pl-12 pr-6 text-xs font-black uppercase tracking-widest outline-none focus:border-[var(--color-primary)] transition-all sm:min-w-[300px]" 
                   />
                </div>
-               <button onClick={fetchUsers} className="p-4 glass-panel hover:bg-white/60 transition-all">
+               <button type="button" aria-label="Refresh user list" onClick={fetchUsers} className="p-4 glass-panel hover:bg-white/60 transition-all">
                   <RefreshCw size={20} className={loading ? 'animate-spin' : ''} />
                </button>
             </div>
          </div>
+
+         {error && (
+            <div role="alert" className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold flex items-center justify-between gap-3">
+               <span>{error}</span>
+               <button type="button" onClick={fetchUsers} className="underline underline-offset-2 shrink-0">Retry</button>
+            </div>
+         )}
 
          <div className="grid grid-cols-1 gap-6">
             <AnimatePresence mode="popLayout">
@@ -166,6 +176,7 @@ export default function AdminUsersPage() {
                               disabled={!!actionLoading}
                               className="p-4 rounded-2xl bg-red-50 text-red-500 hover:bg-red-500 hover:text-white transition-all flex items-center justify-center gap-2 font-black uppercase text-[9px] tracking-widest"
                               title="Delete User"
+                              aria-label={`Delete user ${u.name || u.email}`}
                            >
                               {actionLoading === u.id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={18} />}
                            </button>

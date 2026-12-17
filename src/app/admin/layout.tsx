@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { motion } from 'framer-motion';
 import {
   LayoutDashboard, Printer, Users, Settings, LogOut,
-  Menu, X, Bell, User as UserIcon, ShieldCheck, Leaf, Database
+  Menu, X, User as UserIcon, Database
 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 
@@ -22,10 +21,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    setMobileNavOpen(false);
+  }, [pathname]);
 
   const isAuthPage = pathname?.startsWith('/admin/login') || pathname?.startsWith('/admin/register');
 
@@ -99,24 +103,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <main className="flex-1 flex flex-col min-w-0">
         {/* Header */}
         {/* this is header function */}
-        <header className="h-24 px-8 flex items-center justify-between border-b border-white/60 glass-card !rounded-none !bg-white/10 sticky top-0 z-40">
+        <header className="min-h-20 px-4 sm:px-8 py-3 flex items-center justify-between gap-3 border-b border-white/60 glass-card !rounded-none !bg-white/10 sticky top-0 z-40">
           <div className="flex items-center gap-4">
-            <button className="lg:hidden p-3 glass-panel"><Menu size={20} /></button>
-            <h1 className="text-2xl font-black uppercase tracking-tighter">
+            <button
+              type="button"
+              className="lg:hidden p-3 glass-panel"
+              aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileNavOpen}
+              onClick={() => setMobileNavOpen((v) => !v)}
+            >
+              {mobileNavOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+            <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tighter">
               {MENU_ITEMS.find(i => i.href === pathname)?.label || 'Admin'}
             </h1>
           </div>
 
           <div className="flex items-center gap-6">
-            <div className="hidden sm:flex items-center gap-3 px-4 py-2 glass-panel">
-              <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-              <span className="text-[10px] font-black uppercase tracking-widest opacity-60">System Online</span>
-            </div>
-
-            <button className="p-3 glass-panel relative">
-              <Bell size={20} />
-              <div className="absolute top-3 right-3 w-2 h-2 bg-[var(--color-accent)] rounded-full border-2 border-white" />
-            </button>
 
             <div className="flex items-center gap-4 pl-6 border-l border-white/60">
               <div className="text-right hidden sm:block">
@@ -130,7 +133,39 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
         </header>
 
-        <div className="p-8">
+        {mobileNavOpen && (
+          <nav aria-label="Admin" className="lg:hidden border-b border-white/60 bg-white/60 backdrop-blur-2xl p-4 space-y-2">
+            {MENU_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isActive = pathname === item.href;
+              return (
+                <button
+                  key={item.href}
+                  type="button"
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => router.push(item.href)}
+                  className={`w-full flex items-center gap-4 px-5 py-3.5 rounded-2xl font-black uppercase tracking-widest text-[10px] ${isActive
+                    ? 'bg-[var(--color-primary)] text-white shadow-lg'
+                    : 'text-[var(--color-text-dark)] opacity-70 hover:bg-white/60 hover:opacity-100'
+                    }`}
+                >
+                  <Icon size={18} />
+                  {item.label}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => { logout(); router.push('/admin/login'); }}
+              className="w-full flex items-center gap-4 px-5 py-3.5 rounded-2xl text-red-600 font-black uppercase tracking-widest text-[10px] hover:bg-red-50"
+            >
+              <LogOut size={18} />
+              Sign Out
+            </button>
+          </nav>
+        )}
+
+        <div className="p-4 sm:p-8 min-w-0">
           {children}
         </div>
       </main>

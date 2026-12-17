@@ -66,8 +66,8 @@ export default function AdminDashboardPage() {
     { 
       label: 'Fleet Status', 
       value: `${data?.stats?.onlineCount || 0}/${data?.stats?.totalDevices || 0}`, 
-      trend: 'Devices Online', 
-      isUp: (data?.stats?.onlineCount || 0) === (data?.stats?.totalDevices || 0), 
+      trend: (data?.stats?.totalDevices || 0) === 0 ? 'No Devices' : 'Devices Online', 
+      isUp: (data?.stats?.totalDevices || 0) > 0 && data?.stats?.onlineCount === data?.stats?.totalDevices, 
       icon: Printer, color: 'bg-[var(--color-primary)]' 
     },
     { 
@@ -101,6 +101,15 @@ export default function AdminDashboardPage() {
           {loading ? 'Refreshing...' : 'Live Sync'}
         </button>
       </div>
+
+      {error && (
+        <div role="alert" className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold flex items-center justify-between gap-3">
+          <span>{error} Showing last known data, if any.</span>
+          <button type="button" onClick={fetchDashboardData} className="underline underline-offset-2 shrink-0">
+            Retry
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
         {statCards.map((stat, idx) => {
@@ -157,6 +166,13 @@ export default function AdminDashboardPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/20">
+                {(data?.kioskFleet || []).length === 0 && (
+                  <tr>
+                    <td colSpan={4} className="py-8 text-center text-[10px] font-black uppercase tracking-widest opacity-40">
+                      No kiosks registered yet
+                    </td>
+                  </tr>
+                )}
                 {(data?.kioskFleet || []).slice(0, 5).map((kiosk: any) => (
                   <tr key={kiosk.deviceId} className="group hover:bg-white/10 transition-colors">
                     <td className="py-5">
@@ -165,12 +181,12 @@ export default function AdminDashboardPage() {
                     </td>
                     <td className="py-5">
                        <div className="w-24 h-1.5 bg-white/40 rounded-full overflow-hidden">
-                          <div className={`h-full ${kiosk.paperLevel < 10 ? 'bg-red-500' : 'bg-[var(--color-primary)]'}`} style={{ width: `${kiosk.paperLevel}%` }} />
+                          <div className={`h-full ${kiosk.paperLevel < 10 ? 'bg-red-500' : 'bg-[var(--color-primary)]'}`} style={{ width: `${Math.min(100, Math.max(0, Number(kiosk.paperLevel) || 0))}%` }} />
                        </div>
                     </td>
                     <td className="py-5">
                        <div className="w-24 h-1.5 bg-white/40 rounded-full overflow-hidden">
-                          <div className={`h-full ${kiosk.inkLevel < 10 ? 'bg-red-500' : 'bg-[var(--color-accent)]'}`} style={{ width: `${kiosk.inkLevel}%` }} />
+                          <div className={`h-full ${kiosk.inkLevel < 10 ? 'bg-red-500' : 'bg-[var(--color-accent)]'}`} style={{ width: `${Math.min(100, Math.max(0, Number(kiosk.inkLevel) || 0))}%` }} />
                        </div>
                     </td>
                     <td className="py-5">
@@ -191,19 +207,19 @@ export default function AdminDashboardPage() {
               <div className="p-4 bg-white/40 rounded-2xl border border-white/60">
                  <div className="flex items-center justify-between mb-4">
                     <Activity className="text-[var(--color-primary)]" size={20} />
-                    <span className="text-[10px] font-black uppercase text-green-600">Stable</span>
+                    <span className={`text-[10px] font-black uppercase ${error ? 'text-red-600' : 'text-green-600'}`}>{error ? 'Unreachable' : 'Connected'}</span>
                  </div>
                  <p className="text-xs font-black uppercase tracking-tight">API Connectivity</p>
-                 <p className="text-[9px] opacity-40 font-bold uppercase mt-1">Global latency: 124ms</p>
+                 <p className="text-[9px] opacity-40 font-bold uppercase mt-1">{error ? 'Last sync failed - use Retry above' : 'Stats refresh every 30 seconds'}</p>
               </div>
 
               <div className="p-4 bg-white/40 rounded-2xl border border-white/60">
                  <div className="flex items-center justify-between mb-4">
                     <DatabaseIcon size={20} className="text-[var(--color-primary)]" />
-                    <span className="text-[10px] font-black uppercase text-[var(--color-primary)]">Active</span>
+                    <span className="text-[10px] font-black uppercase text-[var(--color-primary)]">{data ? 'Loaded' : 'No data'}</span>
                  </div>
                  <p className="text-xs font-black uppercase tracking-tight">Database Synced</p>
-                 <p className="text-[9px] opacity-40 font-bold uppercase mt-1">Uptime: 99.9%</p>
+                 <p className="text-[9px] opacity-40 font-bold uppercase mt-1">{data?.stats?.totalDevices || 0} device(s) in fleet</p>
               </div>
 
               <div className="pt-4">

@@ -373,7 +373,7 @@ function PhotoStudioContent() {
           <input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className="input-field mt-1" />
           <button type="button" disabled={!!orderDisabledReason || submitting || photoTotal === null} onClick={submitOrder}
             className="btn-primary mt-4 min-h-14 w-full">
-            <Check className="h-5 w-5" /> {submitting ? 'অর্ডার যাচ্ছে…' : photoTotal === null ? 'দাম লোড হচ্ছে…' : `পেমেন্টে যান (${formatBdt(photoTotal)})`}
+            <Check className="h-5 w-5" /> {submitting ? 'অর্ডার যাচ্ছে…' : photoTotal === null ? (pricingError ? 'দাম জানা যাচ্ছে না' : 'দাম লোড হচ্ছে…') : `পেমেন্টে যান (${formatBdt(photoTotal)})`}
           </button>
           {orderDisabledReason && <p className="mt-2 font-medium">{orderDisabledReason}</p>}
           <p className="mt-2 font-medium">পরের ধাপে সার্ভারের দাম দেখে পেমেন্ট করবেন। পেমেন্ট নিশ্চিত হলেই প্রিন্ট হবে।</p>

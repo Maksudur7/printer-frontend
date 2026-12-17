@@ -3,6 +3,7 @@ import {
   Camera,
   FileText,
   Home,
+  LayoutTemplate,
   Palette,
   Printer,
   Search,
@@ -33,6 +34,8 @@ export interface ServiceItem {
   accent: 'primary' | 'orange';
   /** Drawer order (home grid uses array order). */
   drawerOrder: number;
+  /** Home grid: span both columns (keeps the 2-col grid even). */
+  spanHome?: boolean;
 }
 
 export const SERVICES: ServiceItem[] = [
@@ -86,6 +89,20 @@ export const SERVICES: ServiceItem[] = [
     drawerOrder: 1,
   },
   {
+    id: 'templates',
+    href: '/templates',
+    icon: LayoutTemplate,
+    title: 'টেমপ্লেট লাইব্রেরি',
+    subtitle: 'আবেদন / চিঠি / দলিলের রেডিমেড ফরম্যাট',
+    badge: 'তথ্য বসালেই তৈরি',
+    color: 'from-accent via-accent to-secondary',
+    shadow: 'shadow-accent/25',
+    textClass: 'text-text-dark',
+    accent: 'primary',
+    drawerOrder: 5,
+    spanHome: true,
+  },
+  {
     id: 'search',
     href: '/search',
     icon: Search,
@@ -95,7 +112,7 @@ export const SERVICES: ServiceItem[] = [
     color: 'from-primary-dark via-primary to-primary',
     shadow: 'shadow-primary/25',
     accent: 'orange',
-    drawerOrder: 5,
+    drawerOrder: 6,
   },
   {
     id: 'track',
@@ -107,7 +124,7 @@ export const SERVICES: ServiceItem[] = [
     color: 'from-primary-dark via-primary to-primary',
     shadow: 'shadow-accent/25',
     accent: 'primary',
-    drawerOrder: 6,
+    drawerOrder: 7,
   },
 ];
 
@@ -124,6 +141,6 @@ export const DRAWER_SERVICES: ServiceItem[] = [
     color: '',
     shadow: '',
     accent: 'primary',
-    drawerOrder: 7,
+    drawerOrder: 8,
   },
 ];

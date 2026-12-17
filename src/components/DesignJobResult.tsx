@@ -44,7 +44,7 @@ export default function DesignJobResult({ job, kioskId, customer }: DesignJobRes
     setReprinting(true);
     setFeedback(null);
     try {
-      const activeKiosk = kioskId || job.kioskId || 'KIOSK-01';
+      const activeKiosk = kioskId || job.kioskId || '';
       await apiClient.post('/v1/search/reprint', {
         token: job.token,
         kioskId: activeKiosk,

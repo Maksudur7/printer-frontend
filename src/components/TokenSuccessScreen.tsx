@@ -69,7 +69,7 @@ export default function TokenSuccessScreen({
     try {
       await apiClient.post('/v1/search/reprint', {
         token,
-        kioskId: kioskId || 'KIOSK-01',
+        kioskId: kioskId || '',
         copyCount: 1,
       });
       setReprintMessage('✅ টোকেন আবার সফলভাবে প্রিন্ট কিউতে পাঠানো হয়েছে!');

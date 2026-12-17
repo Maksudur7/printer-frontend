@@ -27,7 +27,7 @@ import LoadingSpinner from '@/components/LoadingSpinner';
 
 function CvGeneratorContent() {
   const searchParams = useSearchParams();
-  const kioskId = searchParams.get('kiosk') || 'KIOSK-01';
+  const kioskId = searchParams.get('kiosk') || '';
 
   const { customerPhone, setCustomerPhone, setCurrentJob } = useJobStore();
 
@@ -35,15 +35,15 @@ function CvGeneratorContent() {
 
   // CV Fields
   const [personal, setPersonal] = useState({
-    name: 'মোঃ সাকিব আহমেদ',
-    fatherName: 'মোঃ রফিকুল ইসলাম',
-    motherName: 'মোসাঃ রোকেয়া বেগম',
-    phone: customerPhone || '01712345678',
-    email: 'sakib.ahmed@gmail.com',
-    address: 'বাড়ি নং ১২, রোড নং ৫, ধানমন্ডি, ঢাকা',
-    dob: '1998-05-14',
-    bloodGroup: 'B (+ve)',
-    religion: 'Islam',
+    name: '',
+    fatherName: '',
+    motherName: '',
+    phone: customerPhone || '',
+    email: '',
+    address: '',
+    dob: '',
+    bloodGroup: '',
+    religion: '',
   });
 
   const [objective, setObjective] = useState(

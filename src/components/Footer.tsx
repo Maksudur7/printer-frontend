@@ -71,7 +71,8 @@ export default function Footer() {
             © {new Date().getFullYear()} SmartPrint
           </p>
           <div className="flex items-center gap-6">
-            {/* No dead Terms/Privacy spans: only link what exists. */}
+            <Link href="/terms" className="flex min-h-12 items-center px-2 text-sm font-bold text-white/90 underline-offset-4 hover:underline">শর্তাবলি</Link>
+            <Link href="/privacy" className="flex min-h-12 items-center px-2 text-sm font-bold text-white/90 underline-offset-4 hover:underline">গোপনীয়তা</Link>
             <Link href="/admin/login" className="flex min-h-12 items-center px-2 text-sm font-bold text-white/90 underline-offset-4 hover:underline">অ্যাডমিন লগইন</Link>
           </div>
         </div>

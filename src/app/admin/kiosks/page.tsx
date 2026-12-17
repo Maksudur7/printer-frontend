@@ -33,6 +33,8 @@ export default function KiosksPage() {
   const [newDeviceId, setNewDeviceId] = useState('');
   const [newLocation, setNewLocation] = useState('');
   const [regLoading, setRegLoading] = useState(false);
+  const [regError, setRegError] = useState('');
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   const fetchKiosks = async () => {
     setLoading(true);
@@ -53,6 +55,7 @@ export default function KiosksPage() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    setRegError('');
     setRegLoading(true);
     try {
       await apiClient.post('/v1/kiosk/register', {
@@ -66,20 +69,19 @@ export default function KiosksPage() {
       setNewLocation('');
       fetchKiosks();
     } catch (err) {
-      alert((err instanceof Error ? err.message : '') || 'Registration failed');
+      setRegError((err instanceof Error ? err.message : '') || 'দোকান যোগ করা যায়নি। আবার চেষ্টা করুন।');
     } finally {
       setRegLoading(false);
     }
   };
 
   const handleDelete = async (deviceId: string) => {
-    if (!confirm('Are you sure you want to delete this kiosk? This action cannot be undone.')) return;
-    
+    setDeleteConfirmId(null);
     try {
       await apiClient.post(`/v1/kiosk/admin/delete/${encodeURIComponent(deviceId)}`);
       fetchKiosks();
     } catch (err) {
-      alert((err instanceof Error ? err.message : '') || 'Delete failed');
+      setError((err instanceof Error ? err.message : '') || 'মেশিন মুছে ফেলা যায়নি। আবার চেষ্টা করুন।');
     }
   };
 
@@ -273,13 +275,34 @@ export default function KiosksPage() {
                      <MapPin size={12} /> {kiosk.location || 'Unknown Location'}
                   </div>
                   <div className="flex items-center gap-2">
-                     <button 
-                       onClick={() => handleDelete(kiosk.deviceId)}
-                       aria-label={`Delete Kiosk ${kiosk.name}`}
-                       className="p-2.5 rounded-xl hover:bg-red-50 hover:text-red-600 transition-all text-ink-400"
-                     >
-                        <Trash2 size={16} />
-                     </button>
+                     {deleteConfirmId === kiosk.deviceId ? (
+                       <>
+                         <span className="text-sm font-bold">মুছে ফেলবেন? ফেরত আনা যাবে না।</span>
+                         <button
+                           type="button"
+                           onClick={() => handleDelete(kiosk.deviceId)}
+                           className="min-h-12 rounded-xl bg-red-600 px-3 text-xs font-black text-white"
+                         >
+                           নিশ্চিত মুছুন
+                         </button>
+                         <button
+                           type="button"
+                           onClick={() => setDeleteConfirmId(null)}
+                           className="min-h-12 rounded-xl border border-white/80 bg-white/70 px-3 text-xs font-bold"
+                         >
+                           বাতিল
+                         </button>
+                       </>
+                     ) : (
+                       <button
+                         type="button"
+                         onClick={() => setDeleteConfirmId(kiosk.deviceId)}
+                         aria-label={`${kiosk.name} মেশিন মুছে ফেলুন`}
+                         className="p-2.5 rounded-xl hover:bg-red-50 hover:text-red-600 transition-all text-ink-400"
+                       >
+                          <Trash2 size={16} />
+                       </button>
+                     )}
                   </div>
                </div>
             </motion.div>
@@ -320,34 +343,39 @@ export default function KiosksPage() {
                 </div>
 
                 <form onSubmit={handleRegister} className="space-y-6">
+                   {regError && (
+                     <p role="alert" className="rounded-2xl bg-red-50 p-4 text-sm font-bold text-red-700">
+                       {regError}
+                     </p>
+                   )}
                    <div className="space-y-2">
-                      <label className="field-label">দোকানের নাম</label>
+                      <label htmlFor="kiosk-name" className="field-label">দোকানের নাম</label>
                       <input 
                         type="text" 
                         required 
-                        value={newName}
+                        id="kiosk-name" value={newName}
                         onChange={(e) => setNewName(e.target.value)}
                         placeholder="e.g. Dhaka University Library" 
                         className="input-field" 
                       />
                    </div>
                    <div className="space-y-2">
-                      <label className="field-label">মেশিনের সিরিয়াল নম্বর</label>
+                      <label htmlFor="kiosk-device-id" className="field-label">মেশিনের সিরিয়াল নম্বর</label>
                       <input 
                         type="text" 
                         required 
-                        value={newDeviceId}
+                        id="kiosk-device-id" value={newDeviceId}
                         onChange={(e) => setNewDeviceId(e.target.value)}
                         placeholder="e.g. KSK-2024-001" 
                         className="input-field" 
                       />
                    </div>
                    <div className="space-y-2">
-                      <label className="field-label">ঠিকানা</label>
+                      <label htmlFor="kiosk-location" className="field-label">ঠিকানা</label>
                       <input 
                         type="text" 
                         required 
-                        value={newLocation}
+                        id="kiosk-location" value={newLocation}
                         onChange={(e) => setNewLocation(e.target.value)}
                         placeholder="e.g. Sector-4, Ground Floor" 
                         className="input-field" 

@@ -83,12 +83,12 @@ export default function AdminRegisterPage() {
         <div className="glass-card p-10">
           <form onSubmit={handleRegister} className="space-y-5">
             <div className="space-y-2">
-              <label className="field-label">পুরো নাম</label>
+              <label htmlFor="register-name" className="field-label">পুরো নাম</label>
               <div className="relative">
                 <User className="absolute left-4 top-1/2 -translate-y-1/2 text-primary-dark" size={18} />
                 <input
                   type="text"
-                  autoComplete="name"
+                  id="register-name" autoComplete="name"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -99,12 +99,12 @@ export default function AdminRegisterPage() {
             </div>
 
             <div className="space-y-2">
-              <label className="field-label">ইমেইল</label>
+              <label htmlFor="register-email" className="field-label">ইমেইল</label>
               <div className="relative">
                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-primary-dark" size={18} />
                 <input
                   type="email"
-                  autoComplete="email"
+                  id="register-email" autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -115,12 +115,12 @@ export default function AdminRegisterPage() {
             </div>
 
             <div className="space-y-2">
-              <label className="field-label">পাসওয়ার্ড</label>
+              <label htmlFor="register-password" className="field-label">পাসওয়ার্ড</label>
               <div className="relative">
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-primary-dark" size={18} />
                 <input
                   type="password"
-                  autoComplete="new-password"
+                  id="register-password" autoComplete="new-password"
                   minLength={8}
                   required
                   value={password}

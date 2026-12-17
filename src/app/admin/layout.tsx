@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Printer, Users, Settings, LogOut,
-  Menu, X, User as UserIcon, Database, ShieldAlert
+  Menu, X, User as UserIcon, Database, ShieldAlert, Banknote
 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 
@@ -12,6 +12,7 @@ const MENU_ITEMS = [
   { icon: LayoutDashboard, label: 'সারসংক্ষেপ', href: '/admin/dashboard' },
   { icon: Printer, label: 'দোকান / মেশিন', href: '/admin/kiosks' },
   { icon: ShieldAlert, label: 'ছবি যাচাই', href: '/admin/review' },
+  { icon: Banknote, label: 'নগদ পেমেন্ট', href: '/admin/cash' },
   { icon: Users, label: 'ব্যবহারকারী', href: '/admin/users' },
   { icon: Database, label: 'ব্যাকআপ', href: '/admin/backup' },
   { icon: Settings, label: 'সেটিংস', href: '/admin/settings' },

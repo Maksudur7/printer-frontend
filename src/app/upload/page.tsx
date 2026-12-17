@@ -27,8 +27,9 @@ import LoadingSpinner from '@/components/LoadingSpinner';
 import { usePricing, formatBdt } from '@/lib/pricing';
 import PricingNotice from '@/components/PricingNotice';
 import { useOrderStore } from '@/store/useOrderStore';
+import { ensureBrowserImage, isHeicFile, HEIC_ACCEPT } from '@/lib/heic';
 
-const ACCEPTED = ['.pdf', '.jpg', '.jpeg', '.png', '.webp'];
+const ACCEPTED = ['.pdf', '.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif'];
 
 interface PaperSizeOption {
   id: string;
@@ -80,6 +81,7 @@ function UploadContent() {
   const [dragging, setDragging] = useState(false);
   const [fileError, setFileError] = useState('');
   const [isParsing, setIsParsing] = useState(false);
+  const [converting, setConverting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -113,8 +115,8 @@ function UploadContent() {
 
   const processFile = useCallback(
     async (f: File) => {
-      const ext = '.' + f.name.split('.').pop()?.toLowerCase();
-      if (!ACCEPTED.includes(ext)) {
+      const rawExt = '.' + f.name.split('.').pop()?.toLowerCase();
+      if (!ACCEPTED.includes(rawExt) && !isHeicFile(f)) {
         setFileError(`ফাইল ফরম্যাট গ্রহণযোগ্য নয়। গ্রহণযোগ্য: ${ACCEPTED.join(', ')}`);
         return;
       }
@@ -124,8 +126,24 @@ function UploadContent() {
       }
 
       setFileError('');
-      setFile(f);
       setIsParsing(true);
+      // iPhone HEIC/HEIF: convert to JPEG in-browser before preview
+      // and upload (backend/AI accept JPG/PNG only).
+      let fileToUse = f;
+      if (isHeicFile(f)) {
+        setConverting(true);
+        try {
+          fileToUse = await ensureBrowserImage(f);
+        } catch (err) {
+          setFileError(err instanceof Error ? err.message : 'HEIC ছবি রূপান্তর করা যায়নি।');
+          setIsParsing(false);
+          setConverting(false);
+          return;
+        }
+        setConverting(false);
+      }
+      const ext = '.' + fileToUse.name.split('.').pop()?.toLowerCase();
+      setFile(fileToUse);
 
       if (previewUrl) {
         URL.revokeObjectURL(previewUrl);
@@ -136,13 +154,13 @@ function UploadContent() {
       setIsImage(isImgFile);
 
       if (isImgFile) {
-        setPreviewUrl(URL.createObjectURL(f));
+        setPreviewUrl(URL.createObjectURL(fileToUse));
       }
 
       try {
         if (ext === '.pdf') {
           const { PDFDocument } = await import('pdf-lib');
-          const arrayBuffer = await f.arrayBuffer();
+          const arrayBuffer = await fileToUse.arrayBuffer();
           const pdfDoc = await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
           setPageCount(pdfDoc.getPageCount());
         } else {
@@ -280,7 +298,7 @@ function UploadContent() {
             ref={inputRef}
             type="file"
             className="hidden"
-            accept={ACCEPTED.join(',')}
+            accept={`${ACCEPTED.join(',')},${HEIC_ACCEPT}`}
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) processFile(f);
@@ -291,7 +309,7 @@ function UploadContent() {
             <div className="flex flex-col items-center gap-3 py-4">
               <Loader2 className="animate-spin text-primary-dark" size={44} />
               <p className="font-black uppercase text-xs text-primary-dark">
-                ফাইল পড়া হচ্ছে...
+                {converting ? 'iPhone ছবি (HEIC) রূপান্তর হচ্ছে…' : 'ফাইল পড়া হচ্ছে...'}
               </p>
             </div>
           ) : file ? (
@@ -355,7 +373,7 @@ function UploadContent() {
                 ফাইল বেছে নিন
               </p>
               <p className="text-sm font-bold text-text-dark/75">
-                PDF, JPG, PNG, WEBP (সর্বোচ্চ 50MB)
+                PDF, JPG, PNG, WEBP, iPhone HEIC (সর্বোচ্চ 50MB)
               </p>
               <button type="button" onClick={(e) => { e.stopPropagation(); inputRef.current?.click(); }} className="btn-primary mt-4">
                 ফাইল বেছে নিন

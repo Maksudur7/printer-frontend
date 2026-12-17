@@ -13,6 +13,7 @@ import { usePricing, formatBdt } from '@/lib/pricing';
 import PricingNotice from '@/components/PricingNotice';
 import { BackLink } from '@/components/ui';
 import { useAuthStore } from '@/store/useAuthStore';
+import { ensureBrowserImage, isHeicFile, isPhotoFile, HEIC_ACCEPT } from '@/lib/heic';
 
 const PHOTO_TYPES = [
   { preset: 'passport', label: 'পাসপোর্ট', spec: '৩৫×৪৫ মিমি', w: 413, h: 531, photoType: 'single' },
@@ -83,6 +84,7 @@ function PhotoStudioContent() {
   const [editedBlob, setEditedBlob] = useState<Blob | null>(null);
   const [showTouchUp, setShowTouchUp] = useState(false);
   const [processing, setProcessing] = useState(false);
+  const [converting, setConverting] = useState(false);
   const [progress, setProgress] = useState(0);
   const [compare, setCompare] = useState(50);
   const [submitting, setSubmitting] = useState(false);
@@ -120,18 +122,33 @@ function PhotoStudioContent() {
     return <StudioWorkspace initialKioskId={kioskId} />;
   }
 
-  const pick = (f: File | undefined) => {
+  const pick = async (f: File | undefined) => {
     if (!f) return;
-    if (!f.type.startsWith('image/')) {
-      setError('ছবির ফাইল দিন (JPG/PNG)।');
+    if (!isPhotoFile(f)) {
+      setError('ছবির ফাইল দিন (JPG/PNG, iPhone HEIC-ও চলবে)।');
       return;
     }
     if (f.size > 12 * 1024 * 1024) {
       setError('ছবি ১২ MB-এর বেশি হতে পারবে না।');
       return;
     }
-    setFile(f);
-    setOriginalUrl(URL.createObjectURL(f));
+    // iPhone HEIC/HEIF cannot be previewed or processed as-is:
+    // convert to JPEG in-browser first.
+    let fileToUse = f;
+    if (isHeicFile(f)) {
+      setConverting(true);
+      setError('');
+      try {
+        fileToUse = await ensureBrowserImage(f);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'HEIC ছবি রূপান্তর করা যায়নি।');
+        return;
+      } finally {
+        setConverting(false);
+      }
+    }
+    setFile(fileToUse);
+    setOriginalUrl(URL.createObjectURL(fileToUse));
     setAi(null);
     setEditedBlob(null);
     setError('');
@@ -234,11 +251,12 @@ function PhotoStudioContent() {
 
       <section className="mt-5 rounded-3xl bg-white/60 p-4">
         <h2 className="text-lg font-black">১. ছবি দিন</h2>
-        <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
-        <button type="button" onClick={() => fileRef.current?.click()} className="btn-primary mt-3 min-h-14 w-full">
+        <input ref={fileRef} type="file" accept={`image/*,${HEIC_ACCEPT}`} className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+        <button type="button" disabled={converting} onClick={() => fileRef.current?.click()} className="btn-primary mt-3 min-h-14 w-full disabled:opacity-50">
           {file ? <Camera className="h-5 w-5" /> : <Upload className="h-5 w-5" />}
-          {file ? 'ছবি বদলান' : 'ছবি আপলোড / ক্যামেরা'}
+          {converting ? 'iPhone ছবি (HEIC) রূপান্তর হচ্ছে…' : file ? 'ছবি বদলান' : 'ছবি আপলোড / ক্যামেরা'}
         </button>
+        <p className="mt-2 text-sm font-medium text-text-dark/75">JPG, PNG বা iPhone-এর HEIC ছবি — সবই চলবে।</p>
         {originalUrl && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={originalUrl} alt="আপনার দেওয়া ছবি" className="mx-auto mt-3 max-h-64 rounded-2xl object-contain" />
@@ -336,8 +354,8 @@ function PhotoStudioContent() {
             <span className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-1 text-xs font-black text-white">পরে</span>
           </div>
           {originalUrl && (
-            <label className="mt-3 block font-black">আগে / পরে মিলিয়ে দেখুন
-              <input type="range" min={0} max={100} value={compare} onChange={(e) => setCompare(Number(e.target.value))} className="mt-1 min-h-12 w-full accent-primary" aria-label="আগের ও পরের ছবি তুলনা" />
+            <label htmlFor="photo-compare" className="mt-3 block font-black">আগে / পরে মিলিয়ে দেখুন
+              <input id="photo-compare" type="range" min={0} max={100} value={compare} onChange={(e) => setCompare(Number(e.target.value))} className="mt-1 min-h-12 w-full accent-primary" aria-label="আগের ও পরের ছবি তুলনা" />
             </label>
           )}
           {ai.needs_review && (

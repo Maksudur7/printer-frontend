@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import {
@@ -27,6 +27,7 @@ import LoadingSpinner from '@/components/LoadingSpinner';
 
 function CvGeneratorContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const kioskId = searchParams.get('kiosk') || '';
 
   const { customerPhone, setCustomerPhone, setCurrentJob } = useJobStore();
@@ -112,7 +113,6 @@ function CvGeneratorContent() {
         copyCount,
         isColor,
         paperSize: 'A4',
-        unitPrice: isColor ? 15 : 5,
       };
 
       const res = await apiClient.post('/v1/document-studio/jobs', payload);
@@ -121,10 +121,14 @@ function CvGeneratorContent() {
       if (data && data.token) {
         setCustomerPhone(orderPhone.trim());
         setCurrentJob(data.token, data.jobId);
+        if (data.orderId) {
+          router.push(`/checkout?orderId=${encodeURIComponent(data.orderId)}&token=${encodeURIComponent(data.token)}`);
+          return;
+        }
         setCompletedJob({
           token: data.token,
           jobId: data.jobId,
-          totalAmount: calculateTotal(),
+          totalAmount: Number(data.totalAmount ?? data.amount ?? calculateTotal()),
         });
       } else {
         throw new Error('টোকেন জেনারেট করা যায়নি।');

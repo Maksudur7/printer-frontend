@@ -12,6 +12,7 @@ import { apiClient } from '@/lib/apiClient';
 import type { Order, PrintStatus } from '@/lib/types';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { useOrderStore } from '@/store/useOrderStore';
+import { env } from '@/lib/env';
 
 // ─── Step definitions ────────────────────────────────────
 interface Step {
@@ -86,9 +87,9 @@ function TrackContent() {
           <div className="w-20 h-20 bg-[var(--color-primary)]/10 rounded-full flex items-center justify-center mx-auto mb-6">
             <AlertCircle className="text-[var(--color-primary)]" size={40} />
           </div>
-          <h2 className="text-2xl font-black uppercase tracking-tighter mb-2">No Order Found</h2>
-          <p className="text-sm font-bold opacity-50 mb-10 leading-relaxed">It seems you don't have an active print session right now.</p>
-          <button className="btn-primary w-full py-5 text-lg flex items-center justify-center gap-2" onClick={handlePrintAnother}><Printer size={20} /> Go to Upload</button>
+          <h2 className="text-2xl font-black uppercase tracking-tighter mb-2">অর্ডার পাওয়া যায়নি</h2>
+          <p className="text-sm font-bold opacity-50 mb-10 leading-relaxed">এখন কোনো চলমান অর্ডার নেই। টোকেন দিয়ে খুঁজুন বা নতুন অর্ডার করুন।</p>
+          <button className="btn-primary w-full py-5 text-lg flex items-center justify-center gap-2" onClick={handlePrintAnother}><Printer size={20} /> আপলোডে যান</button>
         </motion.div>
       </div>
     );
@@ -142,11 +143,15 @@ function TrackContent() {
                 <div className="w-24 h-24 bg-red-100 rounded-[2.5rem] flex items-center justify-center mx-auto mb-8 shadow-inner">
                   <XCircle size={56} className="text-red-600" />
                 </div>
-                <h2 className="text-3xl font-black mb-3 text-red-700 uppercase tracking-tighter leading-none">Print Job Failed</h2>
-                <p className="text-base text-red-600/70 mb-10 font-bold max-w-sm mx-auto">There was a technical issue at the station. Please reach out for a refund or assistance.</p>
-                <a href="tel:+8801700000000" className="btn-primary w-full py-6 !bg-red-600 !shadow-red-600/30">
-                  <Phone size={24} /> Contact Help Desk
-                </a>
+                <h2 className="text-3xl font-black mb-3 text-red-700 uppercase tracking-tighter leading-none">প্রিন্ট হয়নি</h2>
+                <p className="text-base text-red-600/70 mb-10 font-bold max-w-sm mx-auto">দোকানের মেশিনে সমস্যা হয়েছে।</p>
+                {env.SUPPORT_PHONE ? (
+                  <a href={`tel:${env.SUPPORT_PHONE}`} className="btn-primary w-full py-6 !bg-red-600 !shadow-red-600/30">
+                    <Phone size={24} /> সহায়তার জন্য কল করুন
+                  </a>
+                ) : (
+                  <p className="font-bold">দোকানের সহায়তা নিন — টাকা ফেরত বা আবার প্রিন্টের ব্যবস্থা হবে।</p>
+                )}
               </motion.div>
             ) : isCompleted ? (
               <motion.div key="completed" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center">
@@ -157,8 +162,8 @@ function TrackContent() {
                 >
                   <CheckCircle2 size={84} className="text-white drop-shadow-lg" />
                 </motion.div>
-                <h2 className="text-4xl font-black mb-4 text-green-700 uppercase tracking-tighter leading-none">Ready to Collect!</h2>
-                <p className="text-lg text-green-700/80 font-bold mb-12 max-w-sm mx-auto">Success! Your document is waiting for you in the printer tray.</p>
+                <h2 className="text-4xl font-black mb-4 text-green-700 uppercase tracking-tighter leading-none">নেওয়ার জন্য তৈরি!</h2>
+                <p className="text-lg text-green-700/80 font-bold mb-12 max-w-sm mx-auto">আপনার প্রিন্ট তৈরি, দোকান থেকে নিন।</p>
                 <button onClick={handlePrintAnother} className="btn-primary w-full py-7 text-2xl !bg-green-600 !shadow-green-600/20 flex items-center justify-center gap-3">
                   <Printer size={28} /> Print Another Document (আরেকটি প্রিন্ট করুন)
                 </button>

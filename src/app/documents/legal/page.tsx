@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import {
@@ -47,6 +47,7 @@ const DEED_TYPES = [
 
 function LegalDeedContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const kioskId = searchParams.get('kiosk') || '';
 
   const { customerPhone, setCustomerPhone, setCurrentJob } = useJobStore();
@@ -117,7 +118,6 @@ function LegalDeedContent() {
         copyCount,
         isColor: false,
         paperSize: 'Legal',
-        unitPrice: 30,
       };
 
       const res = await apiClient.post('/v1/document-studio/jobs', payload);
@@ -126,10 +126,14 @@ function LegalDeedContent() {
       if (data && data.token) {
         setCustomerPhone(orderPhone.trim());
         setCurrentJob(data.token, data.jobId);
+        if (data.orderId) {
+          router.push(`/checkout?orderId=${encodeURIComponent(data.orderId)}&token=${encodeURIComponent(data.token)}`);
+          return;
+        }
         setCompletedJob({
           token: data.token,
           jobId: data.jobId,
-          totalAmount: calculateTotal(),
+          totalAmount: Number(data.totalAmount ?? data.amount ?? calculateTotal()),
         });
       } else {
         throw new Error('টোকেন তৈরি করা যায়নি।');

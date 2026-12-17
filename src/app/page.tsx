@@ -107,15 +107,13 @@ function LandingContent() {
   const deviceId = searchParams.get('kiosk') || searchParams.get('deviceId');
 
   const [kiosk, setKiosk] = useState<Kiosk | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(!!deviceId);
   const [error, setError] = useState<string | null>(null);
 
   const { setKioskId, setKioskDeviceId } = useOrderStore();
 
   useEffect(() => {
     if (!deviceId) return;
-    setLoading(true);
-    setError(null);
     apiClient
       .get<Kiosk>(`/v1/kiosk/${deviceId}`)
       .then((res) => {
@@ -172,7 +170,7 @@ function LandingContent() {
                   `}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-2xl">{s.emoji}</span>
+                    <Icon className="h-7 w-7" aria-hidden />
                     <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-sm">
                       {s.badge}
                     </span>
@@ -214,7 +212,7 @@ function LandingContent() {
   }
 
   /* ── Loading ───────────────────────────────────────────── */
-  if (loading) return <LoadingSpinner fullPage message="Connecting to Station..." />;
+  if (loading) return <LoadingSpinner fullPage message="দোকানের সাথে যোগাযোগ হচ্ছে…" />;
 
   /* ── API Error ─────────────────────────────────────────── */
   if (error) {
@@ -229,16 +227,16 @@ function LandingContent() {
             <AlertTriangle size={40} className="text-red-600" />
           </div>
           <h2 className="text-2xl sm:text-3xl font-black mb-3 text-red-700 uppercase tracking-tighter">
-            Connection Lost
+            দোকানে যোগাযোগ হয়নি
           </h2>
           <p className="text-sm text-red-600/80 mb-8 leading-relaxed font-bold">
-            {error}
+            দোকানের মেশিন বন্ধ থাকতে পারে, বা ইন্টারনেট নেই। দোকানে বলুন, অথবা আবার চেষ্টা করুন।
           </p>
           <button
             className="btn-primary w-full py-4 !bg-red-600 !shadow-red-600/30"
             onClick={() => window.location.reload()}
           >
-            Reconnect Now
+            আবার চেষ্টা করুন
           </button>
         </div>
       </motion.div>
@@ -256,7 +254,7 @@ function LandingContent() {
         <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-[var(--color-primary)] via-[var(--color-secondary)] to-[var(--color-primary)]" />
 
         <div className="flex items-center justify-between mb-4">
-          <StatusBadge status="ONLINE" />
+          <StatusBadge status={kiosk?.status ?? 'OFFLINE'} />
           <span className="text-[11px] font-mono font-bold bg-white/60 px-3 py-1 rounded-full text-gray-700 border border-gray-300">
             ID: {deviceId}
           </span>
@@ -275,7 +273,7 @@ function LandingContent() {
         </motion.div>
 
         <h1 className="text-3xl sm:text-4xl font-black mb-2 uppercase tracking-tighter leading-none">
-          Ready to <span className="text-[var(--color-primary)]">Print!</span>
+          প্রিন্টের জন্য <span className="text-[var(--color-primary)]">প্রস্তুত!</span>
         </h1>
 
         {kiosk && (
@@ -289,6 +287,11 @@ function LandingContent() {
           </div>
         )}
 
+        {kiosk && kiosk.status !== 'ONLINE' && (
+          <p role="alert" className="mb-4 rounded-2xl bg-amber-100 p-3 font-bold text-amber-900">
+            এই দোকান এখন অফলাইন। অর্ডার জমা থাকতে পারে, প্রিন্ট দেরি হতে পারে — দোকানে জিজ্ঞেস করুন।
+          </p>
+        )}
         {/* 6-Button Service Menu */}
         <div className="text-left mb-6">
           <h2 className="text-xs font-black uppercase tracking-widest text-gray-700 mb-3 px-1">
@@ -339,8 +342,8 @@ function LandingContent() {
         </motion.button>
 
         <div className="flex items-center justify-center gap-6 opacity-40 text-xs font-bold">
-          <span className="flex items-center gap-1.5"><Wifi size={14} /> Kiosk Connected</span>
-          <span className="flex items-center gap-1.5"><ShieldCheck size={14} /> End-to-End Encrypted</span>
+          <span className="flex items-center gap-1.5"><Wifi size={14} /> দোকান সংযুক্ত</span>
+          <span className="flex items-center gap-1.5"><ShieldCheck size={14} /> নিরাপদ সংযোগ</span>
         </div>
       </div>
     </motion.div>

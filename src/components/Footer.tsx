@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Printer, Phone, Mail, MapPin, Globe } from 'lucide-react';
+import { env } from '@/lib/env';
 
 export default function Footer() {
   return (
@@ -18,53 +19,57 @@ export default function Footer() {
                 className="text-2xl font-black tracking-tighter uppercase"
                 style={{ fontFamily: 'var(--font-outfit)' }}
               >
-                PrintKiosk
+                SmartPrint
               </span>
             </div>
             <p className="text-white/60 text-sm leading-relaxed max-w-sm">
-              The next generation of self-service printing. Smart, fast, and secure document printing at your nearest kiosk station.
+              QR স্ক্যান করে ছবি ও ডকুমেন্ট প্রিন্ট করুন — পাসপোর্ট ছবি, CV, ফাইল, সব এক জায়গায়।
             </p>
           </div>
 
           {/* Quick Links */}
           <div className="space-y-4">
-            <h3 className="text-xs font-black uppercase tracking-widest text-white/40">Connect</h3>
+            <h3 className="text-xs font-black uppercase tracking-widest text-white/40">যোগাযোগ</h3>
             <ul className="space-y-3">
-              <li>
-                <a href="tel:+8801700000000" className="flex items-center gap-2 text-sm text-white/80 hover:text-[#9AD872] transition-colors">
-                  <div className="w-6 h-6 rounded-md bg-white/10 flex items-center justify-center"><Phone size={12} /></div>
-                  <span className="font-bold">+880 1700-000000</span>
-                </a>
-              </li>
-              <li>
-                <a href="mailto:support@printkiosk.com" className="flex items-center gap-2 text-sm text-white/80 hover:text-[#9AD872] transition-colors">
-                  <div className="w-6 h-6 rounded-md bg-white/10 flex items-center justify-center"><Mail size={12} /></div>
-                  <span className="font-bold">support@printkiosk.com</span>
-                </a>
-              </li>
+              {env.SUPPORT_PHONE && (
+                <li>
+                  <a href={`tel:${env.SUPPORT_PHONE}`} className="flex min-h-12 items-center gap-2 text-sm text-white/90 hover:text-[#9AD872] transition-colors">
+                    <div className="w-6 h-6 rounded-md bg-white/10 flex items-center justify-center"><Phone size={12} /></div>
+                    <span className="font-bold">{env.SUPPORT_PHONE}</span>
+                  </a>
+                </li>
+              )}
+              {env.SUPPORT_EMAIL && (
+                <li>
+                  <a href={`mailto:${env.SUPPORT_EMAIL}`} className="flex min-h-12 items-center gap-2 text-sm text-white/90 hover:text-[#9AD872] transition-colors">
+                    <div className="w-6 h-6 rounded-md bg-white/10 flex items-center justify-center"><Mail size={12} /></div>
+                    <span className="font-bold">{env.SUPPORT_EMAIL}</span>
+                  </a>
+                </li>
+              )}
             </ul>
           </div>
 
           {/* Location */}
           <div className="space-y-4">
-            <h3 className="text-xs font-black uppercase tracking-widest text-white/40">Location</h3>
+            <h3 className="text-xs font-black uppercase tracking-widest text-white/40">ঠিকানা</h3>
             <div className="flex items-start gap-2 text-sm text-white/80">
               <div className="w-6 h-6 rounded-md bg-white/10 flex items-center justify-center mt-0.5"><MapPin size={12} /></div>
-              <p className="font-bold leading-tight">Dhaka, Bangladesh<br /><span className="text-[10px] font-black opacity-50">Headquarters</span></p>
+              <p className="font-bold leading-tight">ঢাকা, বাংলাদেশ</p>
             </div>
             <div className="flex items-center gap-2 text-sm text-white/80">
               <div className="w-6 h-6 rounded-md bg-white/10 flex items-center justify-center"><Globe size={12} /></div>
-              <span className="font-bold">24/7 Availability</span>
+              <span className="font-bold">সবসময় সেবা</span>
             </div>
           </div>
         </div>
 
         <div className="pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 pb-8">
           <p className="text-[10px] font-black uppercase tracking-widest text-white/30">
-            © {new Date().getFullYear()} PrintKiosk • Built for speed
+            © {new Date().getFullYear()} SmartPrint
           </p>
           <div className="flex items-center gap-6">
-            <Link href="/admin/login" className="text-[10px] font-black uppercase tracking-widest text-[var(--color-accent)] cursor-pointer hover:text-white transition-colors">Admin Portal</Link>
+            <Link href="/admin/login" className="text-[10px] font-black uppercase tracking-widest text-[var(--color-accent)] cursor-pointer hover:text-white transition-colors">অ্যাডমিন</Link>
             <span className="text-[10px] font-black uppercase tracking-widest text-white/30 cursor-pointer hover:text-white transition-colors">Terms</span>
             <span className="text-[10px] font-black uppercase tracking-widest text-white/30 cursor-pointer hover:text-white transition-colors">Privacy</span>
           </div>

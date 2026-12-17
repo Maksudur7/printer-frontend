@@ -11,14 +11,14 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
-  title: '🖨️ PrintKiosk — Smart Self-Service Printing',
-  description: 'Scan a QR code, upload your document, pay online, and print instantly. The fastest self-service kiosk printing in Bangladesh.',
+  title: 'SmartPrint — দোকানে সহজ প্রিন্ট',
+  description: 'QR স্ক্যান করুন, ছবি/ডকুমেন্ট দিন, পেমেন্ট করুন, দোকানেই প্রিন্ট নিন।',
   keywords: 'printing, kiosk, document, upload, bKash, Nagad, Bangladesh',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={outfit.variable} suppressHydrationWarning>
+    <html lang="bn" className={outfit.variable} suppressHydrationWarning>
       <body className="antialiased">
         <Providers>
           <AppShell>{children}</AppShell>

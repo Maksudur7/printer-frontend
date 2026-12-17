@@ -89,6 +89,7 @@ export default function TemplateEditorPage({
   const templateId = resolvedParams.templateId;
 
   const searchParams = useSearchParams();
+  const router = useRouter();
   const kioskId = searchParams.get('kiosk') || '';
 
   const { customerPhone, setCustomerPhone, setCurrentJob } = useJobStore();
@@ -158,7 +159,6 @@ export default function TemplateEditorPage({
         paperSize: template.dimensions,
         isDoubleSide: false,
         copyCount,
-        unitPrice: template.unitPrice,
       };
 
       const res = await apiClient.post('/v1/design-studio/jobs', payload);
@@ -167,10 +167,14 @@ export default function TemplateEditorPage({
       if (data && data.token) {
         setCustomerPhone(orderPhone.trim());
         setCurrentJob(data.token, data.jobId);
+        if (data.orderId) {
+          router.push(`/checkout?orderId=${encodeURIComponent(data.orderId)}&token=${encodeURIComponent(data.token)}`);
+          return;
+        }
         setCompletedJob({
           token: data.token,
           jobId: data.jobId,
-          totalAmount: calculateTotal(),
+          totalAmount: Number(data.totalAmount ?? data.amount ?? calculateTotal()),
         });
       } else {
         throw new Error('টোকেন জেনারেট করা যায়নি।');

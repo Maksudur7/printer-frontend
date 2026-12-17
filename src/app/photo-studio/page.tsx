@@ -2,7 +2,7 @@
 
 import React, { Suspense, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { ArrowLeft, Camera, Check, Minus, Plus, Sparkles, Upload } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import { useJobStore } from '@/store/job.store';
@@ -63,6 +63,7 @@ interface AiResult {
 
 function PhotoStudioContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const kioskId = searchParams.get('kiosk') || searchParams.get('deviceId') || '';
   const { customerPhone, setCustomerPhone, setCurrentJob } = useJobStore();
   const [file, setFile] = useState<File | null>(null);
@@ -78,6 +79,8 @@ function PhotoStudioContent() {
   const [editedBlob, setEditedBlob] = useState<Blob | null>(null);
   const [showTouchUp, setShowTouchUp] = useState(false);
   const [processing, setProcessing] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [compare, setCompare] = useState(50);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [completed, setCompleted] = useState<{ token: string; jobId: string; totalAmount: number } | null>(null);
@@ -101,7 +104,9 @@ function PhotoStudioContent() {
   const processPhoto = async () => {
     if (!file) return;
     setProcessing(true);
+    setProgress(8);
     setError('');
+    const timer = setInterval(() => setProgress((v) => Math.min(92, v + 4)), 1200);
     try {
       const form = new FormData();
       form.append('file', file);
@@ -125,6 +130,8 @@ function PhotoStudioContent() {
     } catch {
       setError('ছবি তৈরি করতে সমস্যা হয়েছে। আবার চেষ্টা করুন, বা দোকানের সহায়তা নিন।');
     } finally {
+      clearInterval(timer);
+      setProgress(100);
       setProcessing(false);
     }
   };
@@ -153,6 +160,10 @@ function PhotoStudioContent() {
       if (!data?.token) throw new Error('no token');
       setCustomerPhone(phone.trim());
       setCurrentJob(data.token, data.jobId);
+      if (data.orderId) {
+        router.push(`/checkout?orderId=${encodeURIComponent(data.orderId)}&token=${encodeURIComponent(data.token)}`);
+        return;
+      }
       setCompleted({ token: data.token, jobId: data.jobId, totalAmount: Number(data.totalAmount ?? data.amount ?? data.price ?? 0) });
     } catch {
       setError('অর্ডার জমা দিতে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
@@ -250,13 +261,32 @@ function PhotoStudioContent() {
           {processing ? 'ব্যাকগ্রাউন্ড সরানো হচ্ছে, একটু অপেক্ষা করুন…' : 'ছবি তৈরি করুন'}
         </button>
         {!file && <p className="mt-2 font-medium">আগে উপরে ছবি দিন।</p>}
+        {processing && (
+          <div className="mt-3" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="ছবি তৈরির অগ্রগতি">
+            <div className="h-3 overflow-hidden rounded-full bg-white/70"><div className="h-full rounded-full bg-[var(--color-primary)] transition-all" style={{ width: `${progress}%` }} /></div>
+            <p className="mt-1 font-medium" aria-live="polite">ব্যাকগ্রাউন্ড সরানো ও ছবি সাজানো হচ্ছে… {progress}%</p>
+          </div>
+        )}
       </section>
 
       {ai && (
         <section className="mt-4 rounded-3xl bg-white/60 p-4">
           <h2 className="text-lg font-black">৩. তৈরি ছবি দেখুন</h2>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={ai.image_base64} alt="তৈরি ছবির প্রিভিউ" className="mx-auto mt-3 max-h-96 rounded-2xl object-contain" />
+          <div className="relative mx-auto mt-3 w-fit max-w-full overflow-hidden rounded-2xl">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={ai.image_base64} alt="তৈরি ছবির প্রিভিউ" className="max-h-96 object-contain" />
+            {originalUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={originalUrl} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover" style={{ clipPath: `inset(0 ${100 - compare}% 0 0)` }} />
+            )}
+            <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-1 text-xs font-black text-white">আগে</span>
+            <span className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-1 text-xs font-black text-white">পরে</span>
+          </div>
+          {originalUrl && (
+            <label className="mt-3 block font-black">আগে / পরে মিলিয়ে দেখুন
+              <input type="range" min={0} max={100} value={compare} onChange={(e) => setCompare(Number(e.target.value))} className="mt-1 min-h-12 w-full accent-[var(--color-primary)]" aria-label="আগের ও পরের ছবি তুলনা" />
+            </label>
+          )}
           {ai.needs_review && (
             <div className="mt-3 rounded-2xl bg-amber-100 p-3 font-bold text-amber-900">
               ছবির কিছু জায়গা ঠিকমতো পরিষ্কার হয়নি। নিজে ঠিক করুন, বা দোকানের সহায়তা নিন।
@@ -271,10 +301,10 @@ function PhotoStudioContent() {
           <input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className="input-field mt-1" />
           <button type="button" disabled={!!orderDisabledReason || submitting} onClick={submitOrder}
             className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--color-primary)] px-4 font-black text-white disabled:opacity-50">
-            <Check className="h-5 w-5" /> {submitting ? 'অর্ডার যাচ্ছে…' : 'অর্ডার নিশ্চিত করুন'}
+            <Check className="h-5 w-5" /> {submitting ? 'অর্ডার যাচ্ছে…' : 'পেমেন্টে যান'}
           </button>
           {orderDisabledReason && <p className="mt-2 font-medium">{orderDisabledReason}</p>}
-          <p className="mt-2 font-medium">দাম অর্ডারের পর টোকেনে দেখানো হবে।</p>
+          <p className="mt-2 font-medium">পরের ধাপে সার্ভারের দাম দেখে পেমেন্ট করবেন। পেমেন্ট নিশ্চিত হলেই প্রিন্ট হবে।</p>
         </section>
       )}
 

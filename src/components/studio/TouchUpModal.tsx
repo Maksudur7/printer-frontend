@@ -52,8 +52,6 @@ export default function TouchUpModal({
   debugOverlayUrl,
   needsReview,
   removedAreaPct,
-  removedMaxBlobPx,
-  reviewReasons,
   width,
   height,
   onApply,
@@ -373,92 +371,90 @@ export default function TouchUpModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-5xl max-h-[94vh] flex flex-col overflow-hidden shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/90 p-2 backdrop-blur-sm sm:p-4" role="dialog" aria-modal="true" aria-label="ছবির কিনারা ঠিক করুন">
+      <div className="bg-ink-900 border border-ink-700 rounded-2xl w-full max-w-5xl max-h-[94vh] flex flex-col overflow-hidden shadow-2xl">
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-900/95">
+        <div className="px-5 py-3.5 border-b border-ink-800 flex items-center justify-between bg-ink-900/95">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-amber-500/15 text-amber-400">
               <Eraser className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-slate-100 text-sm flex items-center gap-2">
-                Edge Touch-Up Studio (Eraser / Restore Brush)
+              <h3 className="flex flex-wrap items-center gap-2 text-base font-bold text-ink-100">
+                ছবির কিনারা ঠিক করুন
                 {needsReview && (
-                  <span className="px-2 py-0.5 text-[11px] rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 font-semibold">
-                    Needs Review ({removedAreaPct.toFixed(1)}% stripped)
+                  <span className="px-2 py-0.5 text-xs rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 font-semibold">
+                    যাচাই দরকার ({removedAreaPct.toFixed(1)}% সরানো হয়েছে)
                   </span>
                 )}
               </h3>
-              <p className="text-xs text-slate-400">
-                Swipe <span className="text-rose-300 font-medium">Erase [E]</span> to clean leftover background blobs, or{' '}
-                <span className="text-emerald-300 font-medium">Restore [R]</span> to bring back missed hair.
-                {removedMaxBlobPx > 0 ? ` Max removed blob: ${removedMaxBlobPx}px.` : ''}
-                {reviewReasons.length > 0 ? ` Flags: ${reviewReasons.join(', ')}` : ''}
+              <p className="text-sm text-ink-300">
+                <span className="font-medium text-red-300">মুছুন [E]</span> দিয়ে রয়ে যাওয়া ব্যাকগ্রাউন্ড পরিষ্কার করুন,{' '}
+                <span className="font-medium text-secondary">ফেরান [R]</span> দিয়ে কাটা পড়া চুল ফিরিয়ে আনুন।
               </p>
             </div>
           </div>
 
           <button
             onClick={onClose}
-            className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
-            title="Close"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-ink-300 hover:bg-ink-800 hover:text-white transition"
+            title="বন্ধ করুন" aria-label="বন্ধ করুন"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Toolbar */}
-        <div className="px-5 py-2.5 border-b border-slate-800 bg-slate-950/60 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2">
+        <div className="px-5 py-2.5 border-b border-ink-800 bg-ink-950/60 flex flex-wrap items-center justify-between gap-3 text-sm">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => setTool('erase')}
-              className={`px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5 border transition ${
+              className={`flex min-h-12 items-center px-3 rounded-lg text-sm font-semibold flex items-center gap-1.5 border transition ${
                 tool === 'erase'
-                  ? 'bg-rose-600 border-rose-500 text-white shadow-sm'
-                  : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+                  ? 'bg-red-600 border-red-500 text-white shadow-sm'
+                  : 'bg-ink-800 border-ink-700 text-ink-300 hover:bg-ink-700'
               }`}
             >
               <Eraser className="w-3.5 h-3.5" />
-              Erase BG
+              ব্যাকগ্রাউন্ড মুছুন
             </button>
             <button
               onClick={() => setTool('restore')}
               disabled={!originalCropUrl}
-              className={`px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5 border transition disabled:opacity-40 ${
+              className={`flex min-h-12 items-center px-3 rounded-lg text-sm font-semibold flex items-center gap-1.5 border transition disabled:opacity-40 ${
                 tool === 'restore'
-                  ? 'bg-emerald-600 border-emerald-500 text-white shadow-sm'
-                  : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+                  ? 'bg-primary border-primary text-white shadow-sm'
+                  : 'bg-ink-800 border-ink-700 text-ink-300 hover:bg-ink-700'
               }`}
             >
               <Paintbrush className="w-3.5 h-3.5" />
-              Restore Photo
+              ছবি ফেরান
             </button>
 
-            <div className="h-5 w-px bg-slate-800 mx-1" />
+            <div className="h-5 w-px bg-ink-800 mx-1" />
 
-            <label className="flex items-center gap-2 text-slate-300">
-              <span>Size</span>
+            <label className="flex items-center gap-2 text-ink-300">
+              <span>ব্রাশের মাপ</span>
               <input
                 type="range"
                 min={4}
                 max={72}
                 value={brushSize}
                 onChange={(e) => setBrushSize(parseInt(e.target.value, 10))}
-                className="w-24 accent-indigo-500"
+                className="h-12 w-24 accent-primary"
               />
               <span className="font-mono w-8">{brushSize}px</span>
             </label>
 
-            <label className="flex items-center gap-2 text-slate-300">
-              <span>Softness</span>
+            <label className="flex items-center gap-2 text-ink-300">
+              <span>নরম ভাব</span>
               <input
                 type="range"
                 min={0}
                 max={95}
                 value={brushSoftness}
                 onChange={(e) => setBrushSoftness(parseInt(e.target.value, 10))}
-                className="w-20 accent-indigo-500"
+                className="h-12 w-20 accent-primary"
               />
               <span className="font-mono w-8">{brushSoftness}%</span>
             </label>
@@ -467,12 +463,12 @@ export default function TouchUpModal({
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowChecker((v) => !v)}
-              className={`px-2.5 py-1.5 rounded-lg border flex items-center gap-1 transition ${
+              className={`flex min-h-12 items-center px-3 rounded-lg border text-sm flex items-center gap-1 transition ${
                 showChecker
-                  ? 'bg-indigo-600/20 border-indigo-500 text-indigo-300'
-                  : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+                  ? 'bg-primary/20 border-primary text-secondary'
+                  : 'bg-ink-800 border-ink-700 text-ink-300 hover:bg-ink-700'
               }`}
-              title="Toggle Transparent Checkerboard"
+              title="স্বচ্ছ অংশ দেখুন/লুকান"
             >
               <Grid className="w-3.5 h-3.5" />
               Alpha Grid
@@ -480,12 +476,12 @@ export default function TouchUpModal({
             {originalCropUrl && (
               <button
                 onClick={() => setPeekOriginal((v) => !v)}
-                className={`px-2.5 py-1.5 rounded-lg border flex items-center gap-1 transition ${
+                className={`flex min-h-12 items-center px-3 rounded-lg border text-sm flex items-center gap-1 transition ${
                   peekOriginal
-                    ? 'bg-sky-600/20 border-sky-500 text-sky-300'
-                    : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+                    ? 'bg-accent/20 border-accent text-accent'
+                    : 'bg-ink-800 border-ink-700 text-ink-300 hover:bg-ink-700'
                 }`}
-                title="Show faint original photo behind cutout"
+                title="পেছনে আসল ছবি হালকা করে দেখুন"
               >
                 <Eye className="w-3.5 h-3.5" />
                 Peek Orig
@@ -494,10 +490,10 @@ export default function TouchUpModal({
             {debugOverlayUrl && (
               <button
                 onClick={() => setShowMaskAlert((v) => !v)}
-                className={`px-2.5 py-1.5 rounded-lg border flex items-center gap-1 transition ${
+                className={`flex min-h-12 items-center px-3 rounded-lg border text-sm flex items-center gap-1 transition ${
                   showMaskAlert
                     ? 'bg-amber-600/25 border-amber-500 text-amber-300'
-                    : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+                    : 'bg-ink-800 border-ink-700 text-ink-300 hover:bg-ink-700'
                 }`}
               >
                 <AlertTriangle className="w-3.5 h-3.5" />
@@ -505,17 +501,17 @@ export default function TouchUpModal({
               </button>
             )}
 
-            <div className="flex items-center gap-1 bg-slate-800 border border-slate-700 rounded-lg px-1.5 py-1">
+            <div className="flex items-center gap-1 bg-ink-800 border border-ink-700 rounded-lg px-1.5 py-1">
               <button
                 onClick={() => setZoom((z) => Math.max(0.8, +(z - 0.25).toFixed(2)))}
-                className="p-0.5 hover:text-white text-slate-300"
+                className="flex h-12 w-12 items-center justify-center rounded-lg text-ink-200 hover:bg-ink-700 hover:text-white"
               >
                 <ZoomOut className="w-3.5 h-3.5" />
               </button>
               <span className="font-mono px-1">{Math.round(zoom * 100)}%</span>
               <button
                 onClick={() => setZoom((z) => Math.min(3.0, +(z + 0.25).toFixed(2)))}
-                className="p-0.5 hover:text-white text-slate-300"
+                className="flex h-12 w-12 items-center justify-center rounded-lg text-ink-200 hover:bg-ink-700 hover:text-white"
               >
                 <ZoomIn className="w-3.5 h-3.5" />
               </button>
@@ -524,14 +520,14 @@ export default function TouchUpModal({
             <button
               onClick={handleUndo}
               disabled={undoCount === 0}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 disabled:opacity-40 flex items-center gap-1"
+              className="flex min-h-12 items-center px-3 rounded-lg bg-ink-800 text-sm border border-ink-700 text-ink-200 hover:bg-ink-700 disabled:opacity-40 flex items-center gap-1"
             >
               <Undo2 className="w-3.5 h-3.5" />
               Undo
             </button>
             <button
               onClick={handleReset}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 flex items-center gap-1"
+              className="flex min-h-12 items-center px-3 rounded-lg bg-ink-800 text-sm border border-ink-700 text-ink-200 hover:bg-ink-700 flex items-center gap-1"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Reset
@@ -540,8 +536,8 @@ export default function TouchUpModal({
         </div>
 
         {/* Canvas Workspace */}
-        <div className="flex-1 overflow-auto bg-zinc-950 p-6 flex items-center justify-center gap-6">
-          <div className="relative inline-block shadow-2xl border border-slate-700 rounded-lg overflow-hidden select-none">
+        <div className="flex-1 overflow-auto bg-ink-950 p-6 flex items-center justify-center gap-6">
+          <div className="relative inline-block shadow-2xl border border-ink-700 rounded-lg overflow-hidden select-none">
             <canvas
               ref={displayCanvasRef}
               width={width}
@@ -576,7 +572,7 @@ export default function TouchUpModal({
           </div>
 
           {showMaskAlert && debugOverlayUrl && (
-            <div className="w-72 shrink-0 bg-slate-900 border border-amber-500/40 rounded-xl p-3 space-y-2">
+            <div className="w-72 shrink-0 bg-ink-900 border border-amber-500/40 rounded-xl p-3 space-y-2">
               <div className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
                 <AlertTriangle className="w-4 h-4" />
                 Envelope Mask Diagnostic
@@ -584,37 +580,37 @@ export default function TouchUpModal({
               <img
                 src={debugOverlayUrl}
                 alt="Envelope Debug Overlay"
-                className="w-full rounded-lg border border-slate-700"
+                className="w-full rounded-lg border border-ink-700"
               />
-              <p className="text-[11px] text-slate-400">
-                Green = allowed head &amp; shoulder envelope. Red = object clipped automatically before matting.
+              <p className="text-sm text-ink-300">
+                সবুজ = মাথা ও কাঁধের অনুমোদিত জায়গা। লাল = নিজে থেকে সরানো অংশ।
               </p>
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3 border-t border-slate-800 bg-slate-900 flex items-center justify-between">
-          <span className="text-xs text-slate-400">
-            Shortcuts: <code className="text-slate-300">E</code> Erase &bull;{' '}
-            <code className="text-slate-300">R</code> Restore &bull;{' '}
-            <code className="text-slate-300">[ / ]</code> Brush Size &bull;{' '}
-            <code className="text-slate-300">Ctrl+Z</code> Undo
+        <div className="px-5 py-3 border-t border-ink-800 bg-ink-900 flex items-center justify-between">
+          <span className="text-xs text-ink-400">
+            কীবোর্ড: <code className="text-ink-200">E</code> মুছুন &bull;{' '}
+            <code className="text-ink-200">R</code> ফেরান &bull;{' '}
+            <code className="text-ink-200">[ / ]</code> ব্রাশের মাপ &bull;{' '}
+            <code className="text-ink-200">Ctrl+Z</code> আগের অবস্থা
           </span>
           <div className="flex items-center gap-3">
             <button
               onClick={onClose}
-              className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition"
+              className="min-h-12 rounded-lg bg-ink-800 px-4 text-sm font-semibold text-ink-100 transition hover:bg-ink-700"
             >
-              Cancel
+              বাতিল
             </button>
             <button
               onClick={handleApply}
               disabled={!ready}
-              className="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-xs font-bold text-white flex items-center gap-1.5 shadow-lg shadow-indigo-600/25 transition"
+              className="btn-primary min-h-12 px-5 text-sm"
             >
               <Check className="w-4 h-4" />
-              Apply Touch-Up to Print Sheet
+              ঠিক করা ছবি ব্যবহার করুন
             </button>
           </div>
         </div>

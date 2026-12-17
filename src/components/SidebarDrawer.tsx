@@ -14,7 +14,6 @@ import {
   Printer,
   ChevronRight,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 import { useDrawerStore } from '@/store/useDrawerStore';
 import { useOrderStore } from '@/store/useOrderStore';
@@ -60,70 +59,63 @@ export default function SidebarDrawer() {
         id: 'document-print',
         href: '/upload',
         title: 'ডকুমেন্ট প্রিন্ট',
-        titleEn: 'Document Print',
         subtitle: 'PDF, Word, যেকোনো ফাইল ও রঙিন/সাদা-কালো প্রিন্ট',
         icon: FileText,
-        badge: 'Direct Upload',
+        badge: 'সরাসরি আপলোড',
         accent: 'primary',
       },
       {
         id: 'photo-print',
         href: '/photo-studio',
         title: 'ছবি / AI ফটো স্টুডিও',
-        titleEn: 'Photo Studio',
         subtitle: 'পাসপোর্ট, স্ট্যাম্প, এনআইডি ও ভিসা সাইজ ছবি প্রিন্ট',
         icon: Camera,
-        badge: 'AI Powered',
+        badge: 'AI দিয়ে তৈরি',
         accent: 'orange',
       },
       {
         id: 'design-studio',
         href: '/design',
         title: 'ডিজাইন স্টুডিও',
-        titleEn: 'Design Studio',
         subtitle: 'ভিজিটিং কার্ড, ব্যানার, আইডি কার্ড ও টেমপ্লেট',
         icon: Palette,
-        badge: 'Templates',
+        badge: 'রেডিমেড',
         accent: 'primary',
       },
       {
         id: 'cv-documents',
         href: '/documents/cv',
         title: 'সিভি ও লিগ্যাল ডকুমেন্টস',
-        titleEn: 'CV & Legal Docs',
         subtitle: 'চাকরির বায়োডাটা, চুক্তিপত্র ও স্ট্যাম্প ফরম্যাট',
         icon: FileText,
-        badge: 'Legal',
+        badge: 'CV ও দলিল',
         accent: 'primary',
       },
       {
         id: 'search-jobs',
         href: '/search',
         title: 'পুরনো কাজ ও রি-প্রিন্ট',
-        titleEn: 'Search & Reprint',
         subtitle: 'টোকেন বা মোবাইল নম্বর দিয়ে আগের প্রিন্ট খুঁজুন',
         icon: Search,
-        badge: 'Instant',
+        badge: 'টোকেন দিয়ে',
         accent: 'orange',
       },
       {
         id: 'track-order',
         href: '/track',
         title: 'অর্ডার ট্র্যাকিং',
-        titleEn: 'Live Tracking',
         subtitle: 'আপনার প্রিন্ট ও কিউয়ের বর্তমান লাইভ স্ট্যাটাস',
         icon: Activity,
-        badge: 'Live',
+        badge: 'অবস্থা দেখুন',
         accent: 'primary',
       },
       {
         id: 'kiosk-home',
         href: '/',
         title: 'কিয়স্ক হোম পেজ',
-        titleEn: 'Kiosk Home',
         subtitle: 'মূল স্ক্রিন ও সার্ভিসের প্রধান তালিকা',
         icon: Home,
-        badge: 'Main',
+        badge: 'হোম',
         accent: 'primary',
       },
     ],
@@ -146,7 +138,7 @@ export default function SidebarDrawer() {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25 }}
           onClick={closeDrawer}
-          className="fixed inset-0 z-[99] bg-[#1A2E0D]/60 backdrop-blur-sm cursor-pointer"
+          className="fixed inset-0 z-[99] bg-text-dark/60 backdrop-blur-sm cursor-pointer"
           aria-hidden="true"
         />
       )}
@@ -158,24 +150,24 @@ export default function SidebarDrawer() {
           animate={{ x: 0 }}
           exit={{ x: '-100%' }}
           transition={{ type: 'spring', damping: 26, stiffness: 240 }}
-          className="fixed top-0 left-0 bottom-0 z-[100] w-80 sm:w-96 max-w-[85vw] flex flex-col shadow-2xl border-r border-white/60 bg-gradient-to-b from-[#FFFDF0] via-[#FDF8D8] to-[#F5FCDA] text-[#1A2E0D]"
-          aria-label="Navigation Drawer"
+          className="fixed top-0 left-0 bottom-0 z-[100] w-80 sm:w-96 max-w-[85vw] flex flex-col shadow-2xl border-r border-white/60 bg-gradient-to-b from-white via-background-soft to-secondary-soft text-text-dark"
+          role="dialog" aria-modal="true" aria-label="সার্ভিস মেনু"
         >
           {/* Drawer Header */}
-          <div className="p-5 sm:p-6 border-b border-[#468432]/15 flex items-center justify-between bg-white/40">
+          <div className="p-5 sm:p-6 border-b border-primary/15 flex items-center justify-between bg-white/40">
             <div className="flex items-center gap-3">
               <div
-                className="w-11 h-11 rounded-2xl flex items-center justify-center shadow-md text-white"
-                style={{ backgroundColor: 'var(--color-primary)' }}
+                className="w-11 h-11 rounded-2xl flex items-center justify-center shadow-md bg-primary text-white"
+                
               >
-                <Printer size={22} className="text-[#9AD872]" />
+                <Printer size={22} className="text-secondary" />
               </div>
               <div>
-                <h2 className="text-xl font-black uppercase tracking-tight leading-none text-[#468432]">
-                  PrintKiosk
+                <h2 className="text-xl font-black uppercase tracking-tight leading-none text-primary-dark">
+                  SmartPrint
                 </h2>
-                <span className="text-[10px] font-black uppercase tracking-widest text-[#1A2E0D]/60">
-                  সার্ভিস ড্রয়ার মেনু
+                <span className="text-xs font-black uppercase text-text-dark/75">
+                  সার্ভিস মেনু
                 </span>
               </div>
             </div>
@@ -183,33 +175,33 @@ export default function SidebarDrawer() {
             <button
               type="button"
               onClick={closeDrawer}
-              aria-label="Close drawer"
-              className="w-9 h-9 rounded-xl flex items-center justify-center bg-white/70 hover:bg-white text-[#1A2E0D] border border-white/80 transition-all shadow-sm hover:scale-105 active:scale-95 cursor-pointer"
+              aria-label="মেনু বন্ধ করুন"
+              className="w-12 h-12 rounded-xl flex items-center justify-center bg-white/70 hover:bg-white text-text-dark border border-white/80 transition-all shadow-sm hover:scale-105 active:scale-95 cursor-pointer"
             >
               <X size={18} />
             </button>
           </div>
 
           {/* Kiosk Status Banner */}
-          <div className="px-5 sm:px-6 py-3 bg-[#468432]/10 border-b border-[#468432]/10 flex items-center justify-between">
+          <div className="px-5 sm:px-6 py-3 bg-primary/10 border-b border-primary/10 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="relative flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#468432] opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#468432]"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span>
               </div>
-              <span className="text-[11px] font-bold text-[#1A2E0D]/70 uppercase tracking-wider">
-                সংযুক্ত কিয়স্ক
+              <span className="text-xs font-bold text-text-dark/70 uppercase">
+                দোকান
               </span>
             </div>
-            <span className="text-xs font-mono font-black text-[#468432] bg-white/70 px-2.5 py-0.5 rounded-lg border border-[#468432]/20">
-              {currentKiosk || 'KIOSK-ONLINE'}
+            <span className="text-xs font-mono font-black text-primary-dark bg-white/70 px-2.5 py-0.5 rounded-lg border border-primary/20">
+              {currentKiosk || 'QR স্ক্যান করা হয়নি'}
             </span>
           </div>
 
           {/* Navigation Routes List */}
           <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-2.5">
-            <p className="text-[10px] font-black uppercase tracking-widest text-[#1A2E0D]/50 px-2 pt-1 pb-1">
-              প্রিন্টিং সার্ভিসসমূহ (Services)
+            <p className="text-xs font-black uppercase text-text-dark/75 px-2 pt-1 pb-1">
+              সেবাসমূহ
             </p>
 
             {navItems.map((item) => {
@@ -220,19 +212,20 @@ export default function SidebarDrawer() {
                   key={item.id}
                   type="button"
                   onClick={() => handleNavigate(item.href)}
+                  aria-current={isActive ? 'page' : undefined}
                   className={`w-full text-left p-3.5 rounded-2xl border transition-all duration-200 flex items-start gap-3.5 group relative cursor-pointer ${
                     isActive
-                      ? 'bg-[#468432] text-white border-[#468432] shadow-lg shadow-[#468432]/20 scale-[1.01]'
-                      : 'bg-white/60 hover:bg-white text-[#1A2E0D] border-white/80 hover:border-[#468432]/30 shadow-sm'
+                      ? 'bg-primary text-white border-primary shadow-lg shadow-primary/20 scale-[1.01]'
+                      : 'bg-white/60 hover:bg-white text-text-dark border-white/80 hover:border-primary/30 shadow-sm'
                   }`}
                 >
                   <div
                     className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 shadow-sm ${
                       isActive
-                        ? 'bg-white/20 text-[#9AD872]'
+                        ? 'bg-white/20 text-secondary'
                         : item.accent === 'orange'
-                        ? 'bg-[#FFA02E]/15 text-[#FFA02E]'
-                        : 'bg-[#468432]/10 text-[#468432]'
+                        ? 'bg-accent/15 text-accent-dark'
+                        : 'bg-primary/10 text-primary-dark'
                     }`}
                   >
                     <item.icon size={20} />
@@ -242,26 +235,26 @@ export default function SidebarDrawer() {
                     <div className="flex items-center justify-between gap-1 mb-0.5">
                       <span
                         className={`text-sm font-black tracking-tight truncate ${
-                          isActive ? 'text-white' : 'text-[#1A2E0D]'
+                          isActive ? 'text-white' : 'text-text-dark'
                         }`}
                       >
                         {item.title}
                       </span>
                       <span
-                        className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md shrink-0 ${
+                        className={`text-xs font-black uppercase px-2 py-0.5 rounded-md shrink-0 ${
                           isActive
                             ? 'bg-white/20 text-white'
                             : item.accent === 'orange'
-                            ? 'bg-[#FFA02E]/20 text-[#FFA02E]'
-                            : 'bg-[#468432]/15 text-[#468432]'
+                            ? 'bg-accent/20 text-accent-dark'
+                            : 'bg-primary/15 text-primary-dark'
                         }`}
                       >
                         {item.badge}
                       </span>
                     </div>
                     <p
-                      className={`text-[11px] leading-tight line-clamp-1 font-medium ${
-                        isActive ? 'text-white/80' : 'text-[#1A2E0D]/60'
+                      className={`text-xs leading-tight line-clamp-1 font-medium ${
+                        isActive ? 'text-white/80' : 'text-text-dark/75'
                       }`}
                     >
                       {item.subtitle}
@@ -271,7 +264,7 @@ export default function SidebarDrawer() {
                   <ChevronRight
                     size={16}
                     className={`shrink-0 self-center transition-transform group-hover:translate-x-0.5 ${
-                      isActive ? 'text-white' : 'text-[#1A2E0D]/30'
+                      isActive ? 'text-white' : 'text-text-dark/75'
                     }`}
                   />
                 </button>
@@ -280,13 +273,13 @@ export default function SidebarDrawer() {
           </div>
 
           {/* Drawer Footer */}
-          <div className="p-4 sm:p-5 border-t border-[#468432]/15 bg-white/40 space-y-2.5">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#468432]">
+          <div className="p-4 sm:p-5 border-t border-primary/15 bg-white/40 space-y-2.5">
+            <div className="flex items-center gap-2 text-xs font-bold text-primary-dark">
               <ShieldCheck size={16} />
-              <span>নিরাপদ ও তাৎক্ষণিক কিয়স্ক প্রিন্টিং</span>
+              <span>পেমেন্টের আগে দাম দেখে নিন</span>
             </div>
-            <p className="text-[10px] font-medium text-[#1A2E0D]/50 leading-relaxed">
-              সরাসরি ডকুমেন্ট ও ফটো প্রিন্টের জন্য যেকোনো সময় মেনু থেকে রুট পরিবর্তন করতে পারবেন।
+            <p className="text-xs font-medium text-text-dark/75 leading-relaxed">
+              যেকোনো সেবা বেছে নিন — দোকানের QR স্ক্যান করা থাকলে প্রিন্ট সেই দোকানেই হবে।
             </p>
           </div>
         </motion.aside>

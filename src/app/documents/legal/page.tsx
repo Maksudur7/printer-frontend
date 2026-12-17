@@ -2,11 +2,9 @@
 
 import React, { useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
 import {
   Scale,
   Printer,
-  ArrowLeft,
   User,
   RefreshCw,
   Stamp,
@@ -17,6 +15,7 @@ import TokenSuccessScreen from '@/components/TokenSuccessScreen';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { usePricing, formatBdt } from '@/lib/pricing';
 import PricingNotice from '@/components/PricingNotice';
+import { BackLink } from '@/components/ui';
 
 const DEED_TYPES = [
   {
@@ -152,8 +151,8 @@ function LegalDeedContent() {
       } else {
         throw new Error('টোকেন তৈরি করা যায়নি।');
       }
-    } catch (err) {
-      setError((err instanceof Error ? err.message : '') || 'দলিল ড্রাফট সাবমিট করতে সমস্যা হয়েছে।');
+    } catch {
+      setError('দলিল ড্রাফট সাবমিট করতে সমস্যা হয়েছে। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
     } finally {
       setSubmitting(false);
     }
@@ -174,27 +173,21 @@ function LegalDeedContent() {
   }
 
   return (
-    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 pb-28 text-[var(--color-text-dark)]">
+    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 pb-28 text-text-dark">
       {/* Top Bar */}
       <div className="max-w-5xl mx-auto flex items-center justify-between py-2 mb-6">
-        <Link
-          href={`/${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--color-text-dark)]/80 hover:text-[var(--color-text-dark)] glass-card px-4 py-2 rounded-xl transition-all shadow-sm"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>হোম পেজে ফিরুন</span>
-        </Link>
-        <span className="text-xs font-bold text-[var(--color-primary)] bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/30 px-3.5 py-1.5 rounded-full">
-          ⚖️ বাংলাদেশ ৩০০ টাকার নন-জুডিশিয়াল স্ট্যাম্প ফরম্যাট
+        <BackLink href={`/${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`} />
+        <span className="text-xs font-bold text-primary-dark bg-primary/10 border border-primary/30 px-3.5 py-1.5 rounded-full">
+          ৩০০ টাকার স্ট্যাম্পের ফরম্যাটে সাজানো
         </span>
       </div>
 
       <div className="max-w-5xl mx-auto text-center mb-6">
-        <h1 className="text-2xl sm:text-3xl font-black text-[var(--color-text-dark)]">
-          আইনি দলিল ও চুক্তিপত্র ড্রাফটার
+        <h1 className="text-2xl sm:text-3xl font-black text-text-dark">
+          আইনি দলিল ও চুক্তিপত্র তৈরি করুন
         </h1>
-        <p className="text-[var(--color-text-dark)]/70 text-xs sm:text-sm mt-1 max-w-lg mx-auto">
-          আইনি নিয়ম মেনে স্বয়ংক্রিয়ভাবে দলিল প্রস্তুত করুন ও কিয়স্কে লিগ্যাল সাইজ পেপারে প্রিন্ট নিন
+        <p className="text-text-dark/70 text-xs sm:text-sm mt-1 max-w-lg mx-auto">
+          ১. দলিলের ধরন বেছে নিন → ২. দুই পক্ষের তথ্য দিন → ৩. দাম দেখে প্রিন্ট করুন। ছাপার আগে নিজে পড়ে যাচাই করুন।
         </p>
       </div>
 
@@ -212,12 +205,12 @@ function LegalDeedContent() {
             }}
             className={`p-4 rounded-2xl border cursor-pointer transition-all text-left ${
               selectedType === dt.id
-                ? 'glass-card border-2 border-[var(--color-primary)] bg-[var(--color-primary)]/10 shadow-glass text-[var(--color-text-dark)]'
-                : 'glass-card border border-white/70 bg-white/40 hover:bg-white/60 text-[var(--color-text-dark)]/70'
+                ? 'glass-card border-2 border-primary bg-primary/10 shadow-glass text-text-dark'
+                : 'glass-card border border-white/70 bg-white/40 hover:bg-white/60 text-text-dark/70'
             }`}
           >
-            <div className="font-black text-sm text-[var(--color-text-dark)]">{dt.name}</div>
-            <div className="text-xs text-[var(--color-text-dark)]/60 mt-1">{dt.subtitle}</div>
+            <div className="font-black text-sm text-text-dark">{dt.name}</div>
+            <div className="text-xs text-text-dark/75 mt-1">{dt.subtitle}</div>
           </button>
         ))}
       </div>
@@ -227,13 +220,13 @@ function LegalDeedContent() {
         <div className="lg:col-span-7 space-y-4">
           {/* 1st Party */}
           <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
-            <h2 className="text-sm font-black text-[var(--color-primary)] uppercase tracking-wide flex items-center gap-1.5">
+            <h2 className="text-sm font-black text-primary-dark uppercase tracking-wide flex items-center gap-1.5">
               <User className="w-4 h-4" />
               <span>১ম পক্ষ ({selectedType === 'MONEY_LOAN' ? 'পাওনাদার' : 'মালিক'}):</span>
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <div>
-                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">পূর্ণ নাম</label>
+                <label className="field-label">পূর্ণ নাম</label>
                 <input
                   type="text"
                   value={firstParty.name}
@@ -242,7 +235,7 @@ function LegalDeedContent() {
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">পিতার নাম</label>
+                <label className="field-label">পিতার নাম</label>
                 <input
                   type="text"
                   value={firstParty.father}
@@ -251,7 +244,7 @@ function LegalDeedContent() {
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">জাতীয় পরিচয়পত্র (NID)</label>
+                <label className="field-label">জাতীয় পরিচয়পত্র (NID)</label>
                 <input
                   type="text"
                   value={firstParty.nid}
@@ -260,7 +253,7 @@ function LegalDeedContent() {
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">ঠিকানা</label>
+                <label className="field-label">ঠিকানা</label>
                 <input
                   type="text"
                   value={firstParty.address}
@@ -273,13 +266,13 @@ function LegalDeedContent() {
 
           {/* 2nd Party */}
           <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
-            <h2 className="text-sm font-black text-[var(--color-primary)] uppercase tracking-wide flex items-center gap-1.5">
+            <h2 className="text-sm font-black text-primary-dark uppercase tracking-wide flex items-center gap-1.5">
               <User className="w-4 h-4" />
               <span>২য় পক্ষ ({selectedType === 'MONEY_LOAN' ? 'দেনাদার' : 'ভাড়াটিয়া'}):</span>
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <div>
-                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">পূর্ণ নাম</label>
+                <label className="field-label">পূর্ণ নাম</label>
                 <input
                   type="text"
                   value={secondParty.name}
@@ -288,7 +281,7 @@ function LegalDeedContent() {
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">পিতার নাম</label>
+                <label className="field-label">পিতার নাম</label>
                 <input
                   type="text"
                   value={secondParty.father}
@@ -297,7 +290,7 @@ function LegalDeedContent() {
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">জাতীয় পরিচয়পত্র (NID)</label>
+                <label className="field-label">জাতীয় পরিচয়পত্র (NID)</label>
                 <input
                   type="text"
                   value={secondParty.nid}
@@ -306,7 +299,7 @@ function LegalDeedContent() {
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">স্থায়ী ঠিকানা</label>
+                <label className="field-label">স্থায়ী ঠিকানা</label>
                 <input
                   type="text"
                   value={secondParty.address}
@@ -319,13 +312,13 @@ function LegalDeedContent() {
 
           {/* Financial Terms */}
           <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
-            <h2 className="text-sm font-black text-[var(--color-primary)] uppercase tracking-wide flex items-center gap-1.5">
+            <h2 className="text-sm font-black text-primary-dark uppercase tracking-wide flex items-center gap-1.5">
               <Scale className="w-4 h-4" />
               <span>শর্ত ও আর্থিক বিবরণ:</span>
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
               <div>
-                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">মাসিক ভাড়া / ঋণের অংক (টাকা)</label>
+                <label className="field-label">মাসিক ভাড়া / ঋণের অংক (টাকা)</label>
                 <input
                   type="text"
                   value={amount}
@@ -334,7 +327,7 @@ function LegalDeedContent() {
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">জামানত / অগ্রিম (টাকা)</label>
+                <label className="field-label">জামানত / অগ্রিম (টাকা)</label>
                 <input
                   type="text"
                   value={advance}
@@ -343,7 +336,7 @@ function LegalDeedContent() {
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">মেয়াদ (মাস)</label>
+                <label className="field-label">মেয়াদ (মাস)</label>
                 <input
                   type="text"
                   value={durationMonths}
@@ -357,28 +350,28 @@ function LegalDeedContent() {
 
         {/* Right Column: Simulated Stamp Deed Paper Preview & Print Submit */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="bg-amber-50/90 text-gray-900 rounded-3xl p-6 shadow-glass border-2 border-amber-200/80 min-h-[460px] text-xs font-serif leading-relaxed">
+          <div className="bg-amber-50/90 text-ink-900 rounded-3xl p-6 shadow-glass border-2 border-amber-200/80 min-h-[460px] text-xs font-serif leading-relaxed">
             {/* Top Space for 300 Tk Govt Stamp */}
             <div className="w-full h-24 border-2 border-dashed border-amber-400 bg-amber-100/60 rounded-2xl flex flex-col items-center justify-center text-center p-2 mb-4">
               <Stamp className="w-6 h-6 text-amber-700 mb-1" />
-              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-900">
+              <span className="text-xs font-bold uppercase text-amber-900">
                 ৩০০ টাকার নন-জুডিশিয়াল স্ট্যাম্পের জন্য নির্ধারিত খালি স্থান
               </span>
             </div>
 
-            <div className="text-center font-bold text-sm text-gray-900 uppercase border-b border-gray-300 pb-2 mb-3">
+            <div className="text-center font-bold text-sm text-ink-900 uppercase border-b border-ink-300 pb-2 mb-3">
               {DEED_TYPES.find((d) => d.id === selectedType)?.name}
             </div>
 
-            <p className="mb-2 text-[11px] text-justify">
+            <p className="mb-2 text-xs text-justify">
               <strong>১ম পক্ষ:</strong> {firstParty.name}, পিতা: {firstParty.father}, এনআইডি: {firstParty.nid}, ঠিকানা: {firstParty.address}।
             </p>
 
-            <p className="mb-3 text-[11px] text-justify">
+            <p className="mb-3 text-xs text-justify">
               <strong>২য় পক্ষ:</strong> {secondParty.name}, পিতা: {secondParty.father}, এনআইডি: {secondParty.nid}, ঠিকানা: {secondParty.address}।
             </p>
 
-            <div className="text-[10px] space-y-1.5 text-justify text-gray-800">
+            <div className="text-xs space-y-1.5 text-justify text-ink-800">
               <p>১. অত্র চুক্তির মেয়াদ আগামী {durationMonths} মাসের জন্য বলবৎ থাকবে।</p>
               {selectedType === 'MONEY_LOAN' ? (
                 <>
@@ -394,7 +387,7 @@ function LegalDeedContent() {
               <p>৪. উভয় পক্ষ অত্র চুক্তিনামার শর্তাবলী স্বেচ্ছায় পড়িয়া বুঝিয়া স্বাক্ষর প্রদান করিলেন।</p>
             </div>
 
-            <div className="mt-8 pt-4 flex justify-between text-[10px] font-bold border-t border-gray-300">
+            <div className="mt-8 pt-4 flex justify-between text-xs font-bold border-t border-ink-300">
               <span>১ম পক্ষের স্বাক্ষর</span>
               <span>২য় পক্ষের স্বাক্ষর</span>
             </div>
@@ -403,31 +396,31 @@ function LegalDeedContent() {
           {/* Print Order Card */}
           <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-[var(--color-text-dark)] font-bold">কপি সংখ্যা:</span>
+              <span className="text-text-dark font-bold">কপি সংখ্যা:</span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   aria-label="কপি কমান"
                   onClick={() => setCopyCount(Math.max(1, copyCount - 1))}
-                  className="w-7 h-7 rounded-lg bg-white/70 hover:bg-white text-[var(--color-text-dark)] font-black border border-white/80 flex items-center justify-center transition-all"
+                  className="w-12 h-12 rounded-lg bg-white/70 hover:bg-white text-text-dark font-black border border-white/80 flex items-center justify-center transition-all"
                 >
                   -
                 </button>
-                <span className="w-8 text-center font-mono font-black text-base text-[var(--color-text-dark)]">
+                <span className="w-8 text-center font-mono font-black text-base text-text-dark">
                   {copyCount}
                 </span>
                 <button
                   type="button"
                   aria-label="কপি বাড়ান"
                   onClick={() => setCopyCount(Math.min(10, copyCount + 1))}
-                  className="w-7 h-7 rounded-lg bg-white/70 hover:bg-white text-[var(--color-text-dark)] font-black border border-white/80 flex items-center justify-center transition-all"
+                  className="w-12 h-12 rounded-lg bg-white/70 hover:bg-white text-text-dark font-black border border-white/80 flex items-center justify-center transition-all"
                 >
                   +
                 </button>
               </div>
             </div>
             <div>
-              <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">
+              <label className="field-label">
                 টোকেন ও রিপ্রিন্ট মোবাইল নম্বর:
               </label>
               <input
@@ -437,13 +430,13 @@ function LegalDeedContent() {
                 value={orderPhone}
                 onChange={(e) => setOrderPhone(e.target.value)}
                 placeholder="01XXXXXXXXX"
-                className="w-full input-field text-xs sm:text-sm font-mono"
+                className="w-full input-field font-mono"
               />
             </div>
 
             <div className="flex justify-between items-center text-sm pt-3 border-t border-black/10">
-              <span className="font-bold text-[var(--color-text-dark)]">সর্বমোট বিল (২ পাতা × {copyCount} কপি):</span>
-              <span className="text-xl font-black text-[var(--color-accent)] font-mono">
+              <span className="font-bold text-text-dark">সর্বমোট বিল (২ পাতা × {copyCount} কপি):</span>
+              <span className="text-xl font-black text-accent-dark font-mono">
                 {calculateTotal() === null ? 'দাম লোড হচ্ছে…' : formatBdt(calculateTotal()!)}
               </span>
             </div>

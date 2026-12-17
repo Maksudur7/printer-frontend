@@ -2,10 +2,8 @@
 
 import React, { useState, use } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
 import {
   Palette,
-  ArrowLeft,
   Printer,
   RefreshCw,
 } from 'lucide-react';
@@ -14,6 +12,7 @@ import { useJobStore } from '@/store/job.store';
 import TokenSuccessScreen from '@/components/TokenSuccessScreen';
 import { usePricing, formatBdt } from '@/lib/pricing';
 import PricingNotice from '@/components/PricingNotice';
+import { BackLink } from '@/components/ui';
 
 const CATALOG: Record<string, any> = {
   'ocean-luxury-card': {
@@ -217,8 +216,8 @@ export default function TemplateEditorPage({
       } else {
         throw new Error('টোকেন জেনারেট করা যায়নি।');
       }
-    } catch (err) {
-      setError((err instanceof Error ? err.message : '') || 'ডিজাইন জব সাবমিট করতে সমস্যা হয়েছে।');
+    } catch {
+      setError('ডিজাইন জব সাবমিট করতে সমস্যা হয়েছে। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
     } finally {
       setSubmitting(false);
     }
@@ -242,14 +241,8 @@ export default function TemplateEditorPage({
     <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
       {/* Top Bar */}
       <div className="flex items-center justify-between mb-6">
-        <Link
-          href={`/design${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`}
-          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[var(--color-primary)] hover:opacity-80 bg-white/70 border border-white/80 px-4 py-2 rounded-2xl backdrop-blur-md shadow-sm transition-all"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>গ্যালারিতে ফিরুন</span>
-        </Link>
-        <span className="text-xs font-mono font-black text-[var(--color-primary)] bg-white/70 border border-white/80 px-3.5 py-1.5 rounded-full shadow-sm">
+        <BackLink href={`/design${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`} label="ডিজাইনের তালিকায় ফিরুন" />
+        <span className="text-xs font-mono font-black text-primary-dark bg-white/70 border border-white/80 px-3.5 py-1.5 rounded-full shadow-sm">
           সাইজ: {template.dimensions}
         </span>
       </div>
@@ -258,8 +251,8 @@ export default function TemplateEditorPage({
         {/* Left Column: Live Card Canvas Preview */}
         <div className="lg:col-span-6 flex flex-col items-center">
           <div className="sticky top-6 w-full flex flex-col items-center">
-            <span className="text-xs font-black uppercase tracking-wider text-[var(--color-primary)] mb-3">
-              লাইভ ডিজাইন প্রিভিউ (Real-time Preview):
+            <span className="text-xs font-black uppercase text-primary-dark mb-3">
+              প্রিন্টে যেমন দেখাবে:
             </span>
 
             {/* Virtual Card Canvas */}
@@ -275,7 +268,7 @@ export default function TemplateEditorPage({
                   <h3 className="text-lg sm:text-xl font-black text-white tracking-wide break-words">
                     {formData.companyName || formData.instituteName || formData.shopName || 'প্রতিষ্ঠানের নাম'}
                   </h3>
-                  <div className="text-[11px] text-white/70 font-medium mt-0.5 break-words">
+                  <div className="text-sm text-white/90 font-medium mt-0.5 break-words">
                     {formData.tagline || formData.department || ''}
                   </div>
                 </div>
@@ -289,13 +282,13 @@ export default function TemplateEditorPage({
                 <div className="text-base sm:text-lg font-extrabold text-white break-words">
                   {formData.ownerName || formData.studentName || formData.employeeName || formData.proprietor || 'আপনার নাম'}
                 </div>
-                <div className="text-xs text-[var(--color-accent)] font-bold tracking-wider break-words">
+                <div className="text-sm text-accent font-bold break-words">
                   {formData.designation || formData.className || formData.openingDate || 'পদবী / শ্রেণী'}
                 </div>
               </div>
 
               {/* Card Footer: Contact details */}
-              <div className="pt-2 border-t border-white/20 flex flex-wrap items-center justify-between text-[10px] text-white/80 gap-2 relative z-10 font-medium">
+              <div className="pt-2 border-t border-white/20 flex flex-wrap items-center justify-between text-xs text-white/80 gap-2 relative z-10 font-medium">
                 <div className="break-all">📱 {formData.phone || formData.emergencyPhone || '01XXXXXXXXX'}</div>
                 {formData.email !== undefined && (
                   <div className="break-all">✉️ {formData.email || 'your@email.com'}</div>
@@ -304,7 +297,7 @@ export default function TemplateEditorPage({
                   <div>🆔 {formData.roll || formData.empId}</div>
                 )}
                 {formData.bloodGroup && <div>🩸 {formData.bloodGroup}</div>}
-                <div className="w-full truncate text-[9px] text-white/60">
+                <div className="w-full truncate text-xs text-white/85">
                   📍 {formData.address || 'ঢাকা, বাংলাদেশ'}
                 </div>
               </div>
@@ -312,7 +305,7 @@ export default function TemplateEditorPage({
 
             {/* Theme Color Selector */}
             <div className="mt-4 flex items-center gap-2.5 bg-white/70 px-5 py-2.5 rounded-2xl border border-white/80 shadow-sm">
-              <span className="text-xs text-[var(--color-text-dark)] font-black">কালার থিম:</span>
+              <span className="text-xs text-text-dark font-black">রঙ বেছে নিন:</span>
               <div className="flex items-center gap-2">
                 {template.colors.map((c: string) => (
                   <button
@@ -321,8 +314,8 @@ export default function TemplateEditorPage({
                     aria-label={`কালার থিম ${c}`}
                     aria-pressed={selectedBg === c}
                     onClick={() => setSelectedBg(c)}
-                    className={`w-7 h-7 rounded-full border-2 transition-all ${
-                      selectedBg === c ? 'scale-125 border-[var(--color-primary)] ring-2 ring-[var(--color-primary)]/30' : 'border-transparent'
+                    className={`h-12 w-12 rounded-full border-2 transition-all ${
+                      selectedBg === c ? 'scale-125 border-primary ring-2 ring-primary/30' : 'border-transparent'
                     }`}
                     style={{ backgroundColor: c }}
                   />
@@ -335,15 +328,15 @@ export default function TemplateEditorPage({
         {/* Right Column: Customization Fields & Print Order Form */}
         <div className="lg:col-span-6 space-y-4">
           <div className="glass-card p-6 sm:p-8 space-y-4">
-            <h2 className="text-base font-black text-[var(--color-text-dark)] flex items-center gap-2">
-              <Palette className="w-5 h-5 text-[var(--color-primary)]" />
-              <span>কার্ডের তথ্য পরিবর্তন করুন</span>
+            <h2 className="text-base font-black text-text-dark flex items-center gap-2">
+              <Palette className="w-5 h-5 text-primary-dark" />
+              <span>আপনার তথ্য লিখুন</span>
             </h2>
 
             {/* Dynamic Fields */}
             {Object.keys(template.defaultFields).map((fieldKey) => (
               <div key={fieldKey}>
-                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1 capitalize">
+                <label className="field-label capitalize">
                   {{
                     companyName: 'প্রতিষ্ঠানের নাম',
                     ownerName: 'পূর্ণ নাম',
@@ -379,8 +372,8 @@ export default function TemplateEditorPage({
             ))}
 
             {/* Print Specs & Quantity */}
-            <div className="pt-3 border-t border-[var(--color-primary)]/15 space-y-3">
-              <h3 className="text-xs font-black text-[var(--color-primary)] uppercase tracking-wider">
+            <div className="pt-3 border-t border-primary/15 space-y-3">
+              <h3 className="text-xs font-black text-primary-dark uppercase">
                 প্রিন্ট স্পেসিফিকেশন ও কপি সংখ্যা
               </h3>
 
@@ -392,8 +385,8 @@ export default function TemplateEditorPage({
                     onClick={() => setCopyCount(qty)}
                     className={`py-2.5 rounded-xl text-xs font-black border transition-all ${
                       copyCount === qty
-                        ? 'bg-[var(--color-primary)] text-white border-[var(--color-primary)] shadow-sm'
-                        : 'bg-white/60 text-[var(--color-text-dark)] border-white/80 hover:bg-white'
+                        ? 'bg-primary text-white border-primary shadow-sm'
+                        : 'bg-white/60 text-text-dark border-white/80 hover:bg-white'
                     }`}
                   >
                     {qty} কপি
@@ -403,7 +396,7 @@ export default function TemplateEditorPage({
 
               {template.serviceType === 'VISITING_CARD' && (
               <div>
-                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">
+                <label className="field-label">
                   কাগজ ও ল্যামিনেশন:
                 </label>
                 <select
@@ -420,7 +413,7 @@ export default function TemplateEditorPage({
 
               {/* Customer Contact for Token */}
               <div>
-                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">
+                <label className="field-label">
                   আপনার মোবাইল নম্বর <span className="text-red-500">*</span> (টোকেনের জন্য)
                 </label>
                 <input
@@ -437,17 +430,17 @@ export default function TemplateEditorPage({
 
             {/* Bill Summary */}
             <div className="bg-white/60 rounded-2xl p-5 border border-white/80 space-y-2 text-xs sm:text-sm font-bold">
-              <div className="flex justify-between text-[var(--color-text-dark)]/70">
+              <div className="flex justify-between text-text-dark/70">
                 <span>অর্ডার সাইজ:</span>
-                <span className="font-black text-[var(--color-text-dark)]">{copyCount} কপি</span>
+                <span className="font-black text-text-dark">{copyCount} কপি</span>
               </div>
-              <div className="flex justify-between text-[var(--color-text-dark)]/70">
+              <div className="flex justify-between text-text-dark/70">
                 <span>{template.serviceType === 'VISITING_CARD' ? 'পেপার:' : 'সাইজ:'}</span>
-                <span className="font-black text-[var(--color-text-dark)]">{template.serviceType === 'VISITING_CARD' ? paperType : template.dimensions}</span>
+                <span className="font-black text-text-dark">{template.serviceType === 'VISITING_CARD' ? paperType : template.dimensions}</span>
               </div>
-              <div className="pt-2 border-t border-[var(--color-primary)]/15 flex justify-between items-center">
-                <span className="font-black text-[var(--color-text-dark)]">সর্বমোট বিল:</span>
-                <span className="text-2xl font-black text-[var(--color-primary)] font-mono">
+              <div className="pt-2 border-t border-primary/15 flex justify-between items-center">
+                <span className="font-black text-text-dark">সর্বমোট বিল:</span>
+                <span className="text-2xl font-black text-primary-dark font-mono">
                   {calculateTotal() === null ? 'দাম লোড হচ্ছে…' : formatBdt(calculateTotal()!)}
                 </span>
               </div>

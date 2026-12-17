@@ -6,16 +6,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search,
   RefreshCw,
-  AlertCircle,
-  Clock,
-  ArrowLeft,
-  Sparkles,
-  Phone,
-  Ticket,
   User,
   CheckCircle,
 } from 'lucide-react';
-import Link from 'next/link';
 import { apiClient } from '@/lib/apiClient';
 import { useJobStore } from '@/store/job.store';
 import PhotoJobResult from '@/components/PhotoJobResult';
@@ -23,6 +16,7 @@ import DesignJobResult from '@/components/DesignJobResult';
 import CustomerHistory from '@/components/CustomerHistory';
 import JobCard from '@/components/JobCard';
 import LoadingSpinner from '@/components/LoadingSpinner';
+import { BackLink, DisabledHint, ErrorNotice, PageHeader } from '@/components/ui';
 
 function SearchPageContent() {
   const searchParams = useSearchParams();
@@ -87,33 +81,18 @@ function SearchPageContent() {
     <div className="w-full max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
       {/* Top Navigation */}
       <div className="flex items-center justify-between mb-6">
-        <Link
-          href={`/${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`}
-          className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-[var(--color-primary)] hover:opacity-80 bg-white/70 border border-white/80 px-4 py-2 rounded-2xl backdrop-blur-md shadow-sm transition-all"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>হোম পেজে ফিরুন</span>
-        </Link>
+        <BackLink href={`/${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`} />
 
         {kioskId && (
-          <span className="text-xs font-mono font-black bg-white/70 text-[var(--color-primary)] border border-white/80 px-3.5 py-1.5 rounded-full shadow-sm">
-            Kiosk: {kioskId}
+          <span className="text-xs font-mono font-black bg-white/70 text-primary-dark border border-white/80 px-3.5 py-1.5 rounded-full shadow-sm">
+            দোকান: {kioskId}
           </span>
         )}
       </div>
 
       {/* Hero Header */}
-      <div className="text-center pt-2 pb-6">
-        <div className="w-20 h-20 rounded-[2rem] bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-secondary)] flex items-center justify-center mx-auto mb-4 shadow-xl shadow-green-900/15">
-          <Search className="w-10 h-10 text-white" />
-        </div>
-        <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tighter mb-2">
-          পুরনো কাজ ও <span className="text-[var(--color-accent)]">টোকেন সার্চ</span>
-        </h1>
-        <p className="text-[var(--color-text-dark)] opacity-70 text-sm max-w-md mx-auto font-bold">
-          টোকেন নম্বর (PH / DS / DC / PR) অথবা আপনার ১১ ডিজিটের মোবাইল নম্বর দিন
-        </p>
-      </div>
+      <PageHeader icon={Search} title={<>পুরনো কাজ <span className="text-accent-dark">খুঁজুন</span></>}
+        subtitle="টোকেন নম্বর অথবা আপনার ১১ ডিজিটের মোবাইল নম্বর দিন" />
 
       {/* Search Input Box */}
       <div>
@@ -125,9 +104,9 @@ function SearchPageContent() {
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
               placeholder="PH-20261119-XXXX  অথবা  01XXXXXXXXX"
-              className="input-field !pl-12 font-mono text-base"
+              className="input-field !pl-12 font-mono" aria-label="টোকেন বা মোবাইল নম্বর"
             />
-            <Search className="w-5 h-5 text-[var(--color-primary)] opacity-60 absolute left-4 top-1/2 -translate-y-1/2" />
+            <Search className="w-5 h-5 text-primary-dark opacity-60 absolute left-4 top-1/2 -translate-y-1/2" />
           </div>
 
           <button
@@ -138,20 +117,22 @@ function SearchPageContent() {
             {loading ? (
               <>
                 <RefreshCw className="w-5 h-5 animate-spin" />
-                <span>সার্ভারে খোঁজা হচ্ছে...</span>
+                <span>খোঁজা হচ্ছে…</span>
               </>
             ) : (
               <>
                 <Search className="w-5 h-5" />
-                <span>সার্চ করুন (Search Now)</span>
+                <span>খুঁজুন</span>
               </>
             )}
           </button>
 
+          {!loading && !query.trim() && <DisabledHint>আগে টোকেন বা মোবাইল নম্বর লিখুন।</DisabledHint>}
+
           {/* Quick Helper / Recents */}
           {recentTokens.length > 0 && (
-            <div className="mt-5 pt-4 border-t border-[var(--color-primary)]/15 text-xs">
-              <span className="text-[var(--color-text-dark)] opacity-60 font-bold uppercase tracking-wider block mb-2">
+            <div className="mt-5 pt-4 border-t border-primary/15 text-xs">
+              <span className="text-text-dark opacity-60 font-bold uppercase block mb-2">
                 সাম্প্রতিক টোকেন:
               </span>
               <div className="flex flex-wrap gap-2">
@@ -162,7 +143,7 @@ function SearchPageContent() {
                       setQuery(tok);
                       handleSearch(tok);
                     }}
-                    className="bg-white/70 hover:bg-white text-[var(--color-primary)] font-mono font-bold px-3 py-1.5 rounded-xl border border-white/80 shadow-sm transition-all"
+                    className="flex min-h-12 items-center bg-white/70 hover:bg-white text-primary-dark font-mono font-bold px-3 rounded-xl border border-white/80 shadow-sm transition-all"
                   >
                     {tok}
                   </button>
@@ -174,14 +155,7 @@ function SearchPageContent() {
 
         {/* Error message */}
         {error && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mt-4 bg-red-50 border border-red-200 rounded-2xl p-4 text-center text-red-700 text-sm font-bold flex items-center justify-center gap-2"
-          >
-            <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0" />
-            <span>{error}</span>
-          </motion.div>
+          <div className="mt-4"><ErrorNotice>{error}</ErrorNotice></div>
         )}
 
         {/* Results Container */}
@@ -217,7 +191,7 @@ function SearchPageContent() {
                 {result.type === 'document' && (
                   <div className="space-y-4">
                     <div className="glass-card p-6">
-                      <h2 className="text-sm font-black uppercase tracking-wider text-[var(--color-primary)] mb-3 flex items-center gap-1.5">
+                      <h2 className="text-sm font-black uppercase text-primary-dark mb-3 flex items-center gap-1.5">
                         <CheckCircle className="w-4 h-4" />
                         <span>ডকুমেন্ট সার্ভিস রেকর্ড</span>
                       </h2>
@@ -252,35 +226,36 @@ function SearchPageContent() {
                 {/* Result Type 5: Customer List (Name Search match) */}
                 {result.type === 'customer_list' && (
                   <div className="space-y-3">
-                    <h2 className="text-sm font-black uppercase tracking-wider text-[var(--color-text-dark)] opacity-70">
+                    <h2 className="text-sm font-black uppercase text-text-dark opacity-70">
                       একাধিক কাস্টমার পাওয়া গেছে, আপনার প্রোফাইল নির্বাচন করুন:
                     </h2>
                     {result.results.map((c: any) => (
-                      <div
+                      <button
+                        type="button"
                         key={c.id}
                         onClick={() => {
                           setQuery(c.phone);
                           handleSearch(c.phone);
                         }}
-                        className="glass-card hover:bg-white/60 p-4 cursor-pointer transition-all flex items-center justify-between"
+                        className="glass-card hover:bg-white/60 p-4 w-full text-left transition-all flex items-center justify-between min-h-12"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-2xl bg-[var(--color-primary)]/15 text-[var(--color-primary)] flex items-center justify-center font-bold">
+                          <div className="w-10 h-10 rounded-2xl bg-primary/15 text-primary-dark flex items-center justify-center font-bold">
                             <User className="w-5 h-5" />
                           </div>
                           <div>
-                            <div className="font-extrabold text-[var(--color-text-dark)] text-sm">
+                            <div className="font-extrabold text-text-dark text-sm">
                               {c.name || 'অজ্ঞাত কাস্টমার'}
                             </div>
-                            <div className="text-xs text-[var(--color-text-dark)]/60 font-mono font-bold">
+                            <div className="text-xs text-text-dark/75 font-mono font-bold">
                               📱 {c.maskedPhone || c.phone}
                             </div>
                           </div>
                         </div>
-                        <span className="text-xs text-[var(--color-primary)] font-black hover:underline">
+                        <span className="text-xs text-primary-dark font-black hover:underline">
                           ইতিহাস দেখুন →
                         </span>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 )}

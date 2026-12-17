@@ -3,8 +3,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Printer, Plus, Search, RefreshCw, Signal, SignalLow, AlertTriangle, 
-  Settings2, Activity, MapPin, Battery, Cpu, Loader2, X, Download, QrCode, Trash2
+  Printer, Plus, Search, RefreshCw, MapPin, Loader2, X, Download, QrCode, Trash2
 } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 
@@ -111,9 +110,9 @@ export default function KiosksPage() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'ONLINE': return 'bg-green-500';
-      case 'OFFLINE': return 'bg-gray-400';
-      case 'MAINTENANCE': return 'bg-yellow-500';
+      case 'ONLINE': return 'bg-primary';
+      case 'OFFLINE': return 'bg-ink-400';
+      case 'MAINTENANCE': return 'bg-accent';
       default: return 'bg-red-500';
     }
   };
@@ -123,31 +122,31 @@ export default function KiosksPage() {
       {/* Header Actions */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-           <h1 className="text-4xl font-black uppercase tracking-tighter">Kiosk <span className="text-[var(--color-primary)]">Fleet</span></h1>
-           <p className="text-[10px] font-black uppercase tracking-[0.4em] opacity-40">Device Management & Monitoring</p>
+           <h1 className="text-4xl font-black uppercase tracking-tighter">দোকান / <span className="text-primary-dark">মেশিন</span></h1>
+           <p className="text-[11px] font-black uppercase opacity-70">মেশিন যোগ ও অবস্থা দেখুন</p>
         </div>
         
         <div className="flex items-center gap-4">
            <div className="relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 opacity-30" size={18} />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 opacity-60" size={18} />
               <input 
                 type="text" 
                 placeholder="Search device..." 
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 aria-label="Search kiosks"
-                className="w-full sm:w-auto bg-white/60 border border-white/80 rounded-2xl py-4 pl-12 pr-6 text-xs font-black uppercase tracking-widest outline-none focus:border-[var(--color-primary)] transition-all sm:min-w-[280px]" 
+                className="w-full sm:w-auto bg-white/60 border border-white/80 rounded-2xl py-4 pl-12 pr-6 text-xs font-black uppercase outline-none focus:border-primary transition-all sm:min-w-[280px]" 
               />
            </div>
            <button
              type="button"
              aria-label="Refresh kiosk list"
              onClick={fetchKiosks}
-             className="p-4 glass-panel hover:bg-[var(--color-primary)] hover:text-white transition-all"
+             className="p-4 glass-panel hover:bg-primary hover:text-white transition-all"
            >
               <RefreshCw size={20} className={loading ? 'animate-spin' : ''} />
            </button>
-           <button onClick={() => setShowModal(true)} className="btn-primary px-8 py-4 flex items-center gap-2 shadow-xl shadow-green-900/10">
+           <button onClick={() => setShowModal(true)} className="btn-primary px-8 py-4 flex items-center gap-2 shadow-xl shadow-primary/10">
               <Plus size={20} /> Register New
            </button>
         </div>
@@ -156,7 +155,7 @@ export default function KiosksPage() {
       {error && (
         <div role="alert" className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold flex items-center justify-between gap-3">
           <span>Could not load kiosks: {error}</span>
-          <button type="button" onClick={fetchKiosks} className="underline underline-offset-2 shrink-0">Retry</button>
+          <button type="button" onClick={fetchKiosks} className="min-h-12 shrink-0 px-3 font-bold underline underline-offset-2">আবার চেষ্টা করুন</button>
         </div>
       )}
 
@@ -165,14 +164,14 @@ export default function KiosksPage() {
         {loading ? (
           Array(3).fill(0).map((_, i) => (
             <div key={i} className="glass-card p-8 h-80 animate-pulse bg-white/20 flex flex-col justify-center items-center">
-               <Loader2 className="animate-spin text-[var(--color-primary)] mb-4" size={32} />
-               <p className="text-[10px] font-black uppercase opacity-40">Scanning Network...</p>
+               <Loader2 className="animate-spin text-primary-dark mb-4" size={32} />
+               <p className="text-[11px] font-black uppercase opacity-70">Scanning Network...</p>
             </div>
           ))
         ) : filteredKiosks.length === 0 ? (
           <div className="col-span-full py-20 text-center glass-card">
              <Printer size={48} className="mx-auto mb-4 opacity-20" />
-             <p className="text-xs font-black uppercase tracking-widest opacity-40">{error ? 'Kiosk list unavailable' : search ? 'No devices found matching your search' : 'No kiosks registered yet'}</p>
+             <p className="text-xs font-black uppercase opacity-70">{error ? 'Kiosk list unavailable' : search ? 'No devices found matching your search' : 'No kiosks registered yet'}</p>
           </div>
         ) : (
           filteredKiosks.map((kiosk) => (
@@ -185,25 +184,25 @@ export default function KiosksPage() {
               <div className="flex items-start justify-between mb-8">
                  <div className="flex items-center gap-4">
                     <div className="w-14 h-14 bg-white rounded-2xl flex items-center justify-center shadow-sm border border-white/60">
-                       <Printer size={28} className="text-[var(--color-primary)]" />
+                       <Printer size={28} className="text-primary-dark" />
                     </div>
                     <div>
                        <h3 className="text-xl font-black uppercase tracking-tighter leading-none mb-1">{kiosk.name || 'Device'}</h3>
                        <div className="flex items-center gap-2">
-                          <p className="text-[10px] font-black uppercase tracking-widest opacity-40">{kiosk.deviceId}</p>
+                          <p className="text-[11px] font-black uppercase opacity-70">{kiosk.deviceId}</p>
                           {kiosk.wifiSsid ? (
-                             <span className="text-[9px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                             <span className="text-[11px] font-bold text-primary-dark bg-secondary/30 px-2 py-0.5 rounded-full border border-secondary/60">
                                 📶 {kiosk.wifiSsid}
                              </span>
                           ) : kiosk.connectionType === 'ETHERNET' ? (
-                             <span className="text-[9px] font-bold text-[var(--color-primary)] bg-[var(--color-primary)]/10 px-2 py-0.5 rounded-full border border-[var(--color-primary)]/20">
+                             <span className="text-[11px] font-bold text-primary-dark bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20">
                                 🌐 LAN
                              </span>
                           ) : null}
                        </div>
                     </div>
                  </div>
-                 <div className={`px-4 py-1.5 rounded-full flex items-center gap-2 text-[8px] font-black uppercase tracking-widest text-white ${getStatusColor(kiosk.status)} shadow-lg`}>
+                 <div className={`px-4 py-1.5 rounded-full flex items-center gap-2 text-[11px] font-black uppercase text-white ${getStatusColor(kiosk.status)} shadow-lg`}>
                     <div className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
                     {kiosk.status || 'OFFLINE'}
                  </div>
@@ -219,18 +218,18 @@ export default function KiosksPage() {
                         className="w-16 h-16"
                       />
                     ) : (
-                      <div className="w-16 h-16 flex items-center justify-center bg-gray-100 rounded-lg">
+                      <div className="w-16 h-16 flex items-center justify-center bg-ink-100 rounded-lg">
                         <QrCode className="opacity-20" size={24} />
                       </div>
                     )}
                  </div>
                  <div className="flex-1">
-                    <p className="text-[9px] font-black uppercase tracking-widest opacity-40 mb-2">Device QR</p>
+                    <p className="text-[11px] font-black uppercase opacity-70 mb-2">দোকানের QR কোড</p>
                     <button
                       type="button"
                       disabled={!kiosk.qrCodeUrl}
                       onClick={() => downloadQR(kiosk.qrCodeUrl, kiosk.deviceId)}
-                      className="flex items-center gap-2 text-[10px] font-black uppercase text-[var(--color-primary)] hover:underline disabled:opacity-40 disabled:no-underline disabled:cursor-not-allowed"
+                      className="flex items-center gap-2 text-[11px] font-black uppercase text-primary-dark hover:underline disabled:opacity-40 disabled:no-underline disabled:cursor-not-allowed"
                     >
                        <Download size={14} /> Download
                     </button>
@@ -240,44 +239,44 @@ export default function KiosksPage() {
               <div className="space-y-6">
                  {/* Paper Level */}
                  <div className="space-y-2">
-                    <div className="flex justify-between text-[8px] font-black uppercase tracking-widest">
-                       <span className="opacity-50">Paper Supply</span>
-                       <span className={kiosk.paperLevel < 20 ? 'text-red-500' : 'text-[var(--color-primary)]'}>{Number(kiosk.paperLevel) || 0}%</span>
+                    <div className="flex justify-between text-[11px] font-black uppercase">
+                       <span className="opacity-75">কাগজ</span>
+                       <span className={kiosk.paperLevel < 20 ? 'text-red-500' : 'text-primary-dark'}>{Number(kiosk.paperLevel) || 0}%</span>
                     </div>
                     <div className="h-2 bg-white/40 rounded-full overflow-hidden">
                        <motion.div 
                          initial={{ width: 0 }}
                          animate={{ width: `${Math.min(100, Math.max(0, Number(kiosk.paperLevel) || 0))}%` }}
-                         className={`h-full rounded-full ${kiosk.paperLevel < 20 ? 'bg-red-500' : 'bg-green-500'}`} 
+                         className={`h-full rounded-full ${kiosk.paperLevel < 20 ? 'bg-red-500' : 'bg-secondary'}`} 
                        />
                     </div>
                  </div>
 
                  {/* Ink Level */}
                  <div className="space-y-2">
-                    <div className="flex justify-between text-[8px] font-black uppercase tracking-widest">
-                       <span className="opacity-50">Ink Capacity</span>
-                       <span className={kiosk.inkLevel < 20 ? 'text-red-500' : 'text-[var(--color-accent)]'}>{Number(kiosk.inkLevel) || 0}%</span>
+                    <div className="flex justify-between text-[11px] font-black uppercase">
+                       <span className="opacity-75">কালি</span>
+                       <span className={kiosk.inkLevel < 20 ? 'text-red-500' : 'text-accent-dark'}>{Number(kiosk.inkLevel) || 0}%</span>
                     </div>
                     <div className="h-2 bg-white/40 rounded-full overflow-hidden">
                        <motion.div 
                          initial={{ width: 0 }}
                          animate={{ width: `${Math.min(100, Math.max(0, Number(kiosk.inkLevel) || 0))}%` }}
-                         className={`h-full rounded-full ${kiosk.inkLevel < 20 ? 'bg-red-500' : 'bg-[var(--color-accent)]'}`} 
+                         className={`h-full rounded-full ${kiosk.inkLevel < 20 ? 'bg-red-500' : 'bg-accent'}`} 
                        />
                     </div>
                  </div>
               </div>
 
                <div className="mt-8 pt-6 border-t border-white/60 flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-[8px] font-black uppercase tracking-widest opacity-40">
+                  <div className="flex items-center gap-2 text-[11px] font-black uppercase opacity-70">
                      <MapPin size={12} /> {kiosk.location || 'Unknown Location'}
                   </div>
                   <div className="flex items-center gap-2">
                      <button 
                        onClick={() => handleDelete(kiosk.deviceId)}
                        aria-label={`Delete Kiosk ${kiosk.name}`}
-                       className="p-2.5 rounded-xl hover:bg-red-50 hover:text-red-600 transition-all text-gray-400"
+                       className="p-2.5 rounded-xl hover:bg-red-50 hover:text-red-600 transition-all text-ink-400"
                      >
                         <Trash2 size={16} />
                      </button>
@@ -313,16 +312,16 @@ export default function KiosksPage() {
                 </button>
 
                 <div className="mb-10">
-                   <div className="w-16 h-16 bg-[var(--color-primary)] rounded-2xl flex items-center justify-center mb-6 shadow-xl shadow-green-900/20">
+                   <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center mb-6 shadow-xl shadow-primary/20">
                       <Printer className="text-white" size={32} />
                    </div>
-                   <h2 id="modal-kiosk-title" className="text-3xl font-black uppercase tracking-tighter mb-2">New <span className="text-[var(--color-primary)]">Kiosk</span></h2>
-                   <p className="text-[10px] font-black uppercase tracking-widest opacity-40">Register a device to the smart fleet</p>
+                   <h2 id="modal-kiosk-title" className="text-3xl font-black uppercase tracking-tighter mb-2">নতুন <span className="text-primary-dark">মেশিন</span></h2>
+                   <p className="text-[11px] font-black uppercase opacity-70">নতুন দোকানের মেশিন যোগ করুন</p>
                 </div>
 
                 <form onSubmit={handleRegister} className="space-y-6">
                    <div className="space-y-2">
-                      <label className="text-[10px] font-black uppercase tracking-widest opacity-40 ml-1">Kiosk Name</label>
+                      <label className="field-label">দোকানের নাম</label>
                       <input 
                         type="text" 
                         required 
@@ -333,7 +332,7 @@ export default function KiosksPage() {
                       />
                    </div>
                    <div className="space-y-2">
-                      <label className="text-[10px] font-black uppercase tracking-widest opacity-40 ml-1">Device Serial ID</label>
+                      <label className="field-label">মেশিনের সিরিয়াল নম্বর</label>
                       <input 
                         type="text" 
                         required 
@@ -344,7 +343,7 @@ export default function KiosksPage() {
                       />
                    </div>
                    <div className="space-y-2">
-                      <label className="text-[10px] font-black uppercase tracking-widest opacity-40 ml-1">Location Details</label>
+                      <label className="field-label">ঠিকানা</label>
                       <input 
                         type="text" 
                         required 
@@ -358,9 +357,9 @@ export default function KiosksPage() {
                    <button 
                      type="submit" 
                      disabled={regLoading}
-                     className="btn-primary w-full py-5 text-lg shadow-xl shadow-green-900/10 flex items-center justify-center gap-3"
+                     className="btn-primary w-full py-5 text-lg shadow-xl shadow-primary/10 flex items-center justify-center gap-3"
                    >
-                      {regLoading ? <Loader2 className="animate-spin" size={24} /> : <><Plus size={20} /> Register Device</>}
+                      {regLoading ? <Loader2 className="animate-spin" size={24} /> : <><Plus size={20} /> মেশিন যোগ করুন</>}
                    </button>
                 </form>
              </motion.div>

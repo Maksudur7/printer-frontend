@@ -8,7 +8,6 @@ import {
   GraduationCap,
   Briefcase,
   Printer,
-  ArrowLeft,
   Sparkles,
   RefreshCw,
   Plus,
@@ -20,6 +19,7 @@ import TokenSuccessScreen from '@/components/TokenSuccessScreen';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { usePricing, formatBdt } from '@/lib/pricing';
 import PricingNotice from '@/components/PricingNotice';
+import { BackLink } from '@/components/ui';
 
 function CvGeneratorContent() {
   const searchParams = useSearchParams();
@@ -141,8 +141,8 @@ function CvGeneratorContent() {
       } else {
         throw new Error('টোকেন জেনারেট করা যায়নি।');
       }
-    } catch (err) {
-      setError((err instanceof Error ? err.message : '') || 'সিভি প্রিন্ট রিকোয়েস্ট পাঠাতে ব্যর্থ হয়েছে।');
+    } catch {
+      setError('সিভি প্রিন্ট রিকোয়েস্ট পাঠাতে ব্যর্থ হয়েছে। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
     } finally {
       setSubmitting(false);
     }
@@ -163,53 +163,47 @@ function CvGeneratorContent() {
   }
 
   return (
-    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 pb-28 text-[var(--color-text-dark)]">
+    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 pb-28 text-text-dark">
       {/* Top Bar */}
       <div className="max-w-5xl mx-auto flex items-center justify-between py-2 mb-6">
-        <Link
-          href={`/${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--color-text-dark)]/80 hover:text-[var(--color-text-dark)] glass-card px-4 py-2 rounded-xl transition-all shadow-sm"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>হোম পেজে ফিরুন</span>
-        </Link>
+        <BackLink href={`/${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`} />
         <Link
           href={`/documents/legal${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`}
-          className="text-xs font-bold text-[var(--color-primary)] hover:underline"
+          className="flex min-h-12 items-center text-sm font-bold text-primary-dark underline-offset-4 hover:underline"
         >
           আইনি দলিল / চুক্তিপত্র ড্রাফটার →
         </Link>
       </div>
 
       <div className="max-w-5xl mx-auto mb-6 text-center">
-        <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[var(--color-text-dark)] flex items-center justify-center gap-2">
-          <span>📄 স্মার্ট সিভি ও বায়োডাটা জেনারেটর</span>
+        <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-text-dark flex items-center justify-center gap-2">
+          <span>সিভি ও বায়োডাটা তৈরি করুন</span>
         </h1>
-        <p className="text-[var(--color-text-dark)]/70 text-xs sm:text-sm mt-1">
-          তথ্য দিন → এক নজরে প্রফেশনাল A4 প্রিভিউ দেখুন → সরাসরি কিয়স্কে প্রিন্ট পান
+        <p className="text-text-dark/70 text-xs sm:text-sm mt-1">
+          ১. তথ্য দিন → ২. প্রিভিউ দেখুন → ৩. দাম দেখে প্রিন্ট করুন
         </p>
 
         {/* Tab switch on mobile */}
         <div className="flex justify-center gap-2 mt-4 lg:hidden">
           <button
             onClick={() => setActiveTab('edit')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`min-h-12 px-4 rounded-xl text-sm font-bold transition-all ${
               activeTab === 'edit'
-                ? 'bg-[var(--color-primary)] text-white shadow-md'
-                : 'bg-white/60 text-[var(--color-text-dark)]/70 hover:bg-white/90'
+                ? 'bg-primary text-white shadow-md'
+                : 'bg-white/60 text-text-dark/70 hover:bg-white/90'
             }`}
           >
-            ✏️ তথ্য পূরণ করুন
+            তথ্য পূরণ করুন
           </button>
           <button
             onClick={() => setActiveTab('preview')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`min-h-12 px-4 rounded-xl text-sm font-bold transition-all ${
               activeTab === 'preview'
-                ? 'bg-[var(--color-primary)] text-white shadow-md'
-                : 'bg-white/60 text-[var(--color-text-dark)]/70 hover:bg-white/90'
+                ? 'bg-primary text-white shadow-md'
+                : 'bg-white/60 text-text-dark/70 hover:bg-white/90'
             }`}
           >
-            👁️ সিভি প্রিভিউ দেখুন
+            প্রিভিউ দেখুন
           </button>
         </div>
       </div>
@@ -223,13 +217,13 @@ function CvGeneratorContent() {
         >
           {/* Personal Info */}
           <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
-            <h2 className="text-sm font-black text-[var(--color-primary)] uppercase tracking-wide flex items-center gap-2">
+            <h2 className="text-sm font-black text-primary-dark uppercase tracking-wide flex items-center gap-2">
               <User className="w-4 h-4" />
-              <span>১. ব্যক্তিগত তথ্য (Personal Details)</span>
+              <span>১. ব্যক্তিগত তথ্য</span>
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">পূর্ণ নাম</label>
+                <label className="field-label">পূর্ণ নাম</label>
                 <input
                   type="text"
                   value={personal.name}
@@ -238,7 +232,7 @@ function CvGeneratorContent() {
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">পিতার নাম</label>
+                <label className="field-label">পিতার নাম</label>
                 <input
                   type="text"
                   value={personal.fatherName}
@@ -247,7 +241,7 @@ function CvGeneratorContent() {
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">মোবাইল নম্বর</label>
+                <label className="field-label">মোবাইল নম্বর</label>
                 <input
                   type="text"
                   value={personal.phone}
@@ -255,11 +249,11 @@ function CvGeneratorContent() {
                     setPersonal({ ...personal, phone: e.target.value });
                     setOrderPhone(e.target.value);
                   }}
-                  className="w-full input-field text-xs sm:text-sm font-mono"
+                  className="w-full input-field font-mono"
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">ইমেইল</label>
+                <label className="field-label">ইমেইল</label>
                 <input
                   type="email"
                   value={personal.email}
@@ -268,7 +262,7 @@ function CvGeneratorContent() {
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">বর্তমান ঠিকানা</label>
+                <label className="field-label">বর্তমান ঠিকানা</label>
                 <input
                   type="text"
                   value={personal.address}
@@ -281,9 +275,9 @@ function CvGeneratorContent() {
 
           {/* Career Objective */}
           <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-3">
-            <h2 className="text-sm font-black text-[var(--color-primary)] uppercase tracking-wide flex items-center gap-2">
+            <h2 className="text-sm font-black text-primary-dark uppercase tracking-wide flex items-center gap-2">
               <Sparkles className="w-4 h-4" />
-              <span>২. ক্যারিয়ার অবজেক্টিভ (Objective)</span>
+              <span>২. ক্যারিয়ারের লক্ষ্য</span>
             </h2>
             <textarea
               rows={3}
@@ -296,9 +290,9 @@ function CvGeneratorContent() {
           {/* Educations */}
           <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-black text-[var(--color-primary)] uppercase tracking-wide flex items-center gap-2">
+              <h2 className="text-sm font-black text-primary-dark uppercase tracking-wide flex items-center gap-2">
                 <GraduationCap className="w-4 h-4" />
-                <span>৩. শিক্ষাগত যোগ্যতা (Education)</span>
+                <span>৩. শিক্ষাগত যোগ্যতা</span>
               </h2>
               <button
                 type="button"
@@ -371,12 +365,12 @@ function CvGeneratorContent() {
 
           {/* Skills & Experience */}
           <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
-            <h2 className="text-sm font-black text-[var(--color-primary)] uppercase tracking-wide flex items-center gap-2">
+            <h2 className="text-sm font-black text-primary-dark uppercase tracking-wide flex items-center gap-2">
               <Briefcase className="w-4 h-4" />
               <span>৪. অভিজ্ঞতা ও দক্ষতা</span>
             </h2>
             <div>
-              <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">দক্ষতা (Skills)</label>
+              <label className="field-label">দক্ষতা (Skills)</label>
               <input
                 type="text"
                 placeholder="যেমন: MS Office, Graphic Design"
@@ -386,7 +380,7 @@ function CvGeneratorContent() {
               />
             </div>
             <div>
-              <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">কাজের অভিজ্ঞতা (Work Experience)</label>
+              <label className="field-label">কাজের অভিজ্ঞতা (Work Experience)</label>
               <input
                 type="text"
                 placeholder="যেমন: Sales Associate — ABC Traders (2022–বর্তমান)"
@@ -405,12 +399,12 @@ function CvGeneratorContent() {
           }`}
         >
           {/* A4 Paper Simulated Container */}
-          <div className="bg-white text-gray-900 rounded-3xl p-6 shadow-glass border border-white min-h-[460px] text-left text-xs leading-relaxed font-sans break-words">
-            <div className="border-b-2 border-[var(--color-primary)] pb-3 mb-3">
-              <h2 className="text-lg font-black text-[var(--color-primary)] uppercase tracking-wide">
+          <div className="bg-white text-ink-900 rounded-3xl p-6 shadow-glass border border-white min-h-[460px] text-left text-xs leading-relaxed font-sans break-words">
+            <div className="border-b-2 border-primary pb-3 mb-3">
+              <h2 className="text-lg font-black text-primary-dark uppercase tracking-wide">
                 {personal.name || 'FULL NAME'}
               </h2>
-              <div className="text-[10px] text-gray-600 mt-1 flex flex-wrap gap-x-3">
+              <div className="text-xs text-ink-600 mt-1 flex flex-wrap gap-x-3">
                 {personal.phone && <span>📱 {personal.phone}</span>}
                 {personal.email && <span>✉️ {personal.email}</span>}
                 {personal.address && <span>📍 {personal.address}</span>}
@@ -418,58 +412,58 @@ function CvGeneratorContent() {
             </div>
 
             <div className="mb-3">
-              <h4 className="text-[11px] font-bold text-[var(--color-primary)] uppercase tracking-wider border-b border-black/10 pb-0.5 mb-1">
+              <h4 className="text-xs font-bold text-primary-dark uppercase border-b border-black/10 pb-0.5 mb-1">
                 Career Objective
               </h4>
-              <p className="text-[10px] text-gray-700 leading-normal">{objective}</p>
+              <p className="text-xs text-ink-700 leading-normal">{objective}</p>
             </div>
 
             <div className="mb-3">
-              <h4 className="text-[11px] font-bold text-[var(--color-primary)] uppercase tracking-wider border-b border-black/10 pb-0.5 mb-1">
+              <h4 className="text-xs font-bold text-primary-dark uppercase border-b border-black/10 pb-0.5 mb-1">
                 Academic Qualifications
               </h4>
               <div className="space-y-1">
                 {educations.map((e, idx) => (
-                  <div key={idx} className="flex justify-between text-[10px] text-gray-800">
+                  <div key={idx} className="flex justify-between text-xs text-ink-800">
                     <span className="font-semibold">{e.degree}</span>
-                    <span className="text-gray-500">{e.institute} ({e.year}) — GPA {e.result}</span>
+                    <span className="text-ink-500">{e.institute} ({e.year}) — GPA {e.result}</span>
                   </div>
                 ))}
               </div>
             </div>
 
             <div className="mb-3">
-              <h4 className="text-[11px] font-bold text-[var(--color-primary)] uppercase tracking-wider border-b border-black/10 pb-0.5 mb-1">
+              <h4 className="text-xs font-bold text-primary-dark uppercase border-b border-black/10 pb-0.5 mb-1">
                 Skills & Competencies
               </h4>
-              <p className="text-[10px] text-gray-700">{skills}</p>
+              <p className="text-xs text-ink-700">{skills}</p>
             </div>
 
             <div>
-              <h4 className="text-[11px] font-bold text-[var(--color-primary)] uppercase tracking-wider border-b border-black/10 pb-0.5 mb-1">
+              <h4 className="text-xs font-bold text-primary-dark uppercase border-b border-black/10 pb-0.5 mb-1">
                 Experience
               </h4>
-              <p className="text-[10px] text-gray-700">{experience}</p>
+              <p className="text-xs text-ink-700">{experience}</p>
             </div>
           </div>
 
           {/* Print Order Card */}
           <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
-            <h3 className="text-xs font-black text-[var(--color-primary)] uppercase tracking-wider">
+            <h3 className="text-xs font-black text-primary-dark uppercase">
               প্রিন্ট সেটিংস ও অর্ডার
             </h3>
 
             {/* Color toggle */}
             <div className="flex items-center justify-between text-xs">
-              <span className="text-[var(--color-text-dark)] font-bold">প্রিন্ট মোড:</span>
+              <span className="text-text-dark font-bold">প্রিন্ট মোড:</span>
               <div className="flex gap-1.5">
                 <button
                   type="button"
                   onClick={() => setIsColor(false)}
                   className={`px-3 py-1.5 rounded-xl font-bold transition-all ${
                     !isColor
-                      ? 'bg-[var(--color-primary)] text-white shadow-sm'
-                      : 'bg-white/60 text-[var(--color-text-dark)]/70 hover:bg-white'
+                      ? 'bg-primary text-white shadow-sm'
+                      : 'bg-white/60 text-text-dark/70 hover:bg-white'
                   }`}
                 >
                   সাদা-কালো{cvPrice ? ` (${formatBdt(cvPrice.unitPricePerPage)})` : ''}
@@ -479,8 +473,8 @@ function CvGeneratorContent() {
                   onClick={() => setIsColor(true)}
                   className={`px-3 py-1.5 rounded-xl font-bold transition-all ${
                     isColor
-                      ? 'bg-[var(--color-primary)] text-white shadow-sm'
-                      : 'bg-white/60 text-[var(--color-text-dark)]/70 hover:bg-white'
+                      ? 'bg-primary text-white shadow-sm'
+                      : 'bg-white/60 text-text-dark/70 hover:bg-white'
                   }`}
                 >
                   রঙিন{cvPrice ? ` (${formatBdt(cvPrice.colorUnitPricePerPage)})` : ''}
@@ -490,24 +484,24 @@ function CvGeneratorContent() {
 
             {/* Copies */}
             <div className="flex items-center justify-between text-xs">
-              <span className="text-[var(--color-text-dark)] font-bold">কপি সংখ্যা:</span>
+              <span className="text-text-dark font-bold">কপি সংখ্যা:</span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   aria-label="কপি কমান"
                   onClick={() => setCopyCount(Math.max(1, copyCount - 1))}
-                  className="w-7 h-7 rounded-lg bg-white/70 hover:bg-white text-[var(--color-text-dark)] font-black border border-white/80 flex items-center justify-center transition-all"
+                  className="w-12 h-12 rounded-lg bg-white/70 hover:bg-white text-text-dark font-black border border-white/80 flex items-center justify-center transition-all"
                 >
                   -
                 </button>
-                <span className="w-8 text-center font-mono font-black text-base text-[var(--color-text-dark)]">
+                <span className="w-8 text-center font-mono font-black text-base text-text-dark">
                   {copyCount}
                 </span>
                 <button
                   type="button"
                   aria-label="কপি বাড়ান"
                   onClick={() => setCopyCount(Math.min(20, copyCount + 1))}
-                  className="w-7 h-7 rounded-lg bg-white/70 hover:bg-white text-[var(--color-text-dark)] font-black border border-white/80 flex items-center justify-center transition-all"
+                  className="w-12 h-12 rounded-lg bg-white/70 hover:bg-white text-text-dark font-black border border-white/80 flex items-center justify-center transition-all"
                 >
                   +
                 </button>
@@ -516,7 +510,7 @@ function CvGeneratorContent() {
 
             {/* Phone */}
             <div>
-              <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">
+              <label className="field-label">
                 টোকেন গ্রহণের মোবাইল নম্বর:
               </label>
               <input
@@ -526,14 +520,14 @@ function CvGeneratorContent() {
                 value={orderPhone}
                 onChange={(e) => setOrderPhone(e.target.value)}
                 placeholder="01XXXXXXXXX"
-                className="w-full input-field text-xs sm:text-sm font-mono"
+                className="w-full input-field font-mono"
               />
             </div>
 
             {/* Bill summary */}
             <div className="pt-3 border-t border-black/10 flex justify-between items-center text-sm">
-              <span className="font-bold text-[var(--color-text-dark)]">মোট বিল:</span>
-              <span className="text-xl font-black text-[var(--color-accent)] font-mono">
+              <span className="font-bold text-text-dark">মোট বিল:</span>
+              <span className="text-xl font-black text-accent-dark font-mono">
                 {calculateTotal() === null ? 'দাম লোড হচ্ছে…' : formatBdt(calculateTotal()!)}
               </span>
             </div>

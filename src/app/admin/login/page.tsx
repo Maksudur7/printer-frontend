@@ -46,8 +46,8 @@ export default function AdminLoginPage() {
     <div className="min-h-screen flex items-center justify-center px-6 py-12 relative overflow-hidden">
       {/* Background Orbs */}
       <div className="absolute top-0 left-0 w-full h-full pointer-events-none">
-         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-[var(--color-primary)]/10 rounded-full blur-[120px]" />
-         <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-[var(--color-accent)]/10 rounded-full blur-[120px]" />
+         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/10 rounded-full blur-[120px]" />
+         <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-accent/10 rounded-full blur-[120px]" />
       </div>
 
       <motion.div
@@ -56,19 +56,19 @@ export default function AdminLoginPage() {
         className="w-full max-w-md relative z-10"
       >
         <div className="text-center mb-10">
-          <div className="w-20 h-20 bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-secondary)] rounded-[2rem] flex items-center justify-center mx-auto mb-6 shadow-2xl shadow-green-900/20">
+          <div className="w-20 h-20 bg-gradient-to-br from-primary to-secondary rounded-[2rem] flex items-center justify-center mx-auto mb-6 shadow-2xl shadow-primary/20">
             <Shield size={40} className="text-white" />
           </div>
-          <h1 className="text-4xl font-black uppercase tracking-tighter mb-2">Admin <span className="text-[var(--color-primary)]">Portal</span></h1>
-          <p className="text-sm font-bold opacity-50 uppercase tracking-widest">Secure Access Only</p>
+          <h1 className="text-4xl font-black uppercase tracking-tighter mb-2">অ্যাডমিন <span className="text-primary-dark">লগইন</span></h1>
+          <p className="text-sm font-bold opacity-75 uppercase">শুধু অনুমোদিত অ্যাডমিনের জন্য</p>
         </div>
 
         <div className="glass-card p-10">
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-2">
-              <label htmlFor="admin-email" className="text-[10px] font-black uppercase tracking-[0.2em] opacity-40 ml-1">Email Address</label>
+              <label htmlFor="admin-email" className="field-label">ইমেইল</label>
               <div className="relative">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-primary)]" size={18} />
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-primary-dark" size={18} />
                 <input
                   id="admin-email"
                   type="email"
@@ -83,9 +83,9 @@ export default function AdminLoginPage() {
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="admin-password" className="text-[10px] font-black uppercase tracking-[0.2em] opacity-40 ml-1">Password</label>
+              <label htmlFor="admin-password" className="field-label">পাসওয়ার্ড</label>
               <div className="relative">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-primary)]" size={18} />
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-primary-dark" size={18} />
                 <input
                   id="admin-password"
                   type="password"
@@ -108,17 +108,17 @@ export default function AdminLoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="btn-primary w-full py-5 text-lg shadow-2xl shadow-green-900/20"
+              className="btn-primary w-full py-5 text-lg shadow-2xl shadow-primary/20"
             >
-              {loading ? <Loader2 className="animate-spin" size={24} /> : <><Sparkles size={20} /> Authorize Session <ArrowRight size={20} /></>}
+              {loading ? <Loader2 className="animate-spin" size={24} /> : <><Sparkles size={20} /> লগইন করুন <ArrowRight size={20} /></>}
             </button>
           </form>
 
           <div className="mt-10 pt-8 border-t border-white/40 text-center">
-            <p className="text-xs font-bold opacity-40 mb-4">New admin joining the fleet?</p>
+            <p className="text-xs font-bold opacity-70 mb-4">New admin joining the fleet?</p>
             <button
               onClick={() => router.push('/admin/register')}
-              className="text-[var(--color-primary)] font-black uppercase tracking-widest text-xs hover:underline underline-offset-4"
+              className="text-primary-dark font-black uppercase text-xs hover:underline underline-offset-4"
             >
               Request Administrative Access
             </button>

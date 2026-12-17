@@ -24,17 +24,17 @@ export default function PaymentMethodSelect({
           key={method} type="button" role="radio" aria-checked={selected === method}
           disabled={disabled} onClick={() => onSelect(method)}
           className={`flex min-h-16 items-center gap-3 rounded-2xl border-2 bg-white/80 p-4 text-left font-bold transition disabled:opacity-50 ${
-            selected === method ? 'border-[var(--color-primary)] ring-4 ring-[var(--color-primary)]/15' : 'border-transparent'
+            selected === method ? 'border-primary ring-4 ring-primary/15' : 'border-transparent'
           }`}
         >
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary-dark">
             <Icon className="h-6 w-6" aria-hidden />
           </span>
           <span>
             <span className="block text-base font-black">{label}</span>
             <span className="block text-sm font-medium opacity-80">{desc}</span>
           </span>
-          {selected === method && <span aria-hidden className="ml-auto h-4 w-4 rounded-full bg-[var(--color-primary)]" />}
+          {selected === method && <span aria-hidden className="ml-auto h-4 w-4 rounded-full bg-primary" />}
         </button>
       ))}
     </div>

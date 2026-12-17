@@ -9,17 +9,17 @@ export default function Navbar() {
   const toggleDrawer = useDrawerStore((s) => s.toggleDrawer);
 
   return (
-    <nav className="sticky top-0 z-40 w-full shadow-xl" style={{ backgroundColor: 'var(--color-primary)' }}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
+    <nav aria-label="প্রধান" className="sticky top-0 z-40 w-full bg-primary shadow-xl">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 min-h-16 sm:min-h-20 flex items-center justify-between">
         <div className="flex items-center gap-3">
           {/* Drawer Menu Button */}
           <button
             type="button"
             onClick={toggleDrawer}
             aria-label="সার্ভিস ড্রয়ার খুলুন"
-            className="flex items-center gap-2 px-3 py-2 rounded-2xl bg-white/15 hover:bg-white/25 active:scale-95 text-white transition-all text-xs font-bold border border-white/20 shadow-inner cursor-pointer"
+            className="flex min-h-12 items-center gap-2 px-3 rounded-2xl bg-white/15 hover:bg-white/25 active:scale-95 text-white transition-all text-sm font-bold border border-white/20 shadow-inner cursor-pointer"
           >
-            <Menu size={20} className="text-[#9AD872]" />
+            <Menu size={20} className="text-secondary" />
             <span className="hidden sm:inline font-bold">সার্ভিস মেনু</span>
           </button>
 
@@ -30,38 +30,24 @@ export default function Navbar() {
               whileTap={{ scale: 0.97 }}
             >
               <div className="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center shadow-inner">
-                <Printer size={22} className="text-[#9AD872]" />
+                <Printer size={22} className="text-secondary" />
               </div>
               <span
                 className="text-white text-2xl font-black tracking-tighter uppercase"
                 style={{ fontFamily: 'var(--font-outfit)' }}
               >
-                PrintKiosk
+                SmartPrint
               </span>
             </motion.div>
           </Link>
         </div>
 
-        <div className="flex items-center gap-8">
-          <div className="hidden md:flex items-center gap-6 text-sm font-bold uppercase tracking-widest text-white/80">
-            <Link href="/" className="hover:text-[#9AD872] transition-colors">Home</Link>
-            <Link href="/track" className="hover:text-[#9AD872] transition-colors">Track Order</Link>
-          </div>
-
-          <div className="flex items-center gap-3 pl-6 border-l border-white/10">
-            <div className="hidden sm:flex flex-col items-end leading-none">
-              <span className="text-[10px] font-black uppercase tracking-widest text-white/40">Status</span>
-              <span className="text-xs font-bold text-white">Active</span>
-            </div>
-            <div className="relative">
-              <div className="w-2.5 h-2.5 rounded-full bg-[#9AD872] shadow-lg shadow-[#9AD872]/40" />
-              <motion.div
-                animate={{ opacity: [0.5, 1, 0.5], scale: [1, 1.8, 1] }}
-                transition={{ repeat: Infinity, duration: 2 }}
-                className="absolute inset-0 bg-[#9AD872] rounded-full"
-              />
-            </div>
-          </div>
+        {/* No live kiosk status here: the navbar has no shop data, so it
+            must not claim "Active". Real status is on the home/track pages. */}
+        <div className="hidden md:flex items-center gap-2 text-base font-bold text-white">
+          <Link href="/" className="flex min-h-12 items-center rounded-xl px-3 hover:bg-white/15 transition-colors">হোম</Link>
+          <Link href="/track" className="flex min-h-12 items-center rounded-xl px-3 hover:bg-white/15 transition-colors">অর্ডার দেখুন</Link>
+          <Link href="/search" className="flex min-h-12 items-center rounded-xl px-3 hover:bg-white/15 transition-colors">পুরনো কাজ খুঁজুন</Link>
         </div>
       </div>
     </nav>

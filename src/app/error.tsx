@@ -22,23 +22,23 @@ export default function GlobalError({
           <AlertCircle size={32} />
         </div>
         <div className="space-y-2">
-          <h2 className="text-2xl font-black text-gray-900">Something went wrong</h2>
-          <p className="text-sm text-gray-600">
-            {error.message || 'An unexpected error occurred while processing your request.'}
+          <h2 className="text-2xl font-black">কিছু একটা সমস্যা হয়েছে</h2>
+          <p className="text-base font-medium">
+            আবার চেষ্টা করুন। টাকা দিয়ে থাকলে আবার দেবেন না — দোকানের সহায়তা নিন।
           </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-3 pt-2">
           <button
             onClick={() => reset()}
-            className="flex-1 py-3 px-4 bg-[var(--color-primary)] text-white rounded-xl font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity"
+            className="btn-primary flex-1"
           >
-            <RotateCcw size={16} /> Try Again
+            <RotateCcw size={18} aria-hidden /> আবার চেষ্টা করুন
           </button>
           <Link
             href="/"
-            className="flex-1 py-3 px-4 bg-white/60 text-[var(--color-text-dark)] border border-white/60 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-white/80 transition-colors"
+            className="btn-ghost flex-1"
           >
-            <Home size={16} /> Return Home
+            <Home size={18} aria-hidden /> হোমে ফিরুন
           </Link>
         </div>
       </div>

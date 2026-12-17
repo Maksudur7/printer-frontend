@@ -20,6 +20,7 @@ import {
   getTemplateCategories,
   languageLabel,
   LANGUAGE_OPTIONS,
+  friendlyTemplateError,
   listTemplates,
 } from '@/lib/templates';
 
@@ -215,8 +216,7 @@ function TemplatesGalleryContent() {
       {listQuery.isError ? (
         <div className="space-y-4">
           <ErrorNotice>
-            {(listQuery.error instanceof Error ? listQuery.error.message : '') ||
-              'টেমপ্লেট লোড করা যাচ্ছে না। ইন্টারনেট দেখে আবার চেষ্টা করুন।'}
+            {friendlyTemplateError(listQuery.error)}
           </ErrorNotice>
           <div className="text-center">
             <button type="button" onClick={() => listQuery.refetch()} className="btn-primary">

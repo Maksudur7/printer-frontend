@@ -244,6 +244,23 @@ function normalizeCategories(raw: unknown): TemplateCategory[] {
 
 /* ── API calls ───────────────────────────────────────────────────────── */
 
+
+/**
+ * Map raw API errors to honest Bengali. A Nest "Cannot GET /v1/templates"
+ * means the running backend is an old build without the template library
+ * (stale dist/) — say that plainly instead of leaking the raw route error.
+ */
+export function friendlyTemplateError(error: unknown): string {
+  const msg = error instanceof Error ? error.message : String(error ?? '');
+  if (/Cannot (GET|POST|PUT|DELETE) \/v1\//i.test(msg) || /\b404\b/.test(msg)) {
+    return 'টেমপ্লেট সার্ভার এখনো আপডেট হয়নি (backend পুরনো build চলছে)। দোকানদারকে backend rebuild করে restart করতে বলুন: npm run build, তারপর npm run start:prod।';
+  }
+  if (/failed to fetch|network|ECONNREFUSED|load failed/i.test(msg)) {
+    return 'সার্ভারে সংযোগ হচ্ছে না। ইন্টারনেট দেখে আবার চেষ্টা করুন।';
+  }
+  return msg || 'টেমপ্লেট লোড করা যাচ্ছে না। আবার চেষ্টা করুন।';
+}
+
 export async function listTemplates(
   params: TemplateListParams = {},
 ): Promise<TemplateListResult> {

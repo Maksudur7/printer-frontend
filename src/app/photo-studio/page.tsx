@@ -9,6 +9,8 @@ import { useJobStore } from '@/store/job.store';
 import TokenSuccessScreen from '@/components/TokenSuccessScreen';
 import StudioWorkspace from '@/components/studio/StudioWorkspace';
 import TouchUpModal from '@/components/studio/TouchUpModal';
+import { usePricing, formatBdt } from '@/lib/pricing';
+import PricingNotice from '@/components/PricingNotice';
 
 const PHOTO_TYPES = [
   { preset: 'passport', label: 'পাসপোর্ট', spec: '৩৫×৪৫ মিমি', w: 413, h: 531, photoType: 'single' },
@@ -83,10 +85,14 @@ function PhotoStudioContent() {
   const [compare, setCompare] = useState(50);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [completed, setCompleted] = useState<{ token: string; jobId: string; totalAmount: number } | null>(null);
+  const [completed, setCompleted] = useState<{ token: string; jobId: string; totalAmount?: number } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const type = PHOTO_TYPES[typeIdx];
   const isFamily = type.photoType === 'family';
+  // Displayed price = server price table (same preset price charged).
+  const { pricing, loading: pricingLoading, error: pricingError, retry: retryPricing } = usePricing();
+  const presetPrice = pricing?.photo.presets[type.preset]?.unitPrice ?? null;
+  const photoTotal = presetPrice === null ? null : presetPrice * copies;
 
   if (searchParams.get('mode') === 'pro') {
     return <StudioWorkspace initialKioskId={kioskId} />;
@@ -164,7 +170,8 @@ function PhotoStudioContent() {
         router.push(`/checkout?orderId=${encodeURIComponent(data.orderId)}&token=${encodeURIComponent(data.token)}`);
         return;
       }
-      setCompleted({ token: data.token, jobId: data.jobId, totalAmount: Number(data.totalAmount ?? data.amount ?? data.price ?? 0) });
+      setCompleted({ token: data.token, jobId: data.jobId, totalAmount: Number.isFinite(Number(data.totalAmount ?? data.amount ?? data.price))
+        ? Number(data.totalAmount ?? data.amount ?? data.price) : undefined });
     } catch {
       setError('অর্ডার জমা দিতে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
     } finally {
@@ -213,6 +220,11 @@ function PhotoStudioContent() {
             <button key={t.preset} type="button" aria-pressed={i === typeIdx} onClick={() => { setTypeIdx(i); setAi(null); }}
               className={`min-h-14 rounded-2xl border-2 p-2 font-bold ${i === typeIdx ? 'border-[var(--color-primary)] bg-white' : 'border-transparent bg-white/50'}`}>
               {t.label}<span className="block text-xs font-medium">{t.spec}</span>
+              <span className="block text-xs font-black text-[var(--color-primary)]">
+                {pricing?.photo.presets[t.preset]
+                  ? formatBdt(pricing.photo.presets[t.preset].unitPrice)
+                  : pricingError ? 'দাম জানা যাচ্ছে না' : 'দাম লোড হচ্ছে…'}
+              </span>
             </button>
           ))}
         </div>
@@ -255,6 +267,15 @@ function PhotoStudioContent() {
           </div>
         </div>
         <p className="mt-1 font-medium">কাগজ আমরা সবচেয়ে কম অপচয়ে সাজিয়ে দেব।</p>
+        <div className="mt-3">
+          <PricingNotice loading={pricingLoading} error={pricingError} retry={retryPricing} />
+        </div>
+        {photoTotal !== null && (
+          <p className="mt-2 text-lg font-black" aria-live="polite">
+            মোট দাম: <span className="text-[var(--color-accent)]">{formatBdt(photoTotal)}</span>
+            <span className="ml-2 text-sm font-medium">({formatBdt(presetPrice!)} × {copies} কপি)</span>
+          </p>
+        )}
         <button type="button" disabled={!file || processing} onClick={processPhoto}
           className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--color-accent)] px-4 font-black text-white disabled:opacity-50">
           <Sparkles className="h-5 w-5" />
@@ -299,9 +320,9 @@ function PhotoStudioContent() {
           <input id="phone" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" className="input-field mt-1" />
           <label className="mt-3 block font-black" htmlFor="name">নাম (ঐচ্ছিক)</label>
           <input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className="input-field mt-1" />
-          <button type="button" disabled={!!orderDisabledReason || submitting} onClick={submitOrder}
+          <button type="button" disabled={!!orderDisabledReason || submitting || photoTotal === null} onClick={submitOrder}
             className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--color-primary)] px-4 font-black text-white disabled:opacity-50">
-            <Check className="h-5 w-5" /> {submitting ? 'অর্ডার যাচ্ছে…' : 'পেমেন্টে যান'}
+            <Check className="h-5 w-5" /> {submitting ? 'অর্ডার যাচ্ছে…' : photoTotal === null ? 'দাম লোড হচ্ছে…' : `পেমেন্টে যান (${formatBdt(photoTotal)})`}
           </button>
           {orderDisabledReason && <p className="mt-2 font-medium">{orderDisabledReason}</p>}
           <p className="mt-2 font-medium">পরের ধাপে সার্ভারের দাম দেখে পেমেন্ট করবেন। পেমেন্ট নিশ্চিত হলেই প্রিন্ট হবে।</p>

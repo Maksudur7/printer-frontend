@@ -26,12 +26,12 @@ import {
 } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import LoadingSpinner from '@/components/LoadingSpinner';
+import { usePricing, formatBdt } from '@/lib/pricing';
+import PricingNotice from '@/components/PricingNotice';
 import { useOrderStore } from '@/store/useOrderStore';
 import { useDrawerStore } from '@/store/useDrawerStore';
 
 const ACCEPTED = ['.pdf', '.jpg', '.jpeg', '.png', '.webp'];
-const DEFAULT_BW_RATE = 2;
-const DEFAULT_COLOR_RATE = 5;
 
 interface PaperSizeOption {
   id: string;
@@ -91,19 +91,10 @@ function UploadContent() {
   const [uploadError, setUploadError] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Pricing
-  const [bwRate, setBwRate] = useState(DEFAULT_BW_RATE);
-  const [colorRate, setColorRate] = useState(DEFAULT_COLOR_RATE);
-
-  useEffect(() => {
-    apiClient
-      .get('/v1/config')
-      .then((res) => {
-        if (res.data?.bwPrice) setBwRate(res.data.bwPrice);
-        if (res.data?.colorPrice) setColorRate(res.data.colorPrice);
-      })
-      .catch(() => {});
-  }, []);
+  // Pricing: server price table only — no hardcoded fallback rate.
+  const { pricing, loading: pricingLoading, error: pricingError, retry: retryPricing } = usePricing();
+  const bwRate = pricing?.print.bwPerPage ?? null;
+  const colorRate = pricing?.print.colorPerPage ?? null;
 
   // Cleanup object URL on unmount or file change
   useEffect(() => {
@@ -124,7 +115,8 @@ function UploadContent() {
     return w / h;
   }, [selectedPaper, orientation]);
 
-  const total = pageCount * copyCount * (isColor ? colorRate : bwRate);
+  const activeRate = isColor ? colorRate : bwRate;
+  const total = activeRate === null ? null : pageCount * copyCount * activeRate;
 
   const processFile = useCallback(
     async (f: File) => {
@@ -229,7 +221,8 @@ function UploadContent() {
       store.setOrderId(order.id);
       store.setFileInfo(file.name, pageCount);
       store.setSettings(copyCount, isColor, paperSize, fitMode);
-      store.setTotalAmount(total);
+      // Server-computed total wins over the displayed estimate.
+      store.setTotalAmount(Number(order.totalAmount ?? total ?? 0));
       router.push(`/checkout?orderId=${order.id}`);
     } catch (err: unknown) {
       setUploadError(err instanceof Error ? err.message : 'ফাইল আপলোড করতে সমস্যা হয়েছে। পুনরায় চেষ্টা করুন।');
@@ -573,7 +566,7 @@ function UploadContent() {
                     : 'text-[var(--color-text-dark)]/60 hover:bg-white/40'
                 }`}
               >
-                B&W (৳{bwRate})
+                B&W{bwRate === null ? '' : ` (${formatBdt(bwRate)})`}
               </button>
               <button
                 type="button"
@@ -584,7 +577,7 @@ function UploadContent() {
                     : 'text-[var(--color-text-dark)]/60 hover:bg-white/40'
                 }`}
               >
-                COLOR (৳{colorRate})
+                COLOR{colorRate === null ? '' : ` (${formatBdt(colorRate)})`}
               </button>
             </div>
 
@@ -675,7 +668,7 @@ function UploadContent() {
               </p>
               <div className="flex items-baseline gap-2">
                 <span className="text-4xl sm:text-5xl font-black text-[var(--color-primary)] tracking-tighter">
-                  ৳{total}
+                  {total === null ? 'দাম লোড হচ্ছে…' : formatBdt(total)}
                 </span>
                 <span className="text-xs font-black opacity-40 uppercase tracking-widest">BDT</span>
               </div>
@@ -684,10 +677,13 @@ function UploadContent() {
               </p>
             </div>
 
+            <div className="mb-4">
+              <PricingNotice loading={pricingLoading} error={pricingError} retry={retryPricing} />
+            </div>
             <button
               type="button"
               onClick={handleSubmit}
-              disabled={!file || uploading || pageCount === 0}
+              disabled={!file || uploading || pageCount === 0 || total === null}
               className="btn-primary !py-5 !px-10 text-lg w-full md:w-auto shadow-2xl shadow-orange-500/30"
             >
               {uploading ? (

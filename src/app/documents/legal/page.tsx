@@ -15,6 +15,8 @@ import { apiClient } from '@/lib/apiClient';
 import { useJobStore } from '@/store/job.store';
 import TokenSuccessScreen from '@/components/TokenSuccessScreen';
 import LoadingSpinner from '@/components/LoadingSpinner';
+import { usePricing, formatBdt } from '@/lib/pricing';
+import PricingNotice from '@/components/PricingNotice';
 
 const DEED_TYPES = [
   {
@@ -75,14 +77,14 @@ function LegalDeedContent() {
   const [completedJob, setCompletedJob] = useState<{
     token: string;
     jobId: string;
-    totalAmount: number;
+    totalAmount?: number;
   } | null>(null);
 
-  const calculateTotal = () => {
-    const ratePerPage = 30; // Tk 30 for 2-page stamp deed
-    const pageCount = 2;
-    return ratePerPage * pageCount * copyCount;
-  };
+  // Displayed price = server price table (LEGAL_DEED per page x 2 pages).
+  const { pricing, loading: pricingLoading, error: pricingError, retry: retryPricing } = usePricing();
+  const deedPrice = pricing?.document.LEGAL_DEED;
+  const calculateTotal = (): number | null =>
+    deedPrice ? deedPrice.unitPricePerPage * 2 * copyCount : null;
 
   const handleSubmit = async () => {
     if (!firstParty.name.trim() || !secondParty.name.trim()) {
@@ -144,7 +146,8 @@ function LegalDeedContent() {
         setCompletedJob({
           token: data.token,
           jobId: data.jobId,
-          totalAmount: Number(data.totalAmount ?? data.amount ?? calculateTotal()),
+          totalAmount: Number.isFinite(Number(data.totalAmount ?? data.amount))
+            ? Number(data.totalAmount ?? data.amount) : undefined,
         });
       } else {
         throw new Error('টোকেন তৈরি করা যায়নি।');
@@ -441,10 +444,11 @@ function LegalDeedContent() {
             <div className="flex justify-between items-center text-sm pt-3 border-t border-black/10">
               <span className="font-bold text-[var(--color-text-dark)]">সর্বমোট বিল (২ পাতা × {copyCount} কপি):</span>
               <span className="text-xl font-black text-[var(--color-accent)] font-mono">
-                ৳{calculateTotal()}
+                {calculateTotal() === null ? 'দাম লোড হচ্ছে…' : formatBdt(calculateTotal()!)}
               </span>
             </div>
 
+            <PricingNotice loading={pricingLoading} error={pricingError} retry={retryPricing} />
             {error && (
               <div role="alert" className="p-2.5 bg-red-100 border border-red-300 rounded-xl text-xs text-red-700 text-center font-bold">
                 {error}
@@ -453,7 +457,7 @@ function LegalDeedContent() {
 
             <button
               onClick={handleSubmit}
-              disabled={submitting}
+              disabled={submitting || calculateTotal() === null}
               className="btn-primary w-full py-4 text-sm font-black rounded-2xl flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 cursor-pointer"
             >
               {submitting ? (
@@ -464,7 +468,7 @@ function LegalDeedContent() {
               ) : (
                 <>
                   <Printer className="w-4 h-4" />
-                  <span>দলিল প্রিন্ট অর্ডার করুন (৳{calculateTotal()})</span>
+                  <span>দলিল প্রিন্ট অর্ডার করুন{calculateTotal() === null ? '' : ` (${formatBdt(calculateTotal()!)})`}</span>
                 </>
               )}
             </button>

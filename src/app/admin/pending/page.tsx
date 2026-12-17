@@ -34,7 +34,7 @@ export default function AdminPendingPage() {
   };
 
   useEffect(() => {
-    const interval = setInterval(checkStatus, 10000); // Check every 10s
+    const interval = setInterval(() => { if (!document.hidden) checkStatus(); }, 30000); // Check every 10s
     return () => clearInterval(interval);
   }, []);
 

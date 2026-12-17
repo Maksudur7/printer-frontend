@@ -29,10 +29,10 @@ export default function OfflineBanner() {
     <div
       role="alert"
       aria-live="assertive"
-      className="bg-red-600 text-white px-4 py-2 text-center text-xs sm:text-sm font-black flex items-center justify-center gap-2 sticky top-0 z-50 shadow-lg tracking-wide animate-fade-in"
+      className="bg-red-600 text-white px-4 py-2 text-center text-sm sm:text-base font-bold flex items-center justify-center gap-2 sticky top-0 z-50 shadow-lg tracking-wide animate-fade-in"
     >
       <WifiOff className="w-4 h-4 shrink-0 animate-pulse" />
-      <span>⚠️ ইন্টারনেট সংযোগ বিচ্ছিন্ন! আপনার নেটওয়ার্ক সংযোগ চেক করুন (No Internet Connection).</span>
+      <span>ইন্টারনেট নেই। সংযোগ ফিরলে আবার চেষ্টা করুন — টাকা দিয়ে থাকলে আবার দেবেন না।</span>
     </div>
   );
 }

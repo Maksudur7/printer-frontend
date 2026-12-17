@@ -3,8 +3,8 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { 
-  Settings, Save, Shield, Bell, CreditCard, 
-  Database, Globe, Clock, Smartphone, Zap, RefreshCw, Loader2
+  Save, Shield, Bell, CreditCard, 
+  Globe, Zap, RefreshCw, Loader2
 } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 
@@ -74,8 +74,8 @@ export default function SettingsPage() {
   if (fetching) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh]">
-         <Loader2 className="animate-spin text-[var(--color-primary)] mb-4" size={40} />
-         <p className="text-[10px] font-black uppercase tracking-widest opacity-40">Loading System Config...</p>
+         <Loader2 className="animate-spin text-primary-dark mb-4" size={40} />
+         <p className="text-[11px] font-black uppercase opacity-70">Loading System Config...</p>
       </div>
     );
   }
@@ -84,10 +84,10 @@ export default function SettingsPage() {
     <div className="space-y-8 max-w-5xl">
       <div className="flex items-center justify-between">
          <div>
-            <h1 className="text-4xl font-black uppercase tracking-tighter">System <span className="text-[var(--color-primary)]">Settings</span></h1>
-            <p className="text-[10px] font-black uppercase tracking-[0.4em] opacity-40">Configure Fleet Parameters & Global Rules</p>
+            <h1 className="text-4xl font-black uppercase tracking-tighter">সিস্টেম <span className="text-primary-dark">সেটিংস</span></h1>
+            <p className="text-[11px] font-black uppercase opacity-70">দাম ও সবার জন্য প্রযোজ্য নিয়ম বদলান</p>
          </div>
-         <button type="button" aria-label="Reload configuration" onClick={fetchConfig} className="p-4 glass-panel hover:bg-white/40 transition-all">
+         <button type="button" aria-label="সেটিংস আবার লোড করুন" onClick={fetchConfig} className="p-4 glass-panel hover:bg-white/40 transition-all">
             <RefreshCw size={20} className={fetching ? 'animate-spin' : ''} />
          </button>
       </div>
@@ -96,20 +96,20 @@ export default function SettingsPage() {
         {/* Navigation Tabs */}
         <div className="space-y-2">
            {[
-             { icon: Zap, label: 'General', active: true },
-             { icon: CreditCard, label: 'Pricing & Payments', active: false },
-             { icon: Shield, label: 'Security & Auth', active: false },
-             { icon: Bell, label: 'Notifications', active: false },
-             { icon: Globe, label: 'API Configuration', active: false },
+             { icon: Zap, label: 'সাধারণ ও দাম', active: true },
+             { icon: CreditCard, label: 'পেমেন্ট (শীঘ্রই আসছে)', active: false },
+             { icon: Shield, label: 'নিরাপত্তা (শীঘ্রই আসছে)', active: false },
+             { icon: Bell, label: 'নোটিফিকেশন (শীঘ্রই আসছে)', active: false },
+             { icon: Globe, label: 'API সেটিংস (শীঘ্রই আসছে)', active: false },
            ].map((tab) => (
              <button
                type="button"
                key={tab.label}
                disabled={!tab.active}
-               title={tab.active ? undefined : 'Not available yet'}
+               title={tab.active ? undefined : 'এই অংশ এখনো তৈরি হয়নি'}
                aria-current={tab.active ? 'page' : undefined}
-               className={`w-full flex items-center gap-4 px-6 py-4 rounded-2xl font-black uppercase tracking-widest text-[10px] transition-all ${
-                 tab.active ? 'bg-white shadow-xl shadow-green-900/5 text-[var(--color-primary)]' : 'opacity-40 text-gray-600 cursor-not-allowed'
+               className={`flex min-h-12 w-full items-center gap-4 rounded-2xl px-6 py-3 text-base font-bold transition-all ${
+                 tab.active ? 'bg-white shadow-xl shadow-primary/5 text-primary-dark' : 'opacity-70 text-ink-600 cursor-not-allowed'
                }`}
              >
                <tab.icon size={18} />
@@ -122,12 +122,12 @@ export default function SettingsPage() {
         <div className="lg:col-span-2 space-y-6">
            {loadError && (
              <div role="alert" className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold flex items-center justify-between gap-3">
-               <span>Current configuration could not be loaded ({loadError}). Saving is disabled so live pricing is not overwritten with defaults.</span>
-               <button type="button" onClick={fetchConfig} className="underline underline-offset-2 shrink-0">Retry</button>
+               <span>সেটিংস লোড করা যায়নি। ভুল দাম বসে যাওয়া ঠেকাতে সংরক্ষণ বন্ধ রাখা হয়েছে — আবার চেষ্টা করুন।</span>
+               <button type="button" onClick={fetchConfig} className="min-h-12 shrink-0 px-3 font-bold underline underline-offset-2">আবার চেষ্টা করুন</button>
              </div>
            )}
            {message && (
-             <div role={message.type === 'error' ? 'alert' : 'status'} className={`p-4 rounded-2xl border text-xs font-bold ${message.type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-700'}`}>
+             <div role={message.type === 'error' ? 'alert' : 'status'} className={`p-4 rounded-2xl border text-xs font-bold ${message.type === 'success' ? 'bg-secondary/30 border-secondary/60 text-primary-dark' : 'bg-red-50 border-red-200 text-red-700'}`}>
                {message.text}
              </div>
            )}
@@ -135,12 +135,12 @@ export default function SettingsPage() {
               {/* Pricing Section */}
               <div className="space-y-6">
                  <h2 className="text-xl font-black uppercase tracking-tighter flex items-center gap-3">
-                    <CreditCard className="text-[var(--color-primary)]" size={24} />
-                    Pricing Configuration
+                    <CreditCard className="text-primary-dark" size={24} />
+                    দামের সেটিংস
                  </h2>
                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                       <label htmlFor="bw-price" className="text-[10px] font-black uppercase tracking-widest opacity-40 ml-1">B&W Page Price (BDT)</label>
+                       <label htmlFor="bw-price" className="field-label">B&W Page Price (BDT)</label>
                        <input
                          id="bw-price"
                          type="number"
@@ -153,7 +153,7 @@ export default function SettingsPage() {
                        />
                     </div>
                     <div className="space-y-2">
-                       <label htmlFor="color-price" className="text-[10px] font-black uppercase tracking-widest opacity-40 ml-1">Color Page Price (BDT)</label>
+                       <label htmlFor="color-price" className="field-label">Color Page Price (BDT)</label>
                        <input
                          id="color-price"
                          type="number"
@@ -166,7 +166,7 @@ export default function SettingsPage() {
                        />
                     </div>
                     <div className="space-y-2">
-                       <label htmlFor="photo-price" className="text-[10px] font-black uppercase tracking-widest opacity-40 ml-1">ছবি 4R বেস দাম / Photo 4R Base Price (BDT)</label>
+                       <label htmlFor="photo-price" className="field-label">ছবি 4R বেস দাম / Photo 4R Base Price (BDT)</label>
                        <input
                          id="photo-price"
                          type="number"
@@ -177,7 +177,7 @@ export default function SettingsPage() {
                          onChange={(e) => setPhoto4RPrice(e.target.value)}
                          className="input-field"
                        />
-                       <p className="text-[10px] font-bold opacity-50">পাসপোর্ট/NID/স্ট্যাম্পসহ সব ছবির দাম এই বেস দাম থেকে হিসাব হয়।</p>
+                       <p className="text-[11px] font-bold opacity-75">পাসপোর্ট/NID/স্ট্যাম্পসহ সব ছবির দাম এই বেস দাম থেকে হিসাব হয়।</p>
                     </div>
                  </div>
               </div>
@@ -187,14 +187,14 @@ export default function SettingsPage() {
               {/* Security Section */}
               <div className="space-y-6">
                  <h2 className="text-xl font-black uppercase tracking-tighter flex items-center gap-3">
-                    <Shield className="text-[var(--color-primary)]" size={24} />
+                    <Shield className="text-primary-dark" size={24} />
                     Auto-OFF Logic
                  </h2>
                  <div className="space-y-4">
                     <div className="flex items-center justify-between p-4 glass-panel">
                        <div>
-                          <p className="text-xs font-black uppercase tracking-tight">Paper Threshold</p>
-                          <p className="text-[10px] opacity-40 font-bold">Auto-OFF when paper level is below this %</p>
+                          <p className="text-xs font-black uppercase tracking-tight">কাগজ কমের সতর্কতা</p>
+                          <p className="text-[11px] opacity-70 font-bold">Auto-OFF when paper level is below this %</p>
                        </div>
                        <input
                           type="number"
@@ -206,10 +206,10 @@ export default function SettingsPage() {
                           className="w-20 bg-white/60 border-none rounded-xl p-3 text-center font-black" 
                        />
                     </div>
-                    <div className="flex items-center justify-between p-4 glass-panel opacity-50">
+                    <div className="flex items-center justify-between p-4 glass-panel opacity-75">
                        <div>
-                          <p className="text-xs font-black uppercase tracking-tight">System Heartbeat</p>
-                          <p className="text-[10px] opacity-40 font-bold">Mark offline if no signal for (minutes)</p>
+                          <p className="text-xs font-black uppercase tracking-tight">মেশিনের খবর পাওয়ার ব্যবধান</p>
+                          <p className="text-[11px] opacity-70 font-bold">Mark offline if no signal for (minutes)</p>
                        </div>
                        <input type="number" defaultValue="10" disabled className="w-20 bg-white/20 border-none rounded-xl p-3 text-center font-black" />
                     </div>
@@ -221,18 +221,18 @@ export default function SettingsPage() {
                    type="button"
                    onClick={handleSave}
                    disabled={loading || !!loadError}
-                   className="btn-primary w-full py-5 flex items-center justify-center gap-3 shadow-xl shadow-green-900/10"
+                   className="btn-primary w-full py-5 flex items-center justify-center gap-3 shadow-xl shadow-primary/10"
                  >
-                    {loading ? <RefreshCw className="animate-spin" /> : <><Save size={20} /> Save Configurations</>}
+                    {loading ? <RefreshCw className="animate-spin" /> : <><Save size={20} /> সেটিংস সংরক্ষণ করুন</>}
                  </button>
               </div>
            </div>
 
-           <div className="p-6 glass-card border-orange-200/50 flex items-start gap-4">
-              <ShieldAlert className="text-orange-500 shrink-0" size={24} />
+           <div className="p-6 glass-card border-accent/50 flex items-start gap-4">
+              <ShieldAlert className="text-accent-dark shrink-0" size={24} />
               <div>
-                 <p className="text-xs font-black uppercase tracking-tight text-orange-700">Warning: Global Override</p>
-                 <p className="text-[10px] font-bold opacity-60 leading-relaxed uppercase mt-1">
+                 <p className="text-xs font-black uppercase tracking-tight text-accent-dark">সতর্কতা: সবার জন্য প্রযোজ্য বদল</p>
+                 <p className="text-[11px] font-bold opacity-60 leading-relaxed uppercase mt-1">
                     Changing these values will immediately affect all printing kiosks in the fleet. Please ensure the pricing is updated in compliance with local regulations.
                  </p>
               </div>

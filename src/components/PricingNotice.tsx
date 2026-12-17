@@ -25,7 +25,7 @@ export default function PricingNotice({
         <button
           type="button"
           onClick={retry}
-          className="ml-2 min-h-11 rounded-xl bg-white px-4 font-black text-red-800 underline"
+          className="ml-2 min-h-12 rounded-xl bg-white px-4 font-black text-red-800 underline"
         >
           আবার চেষ্টা করুন
         </button>

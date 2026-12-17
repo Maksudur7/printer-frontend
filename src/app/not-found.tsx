@@ -5,21 +5,21 @@ export default function NotFound() {
   return (
     <div className="min-h-[70vh] flex items-center justify-center px-4">
       <div className="glass-card max-w-md w-full p-8 text-center space-y-6">
-        <div className="w-16 h-16 bg-[var(--color-primary)]/10 text-[var(--color-primary)] rounded-full flex items-center justify-center mx-auto">
+        <div className="w-16 h-16 bg-primary/10 text-primary-dark rounded-full flex items-center justify-center mx-auto">
           <FileQuestion size={32} />
         </div>
         <div className="space-y-2">
-          <h2 className="text-2xl font-black text-[var(--color-text-dark)]">Page Not Found</h2>
-          <p className="text-sm text-[var(--color-text-dark)]/70">
-            The page you are looking for does not exist or has been moved.
+          <h2 className="text-2xl font-black text-text-dark">এই পেজটি পাওয়া যায়নি</h2>
+          <p className="text-base font-medium">
+            ঠিকানাটি ভুল হতে পারে। হোম থেকে সেবা বেছে নিন।
           </p>
         </div>
         <div className="pt-2">
           <Link
             href="/"
-            className="w-full py-3 px-6 bg-[var(--color-primary)] text-white rounded-xl font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity shadow-lg shadow-green-900/10"
+            className="btn-primary w-full"
           >
-            <Home size={18} /> Return Home
+            <Home size={18} aria-hidden /> হোমে ফিরুন
           </Link>
         </div>
       </div>

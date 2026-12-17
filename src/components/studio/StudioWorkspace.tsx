@@ -2,22 +2,18 @@
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
-  Upload, Sparkles, Printer, Download, RefreshCw, Scissors,
-  Sliders, Check, AlertCircle, AlertTriangle, ZoomIn, ZoomOut, Eye, Layers,
-  RotateCcw, ShieldCheck, FileText, Image as ImageIcon, CheckCircle2, Plus, Minus, Eraser, X
+  Upload, Sparkles, Printer, Download, RefreshCw, Sliders, AlertTriangle, ZoomIn, ZoomOut, Eye, Layers,
+  RotateCcw, Image as Eraser, X
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import TouchUpModal from './TouchUpModal';
 import {
   PHOTO_PRESETS,
   PAPER_PRESETS,
   computeSheetLayout,
   convertTo300DpiPx,
-  convertFromPx,
   UnitType,
-  LayoutPlan,
-  PhotoCategoryPreset,
-  PaperSizePreset
+  LayoutPlan
 } from '@/lib/layoutEngine';
 import { env } from '@/lib/env';
 
@@ -27,15 +23,15 @@ interface StudioWorkspaceProps {
 }
 
 const BG_SWATCHES = [
-  { label: 'Studio Sky Blue', hex: '#0099FF', border: 'border-sky-400' },
-  { label: 'Light Blue', hex: '#87CEEB', border: 'border-blue-300' },
-  { label: 'Pure White', hex: '#FFFFFF', border: 'border-white/70' },
-  { label: 'Light Grey', hex: '#E5E7EB', border: 'border-white/70' },
-  { label: 'Royal Blue', hex: '#1D4ED8', border: 'border-blue-700' },
-  { label: 'Crimson Red', hex: '#B91C1C', border: 'border-red-700' },
+  { label: 'আকাশি নীল', hex: '#0099FF', border: 'border-sky-400' },
+  { label: 'হালকা নীল', hex: '#87CEEB', border: 'border-blue-300' },
+  { label: 'সাদা', hex: '#FFFFFF', border: 'border-white/70' },
+  { label: 'হালকা ধূসর', hex: '#E5E7EB', border: 'border-white/70' },
+  { label: 'গাঢ় নীল', hex: '#1D4ED8', border: 'border-blue-700' },
+  { label: 'লাল', hex: '#B91C1C', border: 'border-red-700' },
 ];
 
-export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: StudioWorkspaceProps) {
+export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspaceProps) {
   // Input Photo State
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [rawPreviewUrl, setRawPreviewUrl] = useState<string | null>(null);
@@ -316,7 +312,7 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
     }
   };
 
-  // Direct Silent Print Execution
+  // সরাসরি প্রিন্ট করুন Execution
   const handleDirectSilentPrint = async () => {
     if (!agentConnected || !socketRef.current) {
       alert('প্রিন্টার প্রস্তুত নয়। দোকানের সহায়তা নিন।');
@@ -344,7 +340,7 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
     }
   };
 
-  // Download 300 DPI Canvas as JPEG
+  // ছবি ডাউনলোড করুন Canvas as JPEG
   const handleDownloadSheet = () => {
     const canvas = document.getElementById('sheet-canvas') as HTMLCanvasElement;
     if (!canvas) return;
@@ -358,21 +354,21 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
   const activePhotoSource = processedUrl || rawPreviewUrl;
 
   return (
-    <div className="flex h-screen w-full bg-white/40 text-[var(--color-text-dark)] overflow-hidden font-sans select-none">
+    <div className="flex w-full flex-col bg-white/40 font-sans text-text-dark lg:h-screen lg:flex-row lg:overflow-hidden">
       {/* ── LEFT PANEL: STUDIO CONTROLS ────────────────────────────── */}
-      <div className="w-[500px] border-r border-white/60 bg-white/70 flex flex-col h-full overflow-y-auto p-5 space-y-6">
+      <div className="flex w-full flex-col space-y-6 border-b border-white/60 bg-white/70 p-4 sm:p-5 lg:h-full lg:w-[500px] lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-white/60 pb-4">
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-[var(--color-text-dark)] flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-[var(--color-primary)]" />
-              Automated Photo Studio
+            <h1 className="text-xl font-bold tracking-tight text-text-dark flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-primary-dark" />
+              ছবি তৈরির প্রো স্টুডিও
             </h1>
             <p className="text-xs opacity-80 mt-0.5">
-              Photoshop Automation • 300 DPI Biometric Kiosk
+              অপারেটরের জন্য • 300 DPI ছাপার মাপে তৈরি
             </p>
           </div>
-          <span className="text-[11px] font-mono px-2 py-1 rounded bg-white/80 border border-white/70 text-[var(--color-primary)]">
+          <span className="text-xs font-mono px-2 py-1 rounded bg-white/80 border border-white/70 text-primary-dark">
             {initialKioskId}
           </span>
         </div>
@@ -382,7 +378,7 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
           onDragOver={(e) => e.preventDefault()}
           onDrop={handleDrop}
           onClick={() => fileInputRef.current?.click()}
-          className="border-2 border-dashed border-white/70 hover:border-[var(--color-primary)] rounded-xl p-5 text-center cursor-pointer transition bg-white/40/60 group relative overflow-hidden"
+          className="border-2 border-dashed border-white/70 hover:border-primary rounded-xl p-5 text-center cursor-pointer transition bg-white/40 group relative overflow-hidden"
         >
           <input
             type="file"
@@ -395,46 +391,46 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
             <div className="flex items-center gap-4 text-left">
               <img
                 src={rawPreviewUrl}
-                alt="Source"
+                alt="দেওয়া ছবি"
                 className="w-16 h-20 object-cover rounded-lg border border-white/70 shadow-md"
               />
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold truncate text-[var(--color-text-dark)]">
-                  {selectedFile?.name || 'Uploaded Portrait'}
+                <p className="text-sm font-semibold truncate text-text-dark">
+                  {selectedFile?.name || 'দেওয়া ছবি'}
                 </p>
                 <p className="text-xs opacity-80 mt-0.5">
-                  {(selectedFile?.size ? (selectedFile.size / 1024).toFixed(0) : '0')} KB • Ready for AI
+                  {(selectedFile?.size ? (selectedFile.size / 1024).toFixed(0) : '0')} KB • তৈরি করার জন্য প্রস্তুত
                 </p>
-                <span className="inline-block mt-1 text-[11px] text-[var(--color-primary)] hover:underline">
-                  Click to replace photo
+                <span className="inline-block mt-1 text-xs text-primary-dark hover:underline">
+                  ছবি বদলাতে চাপুন
                 </span>
               </div>
             </div>
           ) : (
             <div className="py-3">
-              <Upload className="w-9 h-9 text-[var(--color-primary)] mx-auto mb-2 group-hover:scale-110 transition" />
-              <p className="text-sm font-semibold text-[var(--color-text-dark)]">
-                Drop raw portrait photo here or Browse
+              <Upload className="w-9 h-9 text-primary-dark mx-auto mb-2 group-hover:scale-110 transition" />
+              <p className="text-sm font-semibold text-text-dark">
+                ছবি এখানে ছাড়ুন, বা চাপ দিয়ে বেছে নিন
               </p>
               <p className="text-xs opacity-70 mt-1">
-                Supports JPG, PNG, WEBP from DSLR, Webcam, or Mobile Phone
+                JPG, PNG, WEBP — ক্যামেরা বা মোবাইলের ছবি চলবে
               </p>
             </div>
           )}
         </div>
 
         {/* 2. Photo Size Category Presets & Custom Size Engine */}
-        <div className="space-y-3 bg-white/40/40 p-4 rounded-xl border border-white/60/80">
+        <div className="space-y-3 bg-white/40 p-4 rounded-xl border border-white/60">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-dark)] flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-[var(--color-primary)]" />
-              Photo Category & Dimensions
+            <label className="text-xs font-bold uppercase text-text-dark flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-primary-dark" />
+              ছবির ধরন ও মাপ
             </label>
             <button
               onClick={() => setIsCustomPhotoSize(!isCustomPhotoSize)}
-              className="text-xs font-medium text-[var(--color-primary)] hover:text-[var(--color-primary)] underline underline-offset-2"
+              className="text-xs font-medium text-primary-dark hover:text-primary-dark underline underline-offset-2"
             >
-              {isCustomPhotoSize ? 'Use Official Standards' : 'Custom Size Mode'}
+              {isCustomPhotoSize ? 'সরকারি মাপ ব্যবহার করুন' : 'নিজের মাপ দিন'}
             </button>
           </div>
 
@@ -447,7 +443,7 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
                   const p = PHOTO_PRESETS[e.target.value];
                   if (p?.defaultBgColor) setBgColor(p.defaultBgColor);
                 }}
-                className="w-full bg-white/80 border border-white/70 rounded-lg p-2.5 text-sm text-[var(--color-text-dark)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] font-medium"
+                className="w-full bg-white/80 border border-white/70 rounded-lg p-2.5 text-sm text-text-dark focus:outline-none focus:ring-2 focus:ring-primary font-medium"
               >
                 {Object.values(PHOTO_PRESETS).map((p) => (
                   <option key={p.id} value={p.id}>
@@ -455,7 +451,7 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
                   </option>
                 ))}
               </select>
-              <p className="text-[11px] opacity-80 px-1">
+              <p className="text-xs opacity-80 px-1">
                 300 DPI Locked: {photoWidthPx} × {photoHeightPx} px
               </p>
             </div>
@@ -463,7 +459,7 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
             <div className="space-y-2">
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <span className="text-[10px] opacity-80 uppercase">Width</span>
+                  <span className="text-xs opacity-80 uppercase">চওড়া</span>
                   <input
                     type="number"
                     step="0.1"
@@ -474,7 +470,7 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
                   />
                 </div>
                 <div>
-                  <span className="text-[10px] opacity-80 uppercase">Height</span>
+                  <span className="text-xs opacity-80 uppercase">লম্বা</span>
                   <input
                     type="number"
                     step="0.1"
@@ -485,19 +481,19 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
                   />
                 </div>
                 <div>
-                  <span className="text-[10px] opacity-80 uppercase">Unit</span>
+                  <span className="text-xs opacity-80 uppercase">একক</span>
                   <select
                     value={customUnit}
                     onChange={(e) => setCustomUnit(e.target.value as UnitType)}
                     className="w-full bg-white/80 border border-white/70 rounded-lg p-2 text-sm text-center font-medium mt-1"
                   >
                     <option value="mm">mm</option>
-                    <option value="in">Inches (in)</option>
-                    <option value="px">Pixels (px)</option>
+                    <option value="in">ইঞ্চি</option>
+                    <option value="px">পিক্সেল</option>
                   </select>
                 </div>
               </div>
-              <p className="text-[11px] text-emerald-400 px-1">
+              <p className="text-xs text-primary-dark px-1">
                 Exact 300 DPI Target: {photoWidthPx} × {photoHeightPx} px
               </p>
             </div>
@@ -505,8 +501,8 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
         </div>
 
         {/* 3. Solid Studio Background Color */}
-        <div className="space-y-2.5 bg-white/40/40 p-4 rounded-xl border border-white/60/80">
-          <label className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-dark)]">
+        <div className="space-y-2.5 bg-white/40 p-4 rounded-xl border border-white/60">
+          <label className="text-xs font-bold uppercase text-text-dark">
             Studio Background Color & Lighting
           </label>
           <div className="flex items-center gap-2.5">
@@ -516,7 +512,7 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
                 onClick={() => setBgColor(swatch.hex)}
                 style={{ backgroundColor: swatch.hex }}
                 className={`w-8 h-8 rounded-full border-2 transition-transform ${bgColor.toUpperCase() === swatch.hex.toUpperCase()
-                    ? 'border-[var(--color-primary)] scale-125 shadow-lg'
+                    ? 'border-primary scale-125 shadow-lg'
                     : 'border-white/70 hover:scale-105'
                   }`}
                 title={swatch.label}
@@ -529,16 +525,16 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
                 onChange={(e) => setBgColor(e.target.value)}
                 className="w-8 h-8 rounded-full bg-transparent cursor-pointer border border-white/70"
               />
-              <span className="text-xs font-mono text-[var(--color-text-dark)] uppercase">{bgColor}</span>
+              <span className="text-xs font-mono text-text-dark uppercase">{bgColor}</span>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/60/80">
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/60">
             <button
               onClick={() => setBackdropStyle('studio_flash')}
               className={`py-1.5 px-2 rounded-lg text-xs font-semibold border transition ${backdropStyle === 'studio_flash'
-                  ? 'bg-[var(--color-primary)]/30 border-[var(--color-primary)] text-[var(--color-primary)]'
-                  : 'bg-white/60 border-white/70 opacity-80 hover:text-[var(--color-text-dark)]'
+                  ? 'bg-primary/30 border-primary text-primary-dark'
+                  : 'bg-white/60 border-white/70 opacity-80 hover:text-text-dark'
                 }`}
             >
               💡 Studio Flash (Radial)
@@ -546,8 +542,8 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
             <button
               onClick={() => setBackdropStyle('flat')}
               className={`py-1.5 px-2 rounded-lg text-xs font-semibold border transition ${backdropStyle === 'flat'
-                  ? 'bg-[var(--color-primary)]/30 border-[var(--color-primary)] text-[var(--color-primary)]'
-                  : 'bg-white/60 border-white/70 opacity-80 hover:text-[var(--color-text-dark)]'
+                  ? 'bg-primary/30 border-primary text-primary-dark'
+                  : 'bg-white/60 border-white/70 opacity-80 hover:text-text-dark'
                 }`}
             >
               🎨 Pure Flat Color
@@ -555,28 +551,28 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
           </div>
         </div>
 
-        {/* 3.1 Formal Attire / Suit Dressing */}
-        <div className="space-y-2.5 bg-white/40/40 p-4 rounded-xl border border-white/60/80">
+        {/* 3.1 পোশাক বদলান */}
+        <div className="space-y-2.5 bg-white/40 p-4 rounded-xl border border-white/60">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-dark)] flex items-center gap-1.5">
-              <span>👔</span> Formal Attire / Suit Dressing
+            <label className="text-xs font-bold uppercase text-text-dark flex items-center gap-1.5">
+              <span>👔</span> পোশাক বদলান
             </label>
-            <span className="text-[10px] text-[var(--color-primary)] font-mono">Auto Fit & Tie</span>
+            <span className="text-xs text-primary-dark font-mono">স্বয়ংক্রিয়ভাবে বসবে</span>
           </div>
           <div className="grid grid-cols-2 gap-2 text-xs">
             {[
-              { id: 'suit_navy', label: 'Navy Suit & Tie', icon: '👔' },
-              { id: 'suit_black', label: 'Black Formal Blazer', icon: '🤵' },
-              { id: 'suit_female', label: 'Female Blazer', icon: '👩‍💼' },
-              { id: 'panjabi', label: 'Panjabi & Vest', icon: '🥻' },
-              { id: 'none', label: 'Original Clothes', icon: '👕' },
+              { id: 'suit_navy', label: 'নেভি স্যুট ও টাই', icon: '👔' },
+              { id: 'suit_black', label: 'কালো ব্লেজার', icon: '🤵' },
+              { id: 'suit_female', label: 'মহিলাদের ব্লেজার', icon: '👩‍💼' },
+              { id: 'panjabi', label: 'পাঞ্জাবি ও কটি', icon: '🥻' },
+              { id: 'none', label: 'আসল পোশাকই থাকুক', icon: '👕' },
             ].map((s) => (
               <button
                 key={s.id}
                 onClick={() => setSuitType(s.id)}
                 className={`py-2 px-2.5 rounded-lg border font-medium flex items-center gap-1.5 transition text-left ${suitType === s.id
-                    ? 'bg-[var(--color-primary)]/30 border-[var(--color-primary)] text-[var(--color-primary)] shadow'
-                    : 'bg-white/60 border-white/70 opacity-80 hover:text-[var(--color-text-dark)] hover:border-white/70'
+                    ? 'bg-primary/30 border-primary text-primary-dark shadow'
+                    : 'bg-white/60 border-white/70 opacity-80 hover:text-text-dark hover:border-white/70'
                   }`}
               >
                 <span>{s.icon}</span>
@@ -587,15 +583,15 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
         </div>
 
         {/* 4. Auto-Retouch & Print Optimization Sliders */}
-        <div className="space-y-3 bg-white/40/40 p-4 rounded-xl border border-white/60/80">
+        <div className="space-y-3 bg-white/40 p-4 rounded-xl border border-white/60">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-dark)] flex items-center gap-1.5">
-              <Sliders className="w-3.5 h-3.5 text-[var(--color-primary)]" />
+            <label className="text-xs font-bold uppercase text-text-dark flex items-center gap-1.5">
+              <Sliders className="w-3.5 h-3.5 text-primary-dark" />
               Auto-Retouch & Color Boost
             </label>
             <button
               onClick={resetToAutoRetouch}
-              className="text-xs opacity-80 hover:text-[var(--color-primary)] flex items-center gap-1"
+              className="text-xs opacity-80 hover:text-primary-dark flex items-center gap-1"
             >
               <RotateCcw className="w-3 h-3" />
               Reset Auto
@@ -605,7 +601,7 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
           <div className="space-y-2 text-xs">
             <div className="flex items-center justify-between">
               <span className="opacity-80">উজ্জ্বলতা</span>
-              <span className="font-mono text-[var(--color-primary)]">+{brightness}%</span>
+              <span className="font-mono text-primary-dark">+{brightness}%</span>
             </div>
             <input
               type="range"
@@ -613,12 +609,12 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
               max={30}
               value={brightness}
               onChange={(e) => setBrightness(parseInt(e.target.value))}
-              className="w-full accent-[var(--color-primary)]"
+              className="w-full accent-primary"
             />
 
             <div className="flex items-center justify-between pt-1">
               <span className="opacity-80">কনট্রাস্ট</span>
-              <span className="font-mono text-[var(--color-primary)]">+{contrast}%</span>
+              <span className="font-mono text-primary-dark">+{contrast}%</span>
             </div>
             <input
               type="range"
@@ -626,21 +622,21 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
               max={30}
               value={contrast}
               onChange={(e) => setContrast(parseInt(e.target.value))}
-              className="w-full accent-[var(--color-primary)]"
+              className="w-full accent-primary"
             />
           </div>
         </div>
 
         {/* 5. Paper Presets, Copy Count & Auto-Fill */}
-        <div className="space-y-3 bg-white/40/40 p-4 rounded-xl border border-white/60/80">
-          <label className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-dark)] flex items-center gap-1.5">
-            <Printer className="w-3.5 h-3.5 text-[var(--color-primary)]" />
+        <div className="space-y-3 bg-white/40 p-4 rounded-xl border border-white/60">
+          <label className="text-xs font-bold uppercase text-text-dark flex items-center gap-1.5">
+            <Printer className="w-3.5 h-3.5 text-primary-dark" />
             কাগজ ও কপি
           </label>
 
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <span className="text-[10px] opacity-80 uppercase">কাগজের মাপ</span>
+              <span className="text-xs opacity-80 uppercase">কাগজের মাপ</span>
               <select
                 value={paperId}
                 onChange={(e) => setPaperId(e.target.value)}
@@ -654,7 +650,7 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
               </select>
             </div>
             <div>
-              <span className="text-[10px] opacity-80 uppercase">কপি</span>
+              <span className="text-xs opacity-80 uppercase">কপি</span>
               <div className="flex items-center gap-1 mt-1">
                 <input
                   type="number"
@@ -666,7 +662,7 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
                 />
                 <button
                   onClick={() => setRequestedCopies(layoutPlan.maxCapacity)}
-                  className="px-2.5 py-2 bg-[var(--color-primary)] hover:bg-[var(--color-primary)] rounded-lg text-[11px] font-bold text-[var(--color-text-dark)] whitespace-nowrap shadow"
+                  className="btn-secondary min-h-12 whitespace-nowrap px-3 text-sm"
                   title="সর্বোচ্চ বসান"
                 >
                   সর্বোচ্চ বসান ({layoutPlan.maxCapacity})
@@ -675,27 +671,27 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-xs pt-2 border-t border-white/60/80">
+          <div className="flex items-center justify-between text-xs pt-2 border-t border-white/60">
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={drawBorder}
                 onChange={(e) => setDrawBorder(e.target.checked)}
-                className="rounded bg-white/80 border-white/70 text-[var(--color-primary)] focus:ring-0"
+                className="rounded bg-white/80 border-white/70 text-primary-dark focus:ring-0"
               />
-              <span className="text-[var(--color-text-dark)]">কাটার দাগ</span>
+              <span className="text-text-dark">কাটার দাগ</span>
             </label>
             <div className="flex items-center gap-1.5">
-              <span className="opacity-80 text-[11px]">ফাঁক:</span>
+              <span className="opacity-80 text-xs">ফাঁক:</span>
               <input
                 type="range"
                 min={1}
                 max={40}
                 value={cuttingGap}
                 onChange={(e) => setCuttingGap(parseInt(e.target.value))}
-                className="w-16 accent-[var(--color-primary)]"
+                className="w-16 accent-primary"
               />
-              <span className="font-mono text-[11px]">{cuttingGap}px</span>
+              <span className="font-mono text-xs">{cuttingGap}px</span>
             </div>
           </div>
         </div>
@@ -704,27 +700,26 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
         <button
           onClick={handleRunAiPipeline}
           disabled={!selectedFile || isProcessing}
-          className="w-full py-3.5 bg-gradient-to-r from-[var(--color-primary)] to-blue-600 hover:from-[var(--color-primary)] hover:to-blue-500 disabled:opacity-40 rounded-xl font-bold flex items-center justify-center gap-2 text-[var(--color-text-dark)] shadow-lg shadow-green-900/20 transition"
+          className="btn-primary min-h-14 w-full"
         >
           {isProcessing ? (
             <RefreshCw className="w-5 h-5 animate-spin" />
           ) : (
             <Sparkles className="w-5 h-5" />
           )}
-          {isProcessing ? 'Processing AI Matting...' : 'Run Automated Photoshop AI'}
+          {isProcessing ? 'ব্যাকগ্রাউন্ড সরানো হচ্ছে…' : 'ছবি তৈরি করুন'}
         </button>
 
         {/* Edge Review Warning Banner + Instant Brush Touch-Up */}
         {needsReview && (
           <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/40 space-y-2.5 text-xs">
-            <div className="flex items-start gap-2 text-amber-300">
+            <div className="flex items-start gap-2 text-amber-900">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
               <div>
-                <p className="font-bold text-amber-200">Manual Edge Review Recommended</p>
-                <p className="text-[11px] text-amber-300/90 mt-0.5">
-                  Envelope guard removed {removedAreaPct.toFixed(1)}% background clutter
-                  {removedMaxBlobPx > 0 ? ` (max blob ${removedMaxBlobPx}px)` : ''}.
-                  Check hair &amp; shoulder outline before printing.
+                <p className="font-bold text-amber-900">ছবির কিনারা যাচাই করুন</p>
+                <p className="text-sm text-amber-900 mt-0.5">
+                  ব্যাকগ্রাউন্ডের {removedAreaPct.toFixed(1)}% সরানো হয়েছে।
+                  ছাপার আগে চুল ও কাঁধের কিনারা দেখে নিন।
                 </p>
               </div>
             </div>
@@ -732,7 +727,7 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
               {foregroundRgbaUrl && (
                 <button
                   onClick={() => setIsTouchUpOpen(true)}
-                  className="flex-1 py-2 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-[var(--color-text-dark)] font-bold flex items-center justify-center gap-1.5 transition"
+                  className="btn-accent min-h-12 flex-1 text-sm"
                 >
                   <Eraser className="w-3.5 h-3.5" />
                   Fix Edges (Brush)
@@ -741,7 +736,7 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
               {debugOverlayUrl && (
                 <button
                   onClick={() => setShowDebugModal(true)}
-                  className="py-2 px-3 rounded-lg bg-white/80 hover:bg-white/80 border border-white/70 text-[var(--color-text-dark)] font-medium flex items-center gap-1 transition"
+                  className="py-2 px-3 rounded-lg bg-white/80 hover:bg-white/80 border border-white/70 text-text-dark font-medium flex items-center gap-1 transition"
                 >
                   <Eye className="w-3.5 h-3.5" />
                   Inspect Mask
@@ -754,9 +749,9 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
         {!needsReview && foregroundRgbaUrl && (
           <button
             onClick={() => setIsTouchUpOpen(true)}
-            className="w-full py-2 px-3 rounded-xl bg-white/80 hover:bg-white/80 border border-white/70 text-xs font-semibold text-[var(--color-text-dark)] flex items-center justify-center gap-2 transition"
+            className="w-full py-2 px-3 rounded-xl bg-white/80 hover:bg-white/80 border border-white/70 text-xs font-semibold text-text-dark flex items-center justify-center gap-2 transition"
           >
-            <Eraser className="w-3.5 h-3.5 text-[var(--color-primary)]" />
+            <Eraser className="w-3.5 h-3.5 text-primary-dark" />
             Manual Brush Touch-Up (Eraser / Restore)
           </button>
         )}
@@ -767,15 +762,15 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span
-                className={`w-2.5 h-2.5 rounded-full ${visionOnline ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
+                className={`w-2.5 h-2.5 rounded-full ${visionOnline ? 'bg-primary animate-pulse' : 'bg-amber-500'
                   }`}
               />
-              <span className="text-[var(--color-text-dark)]">
+              <span className="text-text-dark">
                 {visionOnline ? 'ছবি তৈরির সার্ভিস প্রস্তুত' : 'একটু অপেক্ষা করুন'}
               </span>
             </div>
             {!visionOnline && (
-              <span className="text-[10px] text-amber-400 font-mono">
+              <span className="text-xs text-amber-400 font-mono">
                 start_vision_service.bat
               </span>
             )}
@@ -785,15 +780,15 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
           <div className="flex items-center justify-between border-t border-white/70 pt-2">
             <div className="flex items-center gap-2">
               <span
-                className={`w-2.5 h-2.5 rounded-full ${agentConnected ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'
+                className={`w-2.5 h-2.5 rounded-full ${agentConnected ? 'bg-primary animate-pulse' : 'bg-red-500'
                   }`}
               />
-              <span className="text-[var(--color-text-dark)]">
+              <span className="text-text-dark">
                 {agentConnected ? 'প্রিন্টার প্রস্তুত' : 'প্রিন্টার প্রস্তুত নয়'}
               </span>
             </div>
             {!agentConnected && (
-              <span className="text-[10px] opacity-70 font-mono">
+              <span className="text-xs opacity-70 font-mono">
                 node agent.js
               </span>
             )}
@@ -802,11 +797,11 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
       </div>
 
       {/* ── RIGHT PANEL: LIVE 300 DPI INTERACTIVE SHEET PREVIEW ────── */}
-      <div className="flex-1 flex flex-col h-full bg-white/40">
+      <div className="flex min-w-0 flex-1 flex-col bg-white/40 lg:h-full">
         {/* Top Control Bar */}
-        <div className="h-16 border-b border-white/60 px-6 flex items-center justify-between bg-white/70/60">
+        <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-white/60 bg-white/70 px-4 py-2 sm:px-6">
           <div className="flex items-center gap-3 text-xs font-mono">
-            <span className="px-3 py-1.5 rounded-lg bg-[var(--color-primary)]/10 text-[var(--color-primary)] border border-[var(--color-primary)]/20 font-semibold">
+            <span className="px-3 py-1.5 rounded-lg bg-primary/10 text-primary-dark border border-primary/20 font-semibold">
               {layoutPlan.statusBadge}
             </span>
           </div>
@@ -817,28 +812,28 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
                 onClick={() => setIsTouchUpOpen(true)}
                 className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition ${
                   needsReview
-                    ? 'bg-amber-500 hover:bg-amber-400 text-[var(--color-text-dark)] border-amber-400 font-bold animate-pulse'
-                    : 'bg-white/80 hover:bg-white/80 text-[var(--color-text-dark)] border-white/70'
+                    ? 'bg-amber-500 hover:bg-amber-400 text-text-dark border-amber-400 font-bold animate-pulse'
+                    : 'bg-white/80 hover:bg-white/80 text-text-dark border-white/70'
                 }`}
               >
                 <Eraser className="w-3.5 h-3.5" />
-                {needsReview ? 'Fix Flagged Edges' : 'Brush Touch-Up'}
+                {needsReview ? 'কিনারা ঠিক করুন' : 'ব্রাশ দিয়ে ঠিক করুন'}
               </button>
             )}
             {/* Zoom Controls */}
             <div className="flex items-center gap-1 bg-white/80 border border-white/70 rounded-lg p-1 text-xs">
               <button
                 onClick={() => setZoomScale((s) => Math.max(0.6, s - 0.1))}
-                className="p-1 hover:bg-white/80 rounded text-[var(--color-text-dark)]"
-                title="Zoom Out"
+                className="flex h-12 w-12 items-center justify-center rounded-lg text-text-dark hover:bg-white"
+                title="ছোট করে দেখুন" aria-label="ছোট করে দেখুন"
               >
                 <ZoomOut className="w-3.5 h-3.5" />
               </button>
               <span className="px-2 font-mono">{Math.round(zoomScale * 100)}%</span>
               <button
                 onClick={() => setZoomScale((s) => Math.min(1.8, s + 0.1))}
-                className="p-1 hover:bg-white/80 rounded text-[var(--color-text-dark)]"
-                title="Zoom In"
+                className="flex h-12 w-12 items-center justify-center rounded-lg text-text-dark hover:bg-white"
+                title="বড় করে দেখুন" aria-label="বড় করে দেখুন"
               >
                 <ZoomIn className="w-3.5 h-3.5" />
               </button>
@@ -849,22 +844,22 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
               className="px-3.5 py-2 bg-white/80 hover:bg-white/80 border border-white/70 rounded-lg text-xs font-medium flex items-center gap-1.5 transition"
             >
               <Download className="w-3.5 h-3.5" />
-              Download 300 DPI
+              ছবি ডাউনলোড করুন
             </button>
 
             <button
               onClick={handleDirectSilentPrint}
               disabled={isPrinting || !activePhotoSource}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 rounded-lg text-xs font-bold flex items-center gap-1.5 text-[var(--color-text-dark)] shadow-md shadow-emerald-600/20 transition"
+              className="btn-primary min-h-12 px-4 text-sm"
             >
               <Printer className="w-4 h-4" />
-              Direct Silent Print
+              সরাসরি প্রিন্ট করুন
             </button>
           </div>
         </div>
 
         {/* Center Stage: Exact 300 DPI Sheet Rendering */}
-        <div className="flex-1 overflow-auto p-10 flex items-center justify-center bg-zinc-950/80">
+        <div className="flex min-h-[60vh] flex-1 items-center justify-center overflow-auto bg-ink-950/80 p-4 sm:p-10">
           <div
             style={{
               width: `${(layoutPlan.paperWidthPx / 300) * 85 * zoomScale}px`,
@@ -895,13 +890,13 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
                   {activePhotoSource ? (
                     <img
                       src={activePhotoSource}
-                      alt="Placed"
+                      alt="সাজানো ছবি"
                       className="w-full h-full object-fill"
                     />
                   ) : (
-                    <div className="w-full h-full bg-white flex flex-col items-center justify-center opacity-80 text-[10px]">
+                    <div className="w-full h-full bg-white flex flex-col items-center justify-center opacity-80 text-xs">
                       <span>Slot #{slot.index + 1}</span>
-                      <span className="text-[8px] text-[var(--color-text-dark)]">
+                      <span className="text-xs text-text-dark">
                         {slot.width}x{slot.height}
                       </span>
                     </div>
@@ -943,23 +938,23 @@ export default function StudioWorkspace({ initialKioskId = '', onJobSuccess }: S
       )}
 
       {showDebugModal && debugOverlayUrl && (
-        <div className="fixed inset-0 z-50 bg-white/40/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-white/40 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white/70 border border-white/70 rounded-2xl max-w-xl w-full p-4 space-y-3 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-amber-300 flex items-center gap-2">
+              <h3 className="text-sm font-bold text-amber-900 flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4" />
-                Envelope Guard Mask Overlay
+                কিনারা যাচাইয়ের ছবি
               </h3>
               <button
                 onClick={() => setShowDebugModal(false)}
-                className="p-1.5 rounded-lg opacity-80 hover:text-[var(--color-text-dark)] hover:bg-white/80"
+                className="p-1.5 rounded-lg opacity-80 hover:text-text-dark hover:bg-white/80"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <img
               src={debugOverlayUrl}
-              alt="Envelope Diagnostic"
+              alt="কিনারা যাচাই"
               className="w-full rounded-xl border border-white/70"
             />
             <p className="text-xs opacity-80">

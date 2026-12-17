@@ -34,27 +34,27 @@ function SuccessContent() {
   }, [orderId, router]);
 
   const view = {
-    checking: { Icon: Clock, color: 'text-[var(--color-accent)]', title: 'পেমেন্ট যাচাই হচ্ছে…', body: 'একটু অপেক্ষা করুন। এই পেজ বন্ধ করবেন না, আবার টাকা দেবেন না।' },
-    paid: { Icon: CheckCircle2, color: 'text-[var(--color-primary)]', title: 'পেমেন্ট হয়ে গেছে!', body: 'আপনার অর্ডার প্রিন্টের লাইনে আছে। টোকেন/অবস্থা ট্র্যাক পেজে দেখুন।' },
-    pending: { Icon: Clock, color: 'text-[var(--color-accent)]', title: 'পেমেন্ট এখনো নিশ্চিত হয়নি', body: 'টাকা কেটে থাকলে আবার দেবেন না। কিছুক্ষণ পর অবস্থা দেখুন, বা দোকানের সহায়তা নিন।' },
+    checking: { Icon: Clock, color: 'text-accent-dark', title: 'পেমেন্ট যাচাই হচ্ছে…', body: 'একটু অপেক্ষা করুন। এই পেজ বন্ধ করবেন না, আবার টাকা দেবেন না।' },
+    paid: { Icon: CheckCircle2, color: 'text-primary-dark', title: 'পেমেন্ট হয়ে গেছে!', body: 'আপনার অর্ডার প্রিন্টের লাইনে আছে। টোকেন/অবস্থা ট্র্যাক পেজে দেখুন।' },
+    pending: { Icon: Clock, color: 'text-accent-dark', title: 'পেমেন্ট এখনো নিশ্চিত হয়নি', body: 'টাকা কেটে থাকলে আবার দেবেন না। কিছুক্ষণ পর অবস্থা দেখুন, বা দোকানের সহায়তা নিন।' },
     failed: { Icon: XCircle, color: 'text-red-600', title: 'পেমেন্ট হয়নি', body: 'আবার চেষ্টা করুন, বা দোকানে নগদে দিন।' },
   }[state];
   const { Icon } = view;
 
   return (
-    <main className="mx-auto w-full max-w-md px-4 py-10 text-center">
+    <div className="mx-auto w-full max-w-md px-4 py-10 text-center">
       <div className="glass-card p-8">
         <Icon className={`mx-auto h-16 w-16 ${view.color} ${state === 'checking' ? 'animate-pulse' : ''}`} aria-hidden />
         <h1 className="mt-4 text-3xl font-black" aria-live="polite">{view.title}</h1>
         <p className="mt-2 font-medium">{view.body}</p>
         {state !== 'checking' && (
           <button type="button" onClick={() => router.push(state === 'failed' ? `/checkout?orderId=${orderId}` : `/track?orderId=${orderId}`)}
-            className="mt-6 min-h-14 w-full rounded-2xl bg-[var(--color-primary)] font-black text-white">
+            className="btn-primary mt-6 min-h-14 w-full">
             {state === 'failed' ? 'আবার পেমেন্ট করুন' : 'অর্ডার ট্র্যাক করুন'}
           </button>
         )}
       </div>
-    </main>
+    </div>
   );
 }
 

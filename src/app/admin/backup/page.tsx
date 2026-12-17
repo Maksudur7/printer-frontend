@@ -189,14 +189,14 @@ export default function AdminBackupPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-3 mb-1">
-            <span className="px-3 py-1 bg-green-500/10 text-green-700 text-[10px] font-black uppercase tracking-widest rounded-full border border-green-500/20">
+            <span className="px-3 py-1 bg-secondary/30 text-primary-dark text-[11px] font-black uppercase rounded-full border border-primary/20">
               Plan 05 — Production Ready
             </span>
           </div>
           <h1 className="text-4xl font-black uppercase tracking-tighter">
-            Backup & <span className="text-[var(--color-primary)]">Recovery Center</span>
+            ব্যাকআপ ও <span className="text-primary-dark">পুনরুদ্ধার</span>
           </h1>
-          <p className="text-[10px] font-black uppercase tracking-[0.35em] opacity-40">
+          <p className="text-[11px] font-black uppercase tracking-[0.35em] opacity-70">
             Automated Nightly Backups, Cross-Layer Retention & Disaster Recovery
           </p>
         </div>
@@ -205,10 +205,10 @@ export default function AdminBackupPage() {
           <button
             onClick={fetchStats}
             disabled={loading}
-            className="p-3.5 glass-panel hover:bg-white/40 transition-all rounded-2xl flex items-center gap-2 text-xs font-black uppercase tracking-widest"
+            className="p-3.5 glass-panel hover:bg-white/40 transition-all rounded-2xl flex items-center gap-2 text-xs font-black uppercase"
           >
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
-            <span className="hidden sm:inline">Refresh</span>
+            <span className="hidden sm:inline">হালনাগাদ করুন</span>
           </button>
         </div>
       </div>
@@ -222,21 +222,21 @@ export default function AdminBackupPage() {
             exit={{ opacity: 0, y: -10 }}
             className={`p-4 rounded-2xl border flex items-center justify-between gap-3 text-xs font-bold ${
               statusMessage.type === 'success'
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-800'
-                : 'bg-rose-500/10 border-rose-500/30 text-rose-800'
+                ? 'bg-secondary/30 border-primary/30 text-primary-dark'
+                : 'bg-red-500/10 border-red-500/30 text-red-800'
             }`}
           >
             <div className="flex items-center gap-3">
               {statusMessage.type === 'success' ? (
-                <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
+                <CheckCircle2 size={18} className="text-primary-dark shrink-0" />
               ) : (
-                <AlertTriangle size={18} className="text-rose-600 shrink-0" />
+                <AlertTriangle size={18} className="text-red-600 shrink-0" />
               )}
               <span>{statusMessage.text}</span>
             </div>
             <button
               onClick={() => setStatusMessage(null)}
-              className="opacity-50 hover:opacity-100 text-xs uppercase"
+              className="opacity-75 hover:opacity-100 text-xs uppercase"
             >
               ✕
             </button>
@@ -251,17 +251,17 @@ export default function AdminBackupPage() {
           className="glass-card p-6 rounded-3xl border border-white/60 bg-white/40 backdrop-blur-xl relative overflow-hidden"
         >
           <div className="flex items-center justify-between mb-4">
-            <span className="text-[10px] font-black uppercase tracking-widest opacity-50">
+            <span className="text-[11px] font-black uppercase opacity-75">
               Total Snapshots
             </span>
-            <div className="w-10 h-10 rounded-2xl bg-[var(--color-primary)]/10 flex items-center justify-center text-[var(--color-primary)]">
+            <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary-dark">
               <Database size={20} />
             </div>
           </div>
           <div className="text-3xl font-black tracking-tight mb-1">
             {loading ? '...' : stats?.count ?? 0}
           </div>
-          <div className="text-[10px] font-bold text-gray-500">
+          <div className="text-[11px] font-bold text-ink-500">
             সর্বোচ্চ ৩০টি ব্যাকআপ সংরক্ষিত
           </div>
         </motion.div>
@@ -271,10 +271,10 @@ export default function AdminBackupPage() {
           className="glass-card p-6 rounded-3xl border border-white/60 bg-white/40 backdrop-blur-xl relative overflow-hidden"
         >
           <div className="flex items-center justify-between mb-4">
-            <span className="text-[10px] font-black uppercase tracking-widest opacity-50">
+            <span className="text-[11px] font-black uppercase opacity-75">
               Latest Backup
             </span>
-            <div className="w-10 h-10 rounded-2xl bg-[var(--color-accent)]/10 flex items-center justify-center text-[var(--color-accent)]">
+            <div className="w-10 h-10 rounded-2xl bg-accent/10 flex items-center justify-center text-accent-dark">
               <Clock size={20} />
             </div>
           </div>
@@ -288,7 +288,7 @@ export default function AdminBackupPage() {
                 })
               : 'কোনো ব্যাকআপ নেই'}
           </div>
-          <div className="text-[10px] font-bold text-[var(--color-accent)]">
+          <div className="text-[11px] font-bold text-accent-dark">
             {stats?.latest?.filename || 'Pending first run'}
           </div>
         </motion.div>
@@ -298,7 +298,7 @@ export default function AdminBackupPage() {
           className="glass-card p-6 rounded-3xl border border-white/60 bg-white/40 backdrop-blur-xl relative overflow-hidden"
         >
           <div className="flex items-center justify-between mb-4">
-            <span className="text-[10px] font-black uppercase tracking-widest opacity-50">
+            <span className="text-[11px] font-black uppercase opacity-75">
               Archive Size
             </span>
             <div className="w-10 h-10 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-600">
@@ -308,7 +308,7 @@ export default function AdminBackupPage() {
           <div className="text-3xl font-black tracking-tight mb-1">
             {loading ? '...' : stats?.latest ? `${stats.latest.sizeMb} MB` : '0 MB'}
           </div>
-          <div className="text-[10px] font-bold text-amber-600">
+          <div className="text-[11px] font-bold text-amber-600">
             Gzip Level 9 Compressed
           </div>
         </motion.div>
@@ -318,17 +318,17 @@ export default function AdminBackupPage() {
           className="glass-card p-6 rounded-3xl border border-white/60 bg-white/40 backdrop-blur-xl relative overflow-hidden"
         >
           <div className="flex items-center justify-between mb-4">
-            <span className="text-[10px] font-black uppercase tracking-widest opacity-50">
+            <span className="text-[11px] font-black uppercase opacity-75">
               Cron Health
             </span>
-            <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-600">
+            <div className="w-10 h-10 rounded-2xl bg-secondary/30 flex items-center justify-center text-primary-dark">
               <FolderSync size={20} />
             </div>
           </div>
-          <div className="text-xl font-black tracking-tight text-emerald-700 mb-1">
+          <div className="text-xl font-black tracking-tight text-primary-dark mb-1">
             Active 02:00 & 03:00
           </div>
-          <div className="text-[10px] font-bold text-emerald-600">
+          <div className="text-[11px] font-bold text-primary-dark">
             Nightly Cron Job সচল আছে
           </div>
         </motion.div>
@@ -338,10 +338,10 @@ export default function AdminBackupPage() {
       <div className="glass-card p-8 rounded-3xl border border-white/60 bg-white/40 backdrop-blur-xl flex flex-col md:flex-row items-center justify-between gap-6">
         <div>
           <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
-            <Layers className="text-[var(--color-primary)]" size={20} />
+            <Layers className="text-primary-dark" size={20} />
             ম্যানুয়াল ব্যাকআপ ও রিটেনশন অ্যাকশন
           </h2>
-          <p className="text-xs text-gray-600 mt-1">
+          <p className="text-xs text-ink-600 mt-1">
             জরুরি প্রয়োজনে বা যেকোনো সিস্টেম আপডেটের পূর্বে এখনই ব্যাকআপ নিন অথবা মেয়াদোত্তীর্ণ ফাইল মুছুন।
           </p>
         </div>
@@ -350,7 +350,7 @@ export default function AdminBackupPage() {
           <button
             onClick={handleCreateBackup}
             disabled={actionLoading !== null}
-            className="flex-1 md:flex-initial px-6 py-3.5 bg-[var(--color-primary)] hover:opacity-90 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg shadow-green-900/10 flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+            className="flex-1 md:flex-initial px-6 py-3.5 bg-primary hover:opacity-90 text-white rounded-2xl font-black text-xs uppercase shadow-lg shadow-primary/10 flex items-center justify-center gap-2 transition-all disabled:opacity-50"
           >
             {actionLoading === 'backup' ? (
               <Loader2 className="animate-spin" size={16} />
@@ -363,7 +363,7 @@ export default function AdminBackupPage() {
           <button
             onClick={handleRunCleanup}
             disabled={actionLoading !== null}
-            className="flex-1 md:flex-initial px-6 py-3.5 bg-orange-600 hover:bg-orange-700 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg shadow-orange-900/10 flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+            className="btn-accent flex-1 md:flex-initial"
           >
             {actionLoading === 'cleanup' ? (
               <Loader2 className="animate-spin" size={16} />
@@ -377,30 +377,30 @@ export default function AdminBackupPage() {
 
       {/* Retention Policy Matrix */}
       <div className="glass-card p-6 rounded-3xl border border-white/60 bg-white/30 backdrop-blur-md">
-        <h3 className="text-xs font-black uppercase tracking-widest mb-4 flex items-center gap-2 text-gray-700">
-          <Info size={16} className="text-[var(--color-primary)]" />
+        <h3 className="text-xs font-black uppercase mb-4 flex items-center gap-2 text-ink-700">
+          <Info size={16} className="text-primary-dark" />
           সিস্টেম রিটেনশন পলিসি বিবরণ (Retention Rules)
         </h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
           <div className="p-4 rounded-2xl bg-white/50 border border-white/60">
-            <span className="text-[9px] font-black uppercase tracking-wider text-rose-600">Privacy (৭ দিন)</span>
-            <p className="font-bold text-gray-900 mt-1">Original Photos</p>
-            <p className="text-[10px] text-gray-500 mt-0.5">গ্রাহকের নিরাপত্তা নিশ্চিত করতে ৭ দিনে ডিলিট হয়।</p>
+            <span className="text-[11px] font-black uppercase text-red-600">Privacy (৭ দিন)</span>
+            <p className="font-bold text-ink-900 mt-1">আসল ছবি</p>
+            <p className="text-[11px] text-ink-500 mt-0.5">গ্রাহকের নিরাপত্তা নিশ্চিত করতে ৭ দিনে ডিলিট হয়।</p>
           </div>
           <div className="p-4 rounded-2xl bg-white/50 border border-white/60">
-            <span className="text-[9px] font-black uppercase tracking-wider text-amber-600">Reprint (৩০ দিন)</span>
-            <p className="font-bold text-gray-900 mt-1">Processed Photos & 4R</p>
-            <p className="text-[10px] text-gray-500 mt-0.5">পুনরায় প্রিন্ট নেওয়ার জন্য ৩০ দিন পর্যন্ত রেডি থাকে।</p>
+            <span className="text-[11px] font-black uppercase text-amber-600">Reprint (৩০ দিন)</span>
+            <p className="font-bold text-ink-900 mt-1">Processed Photos & 4R</p>
+            <p className="text-[11px] text-ink-500 mt-0.5">পুনরায় প্রিন্ট নেওয়ার জন্য ৩০ দিন পর্যন্ত রেডি থাকে।</p>
           </div>
           <div className="p-4 rounded-2xl bg-white/50 border border-white/60">
-            <span className="text-[9px] font-black uppercase tracking-wider text-[var(--color-primary)]">Design/Doc (৯০ দিন)</span>
-            <p className="font-bold text-gray-900 mt-1">PDF & High-Res Prints</p>
-            <p className="text-[10px] text-gray-500 mt-0.5">ডিজাইন ও ডকুমেন্ট প্রিন্ট ফাইল ৯০ দিন সংরক্ষিত থাকে।</p>
+            <span className="text-[11px] font-black uppercase text-primary-dark">Design/Doc (৯০ দিন)</span>
+            <p className="font-bold text-ink-900 mt-1">PDF & High-Res Prints</p>
+            <p className="text-[11px] text-ink-500 mt-0.5">ডিজাইন ও ডকুমেন্ট প্রিন্ট ফাইল ৯০ দিন সংরক্ষিত থাকে।</p>
           </div>
           <div className="p-4 rounded-2xl bg-white/50 border border-white/60">
-            <span className="text-[9px] font-black uppercase tracking-wider text-emerald-600">Permanent (আজীবন)</span>
-            <p className="font-bold text-gray-900 mt-1">PostgreSQL DB Records</p>
-            <p className="text-[10px] text-gray-500 mt-0.5">সব অডিট লগ, আয় ও অর্ডার হিস্ট্রি স্থায়ীভাবে সুরক্ষিত।</p>
+            <span className="text-[11px] font-black uppercase text-primary-dark">Permanent (আজীবন)</span>
+            <p className="font-bold text-ink-900 mt-1">ডাটাবেসের রেকর্ড</p>
+            <p className="text-[11px] text-ink-500 mt-0.5">সব অডিট লগ, আয় ও অর্ডার হিস্ট্রি স্থায়ীভাবে সুরক্ষিত।</p>
           </div>
         </div>
       </div>
@@ -410,7 +410,7 @@ export default function AdminBackupPage() {
         <div className="p-6 border-b border-white/60 flex items-center justify-between">
           <div>
             <h3 className="text-lg font-black uppercase tracking-tight">সংরক্ষিত ব্যাকআপ তালিকা</h3>
-            <p className="text-[10px] font-black uppercase tracking-widest opacity-40">
+            <p className="text-[11px] font-black uppercase opacity-70">
               সর্বশেষ ব্যাকআপ ফাইলসমূহ ও রিস্টোর পয়েন্ট
             </p>
           </div>
@@ -421,13 +421,13 @@ export default function AdminBackupPage() {
 
         {loading ? (
           <div className="p-12 text-center flex flex-col items-center justify-center">
-            <Loader2 className="animate-spin text-[var(--color-primary)] mb-3" size={32} />
-            <span className="text-xs font-black uppercase tracking-widest opacity-40">
+            <Loader2 className="animate-spin text-primary-dark mb-3" size={32} />
+            <span className="text-xs font-black uppercase opacity-70">
               লোড হচ্ছে...
             </span>
           </div>
         ) : !stats?.files?.length ? (
-          <div className="p-12 text-center text-gray-500 text-xs font-bold">
+          <div className="p-12 text-center text-ink-500 text-xs font-bold">
             এখনও কোনো ব্যাকআপ তৈরি করা হয়নি। উপরের বোতাম চেপে প্রথম ব্যাকআপ তৈরি করুন।
           </div>
         ) : (
@@ -439,13 +439,13 @@ export default function AdminBackupPage() {
               >
                 <div className="flex items-center gap-4 min-w-0">
                   <div className="w-12 h-12 rounded-2xl bg-white/80 flex items-center justify-center border border-white/60 shrink-0">
-                    <FileArchive size={22} className="text-[var(--color-primary)]" />
+                    <FileArchive size={22} className="text-primary-dark" />
                   </div>
                   <div className="min-w-0">
-                    <div className="font-mono text-xs font-bold text-gray-900 truncate">
+                    <div className="font-mono text-xs font-bold text-ink-900 truncate">
                       {file.filename}
                     </div>
-                    <div className="flex items-center gap-3 mt-1 text-[10px] text-gray-500 font-medium">
+                    <div className="flex items-center gap-3 mt-1 text-[11px] text-ink-500 font-medium">
                       <span>📦 {file.sizeMb} MB</span>
                       <span>•</span>
                       <span>
@@ -455,7 +455,7 @@ export default function AdminBackupPage() {
                         })}
                       </span>
                       <span>•</span>
-                      <span className="uppercase px-2 py-0.5 rounded bg-gray-200/80 text-[9px] font-black">
+                      <span className="uppercase px-2 py-0.5 rounded bg-ink-200/80 text-[11px] font-black">
                         {file.type}
                       </span>
                     </div>
@@ -465,7 +465,7 @@ export default function AdminBackupPage() {
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     onClick={() => handleDownload(file.filename)}
-                    className="p-2.5 glass-panel hover:bg-white/80 text-gray-700 rounded-xl transition-all"
+                    className="p-2.5 glass-panel hover:bg-white/80 text-ink-700 rounded-xl transition-all"
                     title="ডাউনলোড করুন"
                   >
                     <Download size={16} />
@@ -476,7 +476,7 @@ export default function AdminBackupPage() {
                       setRestoreTarget(file.filename);
                       setRestoreConfirmText('');
                     }}
-                    className="px-4 py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-900 border border-amber-500/30 rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all"
+                    className="px-4 py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-900 border border-amber-500/30 rounded-xl text-xs font-black uppercase flex items-center gap-1.5 transition-all"
                     title="রিস্টোর করুন"
                   >
                     <RotateCcw size={14} />
@@ -485,7 +485,7 @@ export default function AdminBackupPage() {
 
                   <button
                     onClick={() => handleDelete(file.filename)}
-                    className="p-2.5 hover:bg-rose-500/20 text-rose-600 rounded-xl transition-all"
+                    className="p-2.5 hover:bg-red-500/20 text-red-600 rounded-xl transition-all"
                     title="মুছে ফেলুন"
                   >
                     <Trash2 size={16} />
@@ -508,17 +508,17 @@ export default function AdminBackupPage() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="modal-restore-title"
-              className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl border border-rose-200"
+              className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl border border-red-200"
             >
-              <div className="w-14 h-14 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mb-5">
+              <div className="w-14 h-14 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center mb-5">
                 <ShieldAlert size={32} />
               </div>
 
-              <h3 id="modal-restore-title" className="text-xl font-black text-gray-900 uppercase tracking-tight mb-2">
+              <h3 id="modal-restore-title" className="text-xl font-black text-ink-900 uppercase tracking-tight mb-2">
                 ডাটাবেজ রিস্টোর নিশ্চিতকরণ
               </h3>
 
-              <p className="text-xs text-gray-600 leading-relaxed mb-4">
+              <p className="text-xs text-ink-600 leading-relaxed mb-4">
                 আপনি <strong>"{restoreTarget}"</strong> ব্যাকআপ ফাইল থেকে ডাটাবেজ পুনরুদ্ধার করতে যাচ্ছেন। এর ফলে বর্তমান ডাটার উপর ব্যাকআপের ডাটা ওভাররাইট হতে পারে।
               </p>
 
@@ -531,7 +531,7 @@ export default function AdminBackupPage() {
                 value={restoreConfirmText}
                 onChange={(e) => setRestoreConfirmText(e.target.value)}
                 placeholder="RESTORE লিখুন"
-                className="w-full px-4 py-3 border border-gray-300 rounded-xl text-sm font-mono tracking-widest uppercase mb-5 focus:outline-none focus:ring-2 focus:ring-rose-500"
+                className="w-full px-4 py-3 border border-ink-300 rounded-xl text-sm font-mono uppercase mb-5 focus:outline-none focus:ring-2 focus:ring-red-500"
               />
 
               <div className="flex items-center gap-3">
@@ -540,7 +540,7 @@ export default function AdminBackupPage() {
                     setRestoreTarget(null);
                     setRestoreConfirmText('');
                   }}
-                  className="flex-1 py-3 text-xs font-black uppercase tracking-wider text-gray-600 hover:bg-gray-100 rounded-xl transition-all"
+                  className="flex-1 py-3 text-xs font-black uppercase text-ink-600 hover:bg-ink-100 rounded-xl transition-all"
                 >
                   বাতিল
                 </button>
@@ -551,7 +551,7 @@ export default function AdminBackupPage() {
                     restoreConfirmText !== 'RESTORE' ||
                     actionLoading === `restore-${restoreTarget}`
                   }
-                  className="flex-1 py-3 bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white text-xs font-black uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-rose-900/20"
+                  className="flex-1 py-3 bg-red-600 hover:bg-red-700 disabled:opacity-40 text-white text-xs font-black uppercase rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-red-900/20"
                 >
                   {actionLoading === `restore-${restoreTarget}` ? (
                     <Loader2 className="animate-spin" size={16} />

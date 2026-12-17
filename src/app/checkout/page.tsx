@@ -87,42 +87,42 @@ function CheckoutContent() {
 
   if (error) {
     return (
-      <main className="mx-auto w-full max-w-md px-4 py-10 text-center">
+      <div className="mx-auto w-full max-w-md px-4 py-10 text-center">
         <div className="glass-card p-8">
           <AlertTriangle className="mx-auto h-14 w-14 text-red-600" aria-hidden />
           <h1 className="mt-4 text-2xl font-black text-red-700">অর্ডার পাওয়া যায়নি</h1>
           <p role="alert" className="mt-2 font-medium">{error}</p>
-          <button type="button" onClick={() => router.replace('/search')} className="mt-6 min-h-14 w-full rounded-2xl bg-[var(--color-primary)] font-black text-white">টোকেন দিয়ে খুঁজুন</button>
+          <button type="button" onClick={() => router.replace('/search')} className="btn-primary mt-6 min-h-14 w-full">টোকেন দিয়ে খুঁজুন</button>
         </div>
-      </main>
+      </div>
     );
   }
 
   if (cashPending) {
     return (
-      <main className="mx-auto w-full max-w-md px-4 py-10 text-center">
+      <div className="mx-auto w-full max-w-md px-4 py-10 text-center">
         <div className="glass-card p-8">
-          <Ticket className="mx-auto h-14 w-14 text-[var(--color-primary)]" aria-hidden />
+          <Ticket className="mx-auto h-14 w-14 text-primary-dark" aria-hidden />
           <h1 className="mt-4 text-2xl font-black">দোকানে নগদ দিন</h1>
           <p className="mt-2 font-medium">টাকা এখনো নিশ্চিত হয়নি। দোকানে <strong>{order?.totalAmount !== undefined ? formatBdt(Number(order.totalAmount)) : '—'}</strong> দিয়ে বলুন নিশ্চিত করতে — তারপরই প্রিন্ট শুরু হবে।</p>
-          {token && <p className="mt-4 rounded-2xl bg-white/80 p-3 text-xl font-black tracking-widest">টোকেন: {token}</p>}
-          <button type="button" onClick={() => router.push(`/track?orderId=${orderId}`)} className="mt-6 min-h-14 w-full rounded-2xl bg-[var(--color-primary)] font-black text-white">অর্ডারের অবস্থা দেখুন</button>
+          {token && <p className="mt-4 rounded-2xl bg-white/80 p-3 text-xl font-black">টোকেন: {token}</p>}
+          <button type="button" onClick={() => router.push(`/track?orderId=${orderId}`)} className="btn-primary mt-6 min-h-14 w-full">অর্ডারের অবস্থা দেখুন</button>
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 py-6 pb-32">
-      <button type="button" onClick={() => router.back()} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-white/70 px-3 font-bold text-[var(--color-primary)]">
+    <div className="mx-auto w-full max-w-2xl px-4 py-6 pb-32">
+      <button type="button" onClick={() => router.back()} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-white/70 px-3 font-bold text-primary-dark">
         <ArrowLeft className="h-4 w-4" aria-hidden /> ফিরে যান
       </button>
-      <h1 className="mt-4 text-3xl font-black">পেমেন্ট <span className="text-[var(--color-accent)]">করুন</span></h1>
+      <h1 className="mt-4 text-3xl font-black">পেমেন্ট <span className="text-accent-dark">করুন</span></h1>
       <p className="mt-1 font-medium">দাম সার্ভার থেকে যাচাই করা। পেমেন্ট নিশ্চিত হলেই প্রিন্ট শুরু হবে।</p>
 
       <section aria-label="অর্ডারের বিবরণ" className="glass-card mt-5 p-5">
         <div className="flex items-center gap-3">
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary-dark">
             <Printer className="h-7 w-7" aria-hidden />
           </span>
           <div className="min-w-0">
@@ -130,19 +130,19 @@ function CheckoutContent() {
             <p className="font-medium">{order?.pageCount ? `${order.pageCount} পৃষ্ঠা × ` : ''}{order?.copyCount ?? 1} কপি{order?.paperSize ? ` · ${order.paperSize}` : ''}{order?.isColor ? ' · রঙিন' : ' · সাদা-কালো'}</p>
           </div>
         </div>
-        {token && <p className="mt-4 rounded-2xl bg-white/80 p-3 font-black tracking-widest">টোকেন: {token}</p>}
+        {token && <p className="mt-4 rounded-2xl bg-white/80 p-3 font-black">টোকেন: {token}</p>}
         <div className="mt-5 flex items-end justify-between border-t border-white/60 pt-4">
           <span className="font-black">মোট দাম</span>
-          <span className="text-4xl font-black text-[var(--color-accent)]">{order?.totalAmount !== undefined ? formatBdt(Number(order.totalAmount)) : '—'}</span>
+          <span className="text-4xl font-black text-accent-dark">{order?.totalAmount !== undefined ? formatBdt(Number(order.totalAmount)) : '—'}</span>
         </div>
       </section>
 
       {alreadyPaid ? (
         <section className="glass-card mt-4 p-5 text-center">
-          <CheckCircle2 className="mx-auto h-12 w-12 text-[var(--color-primary)]" aria-hidden />
+          <CheckCircle2 className="mx-auto h-12 w-12 text-primary-dark" aria-hidden />
           <h2 className="mt-2 text-xl font-black">পেমেন্ট হয়ে গেছে</h2>
           <p className="font-medium">আবার টাকা দিতে হবে না। প্রিন্টের অবস্থা দেখুন।</p>
-          <button type="button" onClick={() => router.push(`/track?orderId=${orderId}`)} className="mt-4 min-h-14 w-full rounded-2xl bg-[var(--color-primary)] font-black text-white">অর্ডার ট্র্যাক করুন</button>
+          <button type="button" onClick={() => router.push(`/track?orderId=${orderId}`)} className="btn-primary mt-4 min-h-14 w-full">অর্ডার ট্র্যাক করুন</button>
         </section>
       ) : (
         <section aria-label="পেমেন্ট মাধ্যম" className="glass-card mt-4 p-5">
@@ -154,13 +154,13 @@ function CheckoutContent() {
       )}
 
       {!alreadyPaid && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/60 bg-[var(--color-background)]/95 px-4 py-3 backdrop-blur">
+        <div className="sticky-action-bar">
           <div className="mx-auto flex w-full max-w-2xl items-center gap-3">
             <div className="shrink-0">
               <p className="text-xs font-black">মোট</p>
               <p className="text-2xl font-black">{order?.totalAmount !== undefined ? formatBdt(Number(order.totalAmount)) : '—'}</p>
             </div>
-            <button type="button" onClick={handlePay} disabled={paying || !selected} className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-[var(--color-accent)] px-4 text-lg font-black text-white disabled:opacity-50">
+            <button type="button" onClick={handlePay} disabled={paying || !selected} className="btn-primary min-h-14 flex-1 text-lg">
               {paying && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
               {paying ? 'অপেক্ষা করুন…' : selected === 'CASH' ? 'নগদে অর্ডার রাখুন' : 'পেমেন্ট করে প্রিন্ট করুন'}
             </button>
@@ -168,7 +168,7 @@ function CheckoutContent() {
           {!selected && <p className="mx-auto mt-1 w-full max-w-2xl font-medium">আগে পেমেন্ট মাধ্যম বেছে নিন।</p>}
         </div>
       )}
-    </main>
+    </div>
   );
 }
 

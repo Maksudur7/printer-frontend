@@ -20,7 +20,6 @@ import {
   CheckCircle2,
   Eye,
   ShieldCheck,
-  Sparkles,
   ChevronDown,
   Menu,
 } from 'lucide-react';
@@ -242,16 +241,16 @@ function UploadContent() {
     return (
       <div className="flex-1 flex items-center justify-center w-full px-6 py-16">
         <div className="glass-card p-10 text-center max-w-sm w-full relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-accent)]" />
-          <div className="w-24 h-24 rounded-[2rem] bg-[var(--color-accent)]/10 flex items-center justify-center mx-auto mb-6">
-            <QrCode size={48} className="text-[var(--color-accent)]" />
+          <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-primary to-accent" />
+          <div className="w-24 h-24 rounded-[2rem] bg-accent/10 flex items-center justify-center mx-auto mb-6">
+            <QrCode size={48} className="text-accent-dark" />
           </div>
           <h2 className="text-3xl font-black uppercase mb-3">স্ক্যান আবশ্যক</h2>
           <p className="text-sm opacity-70 mb-8 font-bold leading-relaxed">
             প্রিন্ট শুরু করতে অনুগ্রহ করে কিয়স্কে প্রদর্শিত QR কোডটি স্ক্যান করুন।
           </p>
-          <div className="flex items-center justify-center gap-2 text-xs font-black text-[var(--color-primary)] animate-pulse">
-            <Loader2 size={16} className="animate-spin" /> রিডাইরেক্ট হচ্ছে...
+          <div className="flex items-center justify-center gap-2 text-xs font-black text-primary-dark animate-pulse">
+            <Loader2 size={16} className="animate-spin" /> হোমে নেওয়া হচ্ছে…
           </div>
         </div>
       </div>
@@ -264,13 +263,13 @@ function UploadContent() {
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div className="flex items-center gap-2.5 bg-white/60 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/70 shadow-sm">
           <div className="relative flex h-2.5 w-2.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--color-primary)] opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[var(--color-primary)]"></span>
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span>
           </div>
-          <span className="text-[11px] font-bold text-[var(--color-text-dark)]/70 uppercase tracking-wider">
-            কিয়স্ক:
+          <span className="text-xs font-bold text-text-dark/70 uppercase">
+            দোকান:
           </span>
-          <span className="text-xs font-mono font-black text-[var(--color-primary)]">
+          <span className="text-xs font-mono font-black text-primary-dark">
             {deviceId}
           </span>
         </div>
@@ -279,20 +278,20 @@ function UploadContent() {
         <button
           type="button"
           onClick={openDrawer}
-          className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-white/70 hover:bg-white text-[var(--color-primary)] border border-white/80 shadow-sm transition-all duration-200 text-xs font-black active:scale-95 cursor-pointer"
+          className="flex min-h-12 items-center gap-2 px-4 rounded-2xl bg-white/70 hover:bg-white text-primary-dark border border-white/80 shadow-sm transition-all duration-200 text-sm font-black active:scale-95 cursor-pointer"
         >
           <Menu size={16} />
-          <span>সার্ভিস ড্রয়ার মেনু</span>
+          <span>সার্ভিস মেনু</span>
         </button>
       </div>
 
       {/* ── Page Header ── */}
       <div className="text-center mb-8">
         <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tighter mb-2">
-          ডকুমেন্ট আপলোড ও <span className="text-[var(--color-accent)]">প্রিন্ট</span>
+          ডকুমেন্ট আপলোড ও <span className="text-accent-dark">প্রিন্ট</span>
         </h1>
-        <p className="text-xs sm:text-sm font-bold opacity-60">
-          PDF, Word বা ছবি আপলোড করে সাইজ, রঙ ও পাতার সংখ্যা নির্বাচন করুন
+        <p className="text-sm font-bold text-text-dark/75">
+          ১. ফাইল দিন → ২. কাগজ ও রঙ বেছে নিন → ৩. দাম দেখে পেমেন্ট করুন
         </p>
       </div>
 
@@ -305,8 +304,8 @@ function UploadContent() {
           onDrop={onDrop}
           className={`glass-card p-6 sm:p-8 border-2 border-dashed transition-all cursor-pointer flex flex-col items-center justify-center gap-4 ${
             dragging
-              ? 'border-[var(--color-accent)] scale-[1.01] bg-white/60'
-              : 'border-white/60 hover:border-[var(--color-primary)]/50'
+              ? 'border-accent scale-[1.01] bg-white/60'
+              : 'border-white/60 hover:border-primary/50'
           }`}
         >
           <input
@@ -322,8 +321,8 @@ function UploadContent() {
 
           {isParsing ? (
             <div className="flex flex-col items-center gap-3 py-4">
-              <Loader2 className="animate-spin text-[var(--color-primary)]" size={44} />
-              <p className="font-black uppercase tracking-widest text-xs text-[var(--color-primary)]">
+              <Loader2 className="animate-spin text-primary-dark" size={44} />
+              <p className="font-black uppercase text-xs text-primary-dark">
                 ফাইল পড়া হচ্ছে...
               </p>
             </div>
@@ -342,26 +341,26 @@ function UploadContent() {
                   />
                 ) : (
                   /* PDF Icon Preview */
-                  <div className="flex flex-col items-center justify-center text-[var(--color-primary)]">
+                  <div className="flex flex-col items-center justify-center text-primary-dark">
                     <FileText size={36} />
-                    <span className="text-[10px] font-black uppercase font-mono mt-0.5">PDF</span>
+                    <span className="text-xs font-black uppercase font-mono mt-0.5">PDF</span>
                   </div>
                 )}
                 {/* Format pill badge */}
-                <span className="absolute bottom-1 right-1 bg-[#1A2E0D]/80 backdrop-blur-xs text-white text-[9px] font-mono font-black px-1.5 py-0.5 rounded uppercase">
+                <span className="absolute bottom-1 right-1 bg-text-dark/80 backdrop-blur-xs text-white text-xs font-mono font-black px-1.5 py-0.5 rounded uppercase">
                   {file.name.split('.').pop()?.toUpperCase()}
                 </span>
               </div>
 
               {/* File Info */}
               <div className="flex-1 min-w-0">
-                <p className="text-base sm:text-lg font-black text-[var(--color-text-dark)] truncate mb-1">
+                <p className="text-base sm:text-lg font-black text-text-dark truncate mb-1">
                   {file.name}
                 </p>
-                <p className="text-xs font-bold text-[var(--color-text-dark)]/60 uppercase tracking-wider mb-2">
-                  {(file.size / 1024 / 1024).toFixed(2)} MB • {pageCount} {pageCount === 1 ? 'Page' : 'Pages'}
+                <p className="text-xs font-bold text-text-dark/75 uppercase mb-2">
+                  {(file.size / 1024 / 1024).toFixed(2)} MB • {pageCount} পৃষ্ঠা
                 </p>
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-black text-[var(--color-primary)] bg-[var(--color-primary)]/10 px-2.5 py-0.5 rounded-full">
+                <div className="inline-flex items-center gap-1.5 text-xs font-black text-primary-dark bg-primary/10 px-2.5 py-0.5 rounded-full">
                   <CheckCircle2 size={13} />
                   <span>প্রিন্টের জন্য ফাইল প্রস্তুত</span>
                 </div>
@@ -373,7 +372,7 @@ function UploadContent() {
                 onClick={handleClearFile}
                 aria-label="ফাইল মুছুন"
                 title="ফাইল মুছুন"
-                className="w-11 h-11 flex items-center justify-center bg-red-100 hover:bg-red-200 text-red-600 rounded-2xl transition-colors shadow-sm shrink-0 active:scale-95"
+                className="w-12 h-12 flex items-center justify-center bg-red-100 hover:bg-red-200 text-red-600 rounded-2xl transition-colors shadow-sm shrink-0 active:scale-95"
               >
                 <X size={20} />
               </button>
@@ -381,21 +380,24 @@ function UploadContent() {
           ) : (
             /* Empty Dropzone Notice */
             <div className="text-center py-4">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 bg-white/70 rounded-full flex items-center justify-center mx-auto mb-4 shadow-md text-[var(--color-primary)]">
+              <div className="w-16 h-16 sm:w-20 sm:h-20 bg-white/70 rounded-full flex items-center justify-center mx-auto mb-4 shadow-md text-primary-dark">
                 <UploadCloud size={38} />
               </div>
-              <p className="text-lg sm:text-xl font-black text-[var(--color-text-dark)] mb-1">
-                ক্লিক করুন অথবা ফাইল ড্রপ করুন
+              <p className="text-lg sm:text-xl font-black text-text-dark mb-1">
+                ফাইল বেছে নিন
               </p>
-              <p className="text-xs font-bold text-[var(--color-text-dark)]/50 uppercase tracking-widest">
+              <p className="text-sm font-bold text-text-dark/75">
                 PDF, JPG, PNG, WEBP (সর্বোচ্চ 50MB)
               </p>
+              <button type="button" onClick={(e) => { e.stopPropagation(); inputRef.current?.click(); }} className="btn-primary mt-4">
+                ফাইল বেছে নিন
+              </button>
             </div>
           )}
         </div>
 
         {fileError && (
-          <div className="flex items-center gap-2 text-red-600 bg-red-50 p-4 rounded-2xl border border-red-100 text-sm font-bold shadow-sm">
+          <div role="alert" className="flex items-center gap-2 text-red-700 bg-red-50 p-4 rounded-2xl border border-red-100 text-sm font-bold shadow-sm">
             <AlertCircle size={20} className="shrink-0" />
             <span>{fileError}</span>
           </div>
@@ -405,20 +407,20 @@ function UploadContent() {
         <div className="glass-card p-6 space-y-4">
           <div className="flex items-center justify-between border-b border-white/40 pb-4">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[var(--color-primary)]/10 flex items-center justify-center text-[var(--color-primary)]">
+              <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center text-primary-dark">
                 <Layout size={20} />
               </div>
               <div>
-                <h3 className="text-sm font-black uppercase tracking-widest text-[var(--color-primary)]">
-                  কাগজের সাইজ (Paper Size)
+                <h3 className="text-sm font-black uppercase text-primary-dark">
+                  কাগজের সাইজ
                 </h3>
-                <p className="text-[11px] font-bold text-[var(--color-text-dark)]/50">
+                <p className="text-xs font-bold text-text-dark/75">
                   আপনার ডকুমেন্ট বা ছবির জন্য উপযুক্ত মাপ সিলেক্ট করুন
                 </p>
               </div>
             </div>
 
-            <span className="text-xs font-mono font-black text-[var(--color-primary)] bg-[var(--color-primary)]/10 px-3 py-1 rounded-xl">
+            <span className="text-xs font-mono font-black text-primary-dark bg-primary/10 px-3 py-1 rounded-xl">
               {selectedPaper.name}
             </span>
           </div>
@@ -432,28 +434,28 @@ function UploadContent() {
               id="paper-size-select"
               value={paperSize}
               onChange={(e) => setPaperSize(e.target.value)}
-              className="w-full appearance-none bg-white/70 hover:bg-white/90 border-2 border-white/80 focus:border-[var(--color-primary)] rounded-2xl px-5 py-4 pr-12 text-[#1A2E0D] font-bold text-sm sm:text-base outline-none transition-all shadow-sm cursor-pointer"
+              className="w-full appearance-none bg-white/70 hover:bg-white/90 border-2 border-white/80 focus:border-primary rounded-2xl px-5 py-4 pr-12 text-text-dark font-bold text-sm sm:text-base outline-none transition-all shadow-sm cursor-pointer"
             >
               {ALL_PAPER_SIZES.map((p) => (
-                <option key={p.id} value={p.id} className="text-[#1A2E0D] bg-white py-2 font-medium">
+                <option key={p.id} value={p.id} className="text-text-dark bg-white py-2 font-medium">
                   {p.name} — {p.subtitle}
                 </option>
               ))}
             </select>
-            <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-[var(--color-primary)]">
+            <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-primary-dark">
               <ChevronDown size={22} />
             </div>
           </div>
 
           {/* Paper Details Pill & Minimal 2 Fit Mode Buttons */}
           <div className="pt-2">
-            <div className="flex items-center justify-between mb-2.5 text-xs font-bold text-[var(--color-text-dark)]/70">
+            <div className="flex items-center justify-between mb-2.5 text-xs font-bold text-text-dark/70">
               <span className="flex items-center gap-1.5">
-                <ShieldCheck size={16} className="text-[var(--color-primary)]" />
+                <ShieldCheck size={16} className="text-primary-dark" />
                 মাপ: {selectedPaper.widthMm} mm × {selectedPaper.heightMm} mm
               </span>
-              <span className="text-[10px] font-black uppercase text-[var(--color-primary)] bg-[var(--color-primary)]/10 px-2 py-0.5 rounded-md">
-                {fitMode === 'fit' ? 'Fit to Page' : 'Fill Page'}
+              <span className="text-xs font-black uppercase text-primary-dark bg-primary/10 px-2 py-0.5 rounded-md">
+                {fitMode === 'fit' ? 'পুরো ফাইল দেখাবে' : 'পুরো কাগজ ভরবে'}
               </span>
             </div>
 
@@ -461,25 +463,27 @@ function UploadContent() {
               <button
                 type="button"
                 onClick={() => setFitMode('fit')}
-                className={`py-3 px-4 rounded-2xl text-xs sm:text-sm font-black transition-all flex items-center justify-center gap-1.5 border cursor-pointer active:scale-95 ${
+                aria-pressed={fitMode === 'fit'}
+                className={`min-h-12 px-4 rounded-2xl text-sm font-black transition-all flex items-center justify-center gap-1.5 border cursor-pointer active:scale-95 ${
                   fitMode === 'fit'
-                    ? 'bg-[var(--color-primary)] text-white border-[var(--color-primary)] shadow-md'
-                    : 'bg-white/50 hover:bg-white/80 text-[var(--color-text-dark)] border-white/80'
+                    ? 'bg-primary text-white border-primary shadow-md'
+                    : 'bg-white/50 hover:bg-white/80 text-text-dark border-white/80'
                 }`}
               >
-                <span>Fit to Page (ফিট)</span>
+                <span>পুরো ফাইল দেখাবে</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setFitMode('fill')}
-                className={`py-3 px-4 rounded-2xl text-xs sm:text-sm font-black transition-all flex items-center justify-center gap-1.5 border cursor-pointer active:scale-95 ${
+                aria-pressed={fitMode === 'fill'}
+                className={`min-h-12 px-4 rounded-2xl text-sm font-black transition-all flex items-center justify-center gap-1.5 border cursor-pointer active:scale-95 ${
                   fitMode === 'fill'
-                    ? 'bg-[var(--color-primary)] text-white border-[var(--color-primary)] shadow-md'
-                    : 'bg-white/50 hover:bg-white/80 text-[var(--color-text-dark)] border-white/80'
+                    ? 'bg-primary text-white border-primary shadow-md'
+                    : 'bg-white/50 hover:bg-white/80 text-text-dark border-white/80'
                 }`}
               >
-                <span>Fill Page (ফুল পেজ)</span>
+                <span>পুরো কাগজ ভরবে</span>
               </button>
             </div>
           </div>
@@ -490,17 +494,17 @@ function UploadContent() {
           <div className="glass-card p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-white/40 pb-3">
               <div className="flex items-center gap-2">
-                <Eye size={18} className="text-[var(--color-primary)]" />
-                <h3 className="text-xs font-black uppercase tracking-widest text-[var(--color-primary)]">
-                  লাইভ শিট প্রিন্ট প্রিভিউ
+                <Eye size={18} className="text-primary-dark" />
+                <h3 className="text-xs font-black uppercase text-primary-dark">
+                  প্রিন্টে যেমন দেখাবে
                 </h3>
               </div>
-              <span className="text-[11px] font-black text-[var(--color-primary)] bg-[var(--color-primary)]/10 px-3 py-1 rounded-xl">
+              <span className="text-xs font-black text-primary-dark bg-primary/10 px-3 py-1 rounded-xl">
                 {selectedPaper.name} • {orientation}
               </span>
             </div>
 
-            <div className="bg-[#1A2E0D]/5 rounded-3xl p-5 sm:p-6 flex flex-col items-center justify-center min-h-[240px] border border-white/60 overflow-hidden relative">
+            <div className="bg-text-dark/5 rounded-3xl p-5 sm:p-6 flex flex-col items-center justify-center min-h-[240px] border border-white/60 overflow-hidden relative">
               {/* Virtual Sheet Container */}
               <div
                 style={{
@@ -508,12 +512,12 @@ function UploadContent() {
                   maxHeight: '260px',
                   maxWidth: '100%',
                 }}
-                className="bg-white rounded-xl shadow-xl border border-gray-300 relative flex items-center justify-center p-3 overflow-hidden transition-all duration-300"
+                className="bg-white rounded-xl shadow-xl border border-ink-300 relative flex items-center justify-center p-3 overflow-hidden transition-all duration-300"
               >
                 {/* 5mm Safe Margin Line */}
-                <div className="absolute inset-2 border border-dashed border-[var(--color-primary)]/40 rounded pointer-events-none z-10 flex items-start justify-end p-1">
-                  <span className="text-[8px] font-black text-[var(--color-primary)] bg-white/90 px-1 rounded uppercase tracking-wider">
-                    5mm Safe Zone
+                <div className="absolute inset-2 border border-dashed border-primary/40 rounded pointer-events-none z-10 flex items-start justify-end p-1">
+                  <span className="text-xs font-black text-primary-dark bg-white/90 px-1 rounded uppercase">
+                    কিনারা থেকে ৫ মিমি ফাঁকা
                   </span>
                 </div>
 
@@ -526,19 +530,19 @@ function UploadContent() {
                   />
                 ) : (
                   <div className="text-center p-4">
-                    <FileText size={44} className="mx-auto text-[var(--color-primary)] opacity-40 mb-2" />
-                    <p className="text-xs font-black text-gray-800 truncate max-w-[180px]">{file.name}</p>
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">
-                      PDF ({pageCount} {pageCount === 1 ? 'Page' : 'Pages'})
+                    <FileText size={44} className="mx-auto text-primary-dark opacity-70 mb-2" />
+                    <p className="text-xs font-black text-ink-800 truncate max-w-[180px]">{file.name}</p>
+                    <p className="text-xs font-bold text-ink-400 uppercase mt-1">
+                      PDF ({pageCount} পৃষ্ঠা)
                     </p>
                   </div>
                 )}
               </div>
 
-              <p className="text-[11px] font-bold text-[var(--color-text-dark)]/60 mt-4 text-center">
+              <p className="text-xs font-bold text-text-dark/75 mt-4 text-center">
                 {fitMode === 'fit'
-                  ? '🔒 ফিট মোড: আপনার সম্পূর্ণ ফাইল কাগজের সীমানার ভেতরে সুন্দরভাবে প্রদর্শিত হবে।'
-                  : '⚠️ ফিল মোড: সম্পূর্ণ কাগজ পূরণ করতে সামান্য কিনারা ট্রিম হতে পারে।'}
+                  ? 'পুরো ফাইল কাগজের ভেতরে থাকবে, কিছু কাটা পড়বে না।'
+                  : 'পুরো কাগজ ভরবে, তবে ফাইলের কিনারা সামান্য কাটা পড়তে পারে।'}
               </p>
             </div>
           </div>
@@ -549,9 +553,9 @@ function UploadContent() {
           {/* Color & Orientation */}
           <div className="glass-card p-6 space-y-6">
             <div className="flex items-center gap-3 border-b border-white/40 pb-4">
-              <Palette size={20} className="text-[var(--color-primary)]" />
-              <h3 className="text-sm font-black uppercase tracking-widest text-[var(--color-primary)]">
-                রঙ ও ওরিয়েন্টেশন
+              <Palette size={20} className="text-primary-dark" />
+              <h3 className="text-sm font-black uppercase text-primary-dark">
+                রঙ ও কাগজের দিক
               </h3>
             </div>
 
@@ -560,40 +564,42 @@ function UploadContent() {
               <button
                 type="button"
                 onClick={() => setIsColor(false)}
-                className={`flex-1 py-3 text-xs font-black rounded-xl transition-all ${
+                aria-pressed={!isColor}
+                className={`min-h-12 flex-1 text-sm font-black rounded-xl transition-all ${
                   !isColor
-                    ? 'bg-[var(--color-primary)] text-white shadow-lg'
-                    : 'text-[var(--color-text-dark)]/60 hover:bg-white/40'
+                    ? 'bg-primary text-white shadow-lg'
+                    : 'text-text-dark/75 hover:bg-white/40'
                 }`}
               >
-                B&W{bwRate === null ? '' : ` (${formatBdt(bwRate)})`}
+                সাদা-কালো{bwRate === null ? '' : ` (${formatBdt(bwRate)}/পৃষ্ঠা)`}
               </button>
               <button
                 type="button"
                 onClick={() => setIsColor(true)}
-                className={`flex-1 py-3 text-xs font-black rounded-xl transition-all ${
+                aria-pressed={isColor}
+                className={`min-h-12 flex-1 text-sm font-black rounded-xl transition-all ${
                   isColor
-                    ? 'bg-[var(--color-accent)] text-white shadow-lg'
-                    : 'text-[var(--color-text-dark)]/60 hover:bg-white/40'
+                    ? 'bg-accent text-text-dark shadow-lg'
+                    : 'text-text-dark/75 hover:bg-white/40'
                 }`}
               >
-                COLOR{colorRate === null ? '' : ` (${formatBdt(colorRate)})`}
+                রঙিন{colorRate === null ? '' : ` (${formatBdt(colorRate)}/পৃষ্ঠা)`}
               </button>
             </div>
 
             {/* Orientation Toggle */}
             <div className="flex items-center justify-between glass-panel p-4">
               <div className="flex items-center gap-3">
-                <RotateCcw size={18} className="text-[var(--color-primary)]" />
+                <RotateCcw size={18} className="text-primary-dark" />
                 <span className="text-sm font-bold uppercase tracking-tight">
-                  {orientation === 'PORTRAIT' ? 'লম্বালম্বি (Portrait)' : 'আড়াআড়ি (Landscape)'}
+                  {orientation === 'PORTRAIT' ? 'লম্বালম্বি কাগজ' : 'আড়াআড়ি কাগজ'}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setOrientation(orientation === 'PORTRAIT' ? 'LANDSCAPE' : 'PORTRAIT')}
-                aria-label="Toggle orientation"
-                className="w-10 h-10 flex items-center justify-center bg-white/80 rounded-xl hover:rotate-90 transition-all duration-500 shadow-sm"
+                aria-label="কাগজের দিক বদলান"
+                className="w-12 h-12 flex items-center justify-center bg-white/80 rounded-xl hover:rotate-90 transition-all duration-500 shadow-sm"
               >
                 <RotateCcw size={18} />
               </button>
@@ -603,9 +609,9 @@ function UploadContent() {
           {/* Copies & Duplex */}
           <div className="glass-card p-6 space-y-6">
             <div className="flex items-center gap-3 border-b border-white/40 pb-4">
-              <Layers size={20} className="text-[var(--color-primary)]" />
-              <h3 className="text-sm font-black uppercase tracking-widest text-[var(--color-primary)]">
-                কপি সংখ্যা ও লেআউট
+              <Layers size={20} className="text-primary-dark" />
+              <h3 className="text-sm font-black uppercase text-primary-dark">
+                কপি ও পাশ
               </h3>
             </div>
 
@@ -614,19 +620,19 @@ function UploadContent() {
               <button
                 type="button"
                 onClick={() => setCopyCount(Math.max(1, copyCount - 1))}
-                aria-label="Decrease copies"
+                aria-label="কপি কমান"
                 className="w-12 h-12 flex items-center justify-center bg-white/80 rounded-xl shadow-sm hover:scale-105 transition-transform"
               >
                 <Minus size={20} />
               </button>
               <div className="text-center">
-                <p className="text-xs font-black text-[var(--color-primary)]/60 uppercase">Copies</p>
-                <p className="text-2xl font-black text-[var(--color-text-dark)]">{copyCount}</p>
+                <p className="text-sm font-black text-primary-dark">কপি</p>
+                <p className="text-2xl font-black text-text-dark">{copyCount}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setCopyCount(Math.min(50, copyCount + 1))}
-                aria-label="Increase copies"
+                aria-label="কপি বাড়ান"
                 className="w-12 h-12 flex items-center justify-center bg-white/80 rounded-xl shadow-sm hover:scale-105 transition-transform"
               >
                 <Plus size={20} />
@@ -636,22 +642,23 @@ function UploadContent() {
             {/* Duplex Toggle */}
             <div className="flex items-center justify-between glass-panel p-4">
               <div className="flex items-center gap-3">
-                <Layers size={18} className="text-[var(--color-primary)]" />
+                <Layers size={18} className="text-primary-dark" />
                 <span className="text-sm font-bold uppercase tracking-tight">
-                  {isDuplex ? 'ডাবল সাইড (Double Sided)' : 'এক পাশ (Single Sided)'}
+                  {isDuplex ? 'কাগজের দুই পাশে' : 'কাগজের এক পাশে'}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setIsDuplex(!isDuplex)}
-                aria-label="Toggle duplex"
-                className={`w-12 h-6 rounded-full transition-colors relative ${
-                  isDuplex ? 'bg-[var(--color-primary)]' : 'bg-white/60'
+                role="switch" aria-checked={isDuplex}
+                aria-label="দুই পাশে প্রিন্ট চালু/বন্ধ করুন"
+                className={`h-12 w-16 shrink-0 rounded-full transition-colors relative ${
+                  isDuplex ? 'bg-primary' : 'bg-white/60'
                 }`}
               >
                 <span
-                  className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow-md transition-all ${
-                    isDuplex ? 'left-7' : 'left-1'
+                  className={`absolute top-2.5 h-7 w-7 bg-white rounded-full shadow-md transition-all ${
+                    isDuplex ? 'left-9' : 'left-2'
                   }`}
                 />
               </button>
@@ -663,17 +670,16 @@ function UploadContent() {
         <div className="glass-card p-6 sm:p-8 bg-gradient-to-r from-white/70 to-white/40">
           <div className="flex flex-col md:flex-row items-center justify-between gap-6">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40 mb-1">
+              <p className="text-xs font-black uppercase opacity-70 mb-1">
                 মোট প্রদেয় বিল
               </p>
               <div className="flex items-baseline gap-2">
-                <span className="text-4xl sm:text-5xl font-black text-[var(--color-primary)] tracking-tighter">
+                <span className="text-4xl sm:text-5xl font-black text-primary-dark tracking-tighter">
                   {total === null ? 'দাম লোড হচ্ছে…' : formatBdt(total)}
                 </span>
-                <span className="text-xs font-black opacity-40 uppercase tracking-widest">BDT</span>
               </div>
-              <p className="text-[11px] font-bold text-[var(--color-text-dark)]/60 mt-1">
-                কাগজ: {selectedPaper.name} • {orientation} • {copyCount} {copyCount === 1 ? 'Copy' : 'Copies'}
+              <p className="text-xs font-bold text-text-dark/75 mt-1">
+                কাগজ: {selectedPaper.name} • {orientation === 'PORTRAIT' ? 'লম্বালম্বি' : 'আড়াআড়ি'} • {copyCount} কপি • {pageCount} পৃষ্ঠা
               </p>
             </div>
 
@@ -684,7 +690,7 @@ function UploadContent() {
               type="button"
               onClick={handleSubmit}
               disabled={!file || uploading || pageCount === 0 || total === null}
-              className="btn-primary !py-5 !px-10 text-lg w-full md:w-auto shadow-2xl shadow-orange-500/30"
+              className="btn-primary min-h-14 px-10 text-lg w-full md:w-auto"
             >
               {uploading ? (
                 <span className="flex items-center gap-2">
@@ -701,6 +707,11 @@ function UploadContent() {
             </button>
           </div>
 
+          {!uploading && (!file || pageCount === 0 || total === null) && (
+            <p className="mt-3 text-center text-sm font-bold text-text-dark/75" aria-live="polite">
+              {!file ? 'আগে উপরে ফাইল বেছে নিন।' : pageCount === 0 ? 'ফাইলের পৃষ্ঠা পড়া যায়নি — অন্য ফাইল দিন, বা দোকানের সহায়তা নিন।' : 'দাম লোড হলে পেমেন্ট করা যাবে।'}
+            </p>
+          )}
           {uploadError && (
             <p className="mt-4 text-center text-xs font-black text-red-600 bg-red-50 py-2.5 rounded-xl border border-red-100">
               {uploadError}

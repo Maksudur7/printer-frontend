@@ -191,19 +191,19 @@ function PhotoStudioContent() {
   const orderDisabledReason = !phoneOk ? 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন' : '';
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 py-6">
-      <Link href={kioskId ? `/?kiosk=${encodeURIComponent(kioskId)}` : '/'} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-white/70 px-3 font-bold text-[var(--color-primary)]">
+    <div className="mx-auto w-full max-w-2xl px-4 py-6">
+      <Link href={kioskId ? `/?kiosk=${encodeURIComponent(kioskId)}` : '/'} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-white/70 px-3 font-bold text-primary-dark">
         <ArrowLeft className="h-4 w-4" /> হোম
       </Link>
-      <h1 className="mt-4 text-3xl font-black">ছবি <span className="text-[var(--color-accent)]">তৈরি করুন</span></h1>
-      <p className="mt-1 font-medium">পাসপোর্ট, NID, ফ্যামিলি — ছবি দিন, বাকিটা আমরা করছি। ছবি ২৪ ঘণ্টা পর মুছে যাবে।</p>
+      <h1 className="mt-4 text-3xl font-black">ছবি <span className="text-accent-dark">তৈরি করুন</span></h1>
+      <p className="mt-1 font-medium">পাসপোর্ট, NID, ফ্যামিলি — ছবি দিন, বাকিটা আমরা করছি।</p>
       {!kioskId && <p className="mt-3 rounded-2xl bg-white/70 p-3 font-bold">দোকানের QR কোড স্ক্যান করে এলে প্রিন্ট সরাসরি সেই দোকানেই হবে।</p>}
       {error && <p role="alert" className="mt-3 rounded-2xl bg-red-100 p-3 font-bold text-red-800">{error}</p>}
 
       <section className="mt-5 rounded-3xl bg-white/60 p-4">
         <h2 className="text-lg font-black">১. ছবি দিন</h2>
         <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
-        <button type="button" onClick={() => fileRef.current?.click()} className="mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--color-primary)] px-4 font-black text-white">
+        <button type="button" onClick={() => fileRef.current?.click()} className="btn-primary mt-3 min-h-14 w-full">
           {file ? <Camera className="h-5 w-5" /> : <Upload className="h-5 w-5" />}
           {file ? 'ছবি বদলান' : 'ছবি আপলোড / ক্যামেরা'}
         </button>
@@ -218,9 +218,9 @@ function PhotoStudioContent() {
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {PHOTO_TYPES.map((t, i) => (
             <button key={t.preset} type="button" aria-pressed={i === typeIdx} onClick={() => { setTypeIdx(i); setAi(null); }}
-              className={`min-h-14 rounded-2xl border-2 p-2 font-bold ${i === typeIdx ? 'border-[var(--color-primary)] bg-white' : 'border-transparent bg-white/50'}`}>
+              className={`min-h-14 rounded-2xl border-2 p-2 font-bold ${i === typeIdx ? 'border-primary bg-white' : 'border-transparent bg-white/50'}`}>
               {t.label}<span className="block text-xs font-medium">{t.spec}</span>
-              <span className="block text-xs font-black text-[var(--color-primary)]">
+              <span className="block text-xs font-black text-primary-dark">
                 {pricing?.photo.presets[t.preset]
                   ? formatBdt(pricing.photo.presets[t.preset].unitPrice)
                   : pricingError ? 'দাম জানা যাচ্ছে না' : 'দাম লোড হচ্ছে…'}
@@ -232,7 +232,7 @@ function PhotoStudioContent() {
         <div className="mt-2 flex flex-wrap gap-2">
           {BG_COLORS.map((c) => (
             <button key={c.hex} type="button" aria-label={c.name} aria-pressed={bgColor === c.hex} onClick={() => { setBgColor(c.hex); setAi(null); }}
-              className={`flex min-h-12 items-center gap-2 rounded-full border-2 bg-white px-3 font-bold ${bgColor === c.hex ? 'border-[var(--color-primary)]' : 'border-transparent'}`}>
+              className={`flex min-h-12 items-center gap-2 rounded-full border-2 bg-white px-3 font-bold ${bgColor === c.hex ? 'border-primary' : 'border-transparent'}`}>
               <span className="h-6 w-6 rounded-full border" style={{ background: c.hex }} />{c.name}
             </button>
           ))}
@@ -241,7 +241,7 @@ function PhotoStudioContent() {
         <div className="mt-2 flex flex-wrap gap-2">
           {BG_THEMES.map((t) => (
             <button key={t.id} type="button" aria-pressed={theme === t.id} onClick={() => { setTheme(t.id); setAi(null); }}
-              className={`min-h-12 rounded-full border-2 px-3 font-bold ${theme === t.id ? 'border-[var(--color-primary)] bg-white' : 'border-transparent bg-white/50'}`}>{t.label}</button>
+              className={`min-h-12 rounded-full border-2 px-3 font-bold ${theme === t.id ? 'border-primary bg-white' : 'border-transparent bg-white/50'}`}>{t.label}</button>
           ))}
         </div>
         {!isFamily && (
@@ -250,7 +250,7 @@ function PhotoStudioContent() {
             <div className="mt-2 flex flex-wrap gap-2">
               {SUITS.map((s) => (
                 <button key={s.id} type="button" aria-pressed={suit === s.id} onClick={() => { setSuit(s.id); setAi(null); }}
-                  className={`min-h-12 rounded-full border-2 px-3 font-bold ${suit === s.id ? 'border-[var(--color-primary)] bg-white' : 'border-transparent bg-white/50'}`}>{s.label}</button>
+                  className={`min-h-12 rounded-full border-2 px-3 font-bold ${suit === s.id ? 'border-primary bg-white' : 'border-transparent bg-white/50'}`}>{s.label}</button>
               ))}
             </div>
             {suit !== 'none' && ['passport', 'nid', 'us_visa'].includes(type.preset) && (
@@ -272,19 +272,19 @@ function PhotoStudioContent() {
         </div>
         {photoTotal !== null && (
           <p className="mt-2 text-lg font-black" aria-live="polite">
-            মোট দাম: <span className="text-[var(--color-accent)]">{formatBdt(photoTotal)}</span>
+            মোট দাম: <span className="text-accent-dark">{formatBdt(photoTotal)}</span>
             <span className="ml-2 text-sm font-medium">({formatBdt(presetPrice!)} × {copies} কপি)</span>
           </p>
         )}
         <button type="button" disabled={!file || processing} onClick={processPhoto}
-          className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--color-accent)] px-4 font-black text-white disabled:opacity-50">
+          className="btn-accent mt-4 min-h-14 w-full">
           <Sparkles className="h-5 w-5" />
           {processing ? 'ব্যাকগ্রাউন্ড সরানো হচ্ছে, একটু অপেক্ষা করুন…' : 'ছবি তৈরি করুন'}
         </button>
         {!file && <p className="mt-2 font-medium">আগে উপরে ছবি দিন।</p>}
         {processing && (
           <div className="mt-3" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="ছবি তৈরির অগ্রগতি">
-            <div className="h-3 overflow-hidden rounded-full bg-white/70"><div className="h-full rounded-full bg-[var(--color-primary)] transition-all" style={{ width: `${progress}%` }} /></div>
+            <div className="h-3 overflow-hidden rounded-full bg-white/70"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${progress}%` }} /></div>
             <p className="mt-1 font-medium" aria-live="polite">ব্যাকগ্রাউন্ড সরানো ও ছবি সাজানো হচ্ছে… {progress}%</p>
           </div>
         )}
@@ -305,7 +305,7 @@ function PhotoStudioContent() {
           </div>
           {originalUrl && (
             <label className="mt-3 block font-black">আগে / পরে মিলিয়ে দেখুন
-              <input type="range" min={0} max={100} value={compare} onChange={(e) => setCompare(Number(e.target.value))} className="mt-1 min-h-12 w-full accent-[var(--color-primary)]" aria-label="আগের ও পরের ছবি তুলনা" />
+              <input type="range" min={0} max={100} value={compare} onChange={(e) => setCompare(Number(e.target.value))} className="mt-1 min-h-12 w-full accent-primary" aria-label="আগের ও পরের ছবি তুলনা" />
             </label>
           )}
           {ai.needs_review && (
@@ -317,11 +317,12 @@ function PhotoStudioContent() {
             </div>
           )}
           <label className="mt-4 block font-black" htmlFor="phone">মোবাইল নম্বর</label>
-          <input id="phone" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" className="input-field mt-1" />
+          <input id="phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" aria-invalid={phone.length > 0 && !phoneOk} aria-describedby="phone-hint" className="input-field mt-1" />
+          <p id="phone-hint" className="hint">টোকেন ও অর্ডারের খবর এই নম্বরেই পাবেন।</p>
           <label className="mt-3 block font-black" htmlFor="name">নাম (ঐচ্ছিক)</label>
           <input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className="input-field mt-1" />
           <button type="button" disabled={!!orderDisabledReason || submitting || photoTotal === null} onClick={submitOrder}
-            className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--color-primary)] px-4 font-black text-white disabled:opacity-50">
+            className="btn-primary mt-4 min-h-14 w-full">
             <Check className="h-5 w-5" /> {submitting ? 'অর্ডার যাচ্ছে…' : photoTotal === null ? 'দাম লোড হচ্ছে…' : `পেমেন্টে যান (${formatBdt(photoTotal)})`}
           </button>
           {orderDisabledReason && <p className="mt-2 font-medium">{orderDisabledReason}</p>}
@@ -337,7 +338,7 @@ function PhotoStudioContent() {
           reviewReasons={ai.review_reasons ?? []} width={ai.width ?? type.w} height={ai.height ?? type.h}
           onApply={(blob, url) => { setEditedBlob(blob); setAi({ ...ai, image_base64: url }); setShowTouchUp(false); }} />
       )}
-    </main>
+    </div>
   );
 }
 

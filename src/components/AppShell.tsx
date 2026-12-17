@@ -13,21 +13,21 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   if (isAdmin) {
     return (
-      <main className="min-h-screen bg-gradient-to-br from-[#FFEF91] to-[#FDF6B2]">
+      <div className="min-h-screen bg-gradient-to-br from-background to-background-soft">
         <OfflineBanner />
         {children}
-      </main>
+      </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#FFEF91] to-[#d4f0a0]">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-background to-secondary-soft">
       <OfflineBanner />
       <Navbar />
       <Suspense fallback={null}>
         <SidebarDrawer />
       </Suspense>
-      <main className="flex-1">{children}</main>
+      <main id="main" className="flex-1 min-w-0">{children}</main>
       <Footer />
     </div>
   );

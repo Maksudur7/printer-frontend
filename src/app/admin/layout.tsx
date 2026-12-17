@@ -9,13 +9,53 @@ import {
 import { useAuthStore } from '@/store/useAuthStore';
 
 const MENU_ITEMS = [
-  { icon: LayoutDashboard, label: 'Overview', href: '/admin/dashboard' },
-  { icon: Printer, label: 'Kiosks', href: '/admin/kiosks' },
+  { icon: LayoutDashboard, label: 'সারসংক্ষেপ', href: '/admin/dashboard' },
+  { icon: Printer, label: 'দোকান / মেশিন', href: '/admin/kiosks' },
   { icon: ShieldAlert, label: 'ছবি যাচাই', href: '/admin/review' },
-  { icon: Users, label: 'User Mgmt', href: '/admin/users' },
-  { icon: Database, label: 'Backup & Recovery', href: '/admin/backup' },
-  { icon: Settings, label: 'Settings', href: '/admin/settings' },
+  { icon: Users, label: 'ব্যবহারকারী', href: '/admin/users' },
+  { icon: Database, label: 'ব্যাকআপ', href: '/admin/backup' },
+  { icon: Settings, label: 'সেটিংস', href: '/admin/settings' },
 ];
+
+
+function AdminNav({ pathname, onNavigate, onLogout }: {
+  pathname: string | null;
+  onNavigate: (href: string) => void;
+  onLogout: () => void;
+}) {
+  return (
+    <>
+      {MENU_ITEMS.map((item) => {
+        const Icon = item.icon;
+        const isActive = pathname === item.href;
+        return (
+          <button
+            key={item.href}
+            type="button"
+            aria-current={isActive ? 'page' : undefined}
+            onClick={() => onNavigate(item.href)}
+            className={`flex min-h-12 w-full items-center gap-4 rounded-2xl px-5 py-3 text-base font-bold transition ${
+              isActive
+                ? 'bg-primary text-white shadow-lg shadow-primary/20'
+                : 'text-text-dark hover:bg-white/50'
+            }`}
+          >
+            <Icon size={20} aria-hidden />
+            {item.label}
+          </button>
+        );
+      })}
+      <button
+        type="button"
+        onClick={onLogout}
+        className="flex min-h-12 w-full items-center gap-4 rounded-2xl px-5 py-3 text-base font-bold text-red-700 transition hover:bg-red-50"
+      >
+        <LogOut size={20} aria-hidden />
+        লগ আউট
+      </button>
+    </>
+  );
+}
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuthStore();
@@ -54,50 +94,25 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   if (!user) return null;
 
   return (
-    <div className="min-h-screen flex bg-[#FDF6B2]/30">
+    <div className="min-h-screen flex bg-background-soft/30">
       {/* Sidebar */}
       <aside className="w-72 hidden lg:flex flex-col border-r border-white/60 glass-card !rounded-none !bg-white/20 backdrop-blur-2xl sticky top-0 h-screen">
         <div className="p-8 border-b border-white/60">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-[var(--color-primary)] rounded-2xl flex items-center justify-center shadow-lg shadow-green-900/20">
+            <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center shadow-lg shadow-primary/20">
               <Printer className="text-white" size={24} />
             </div>
             <div>
-              <h2 className="text-xl font-black uppercase tracking-tighter leading-none">Smart<span className="text-[var(--color-primary)]">Print</span></h2>
-              <p className="text-[8px] font-black uppercase tracking-[0.3em] opacity-40">Command Center</p>
+              <h2 className="text-xl font-black uppercase tracking-tighter leading-none">Smart<span className="text-primary-dark">Print</span></h2>
+              <p className="text-[11px] font-black uppercase opacity-70">অ্যাডমিন প্যানেল</p>
             </div>
           </div>
         </div>
 
-        <nav className="flex-1 p-6 space-y-2">
-          {MENU_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const isActive = pathname === item.href;
-            return (
-              <button
-                key={item.href}
-                onClick={() => router.push(item.href)}
-                className={`w-full flex items-center gap-4 px-5 py-4 rounded-2xl transition-all duration-300 font-black uppercase tracking-widest text-[10px] ${isActive
-                  ? 'bg-[var(--color-primary)] text-white shadow-xl shadow-green-900/10 scale-[1.02]'
-                  : 'text-[var(--color-text-dark)] opacity-50 hover:bg-white/40 hover:opacity-100'
-                  }`}
-              >
-                <Icon size={18} />
-                {item.label}
-              </button>
-            );
-          })}
+        <nav aria-label="অ্যাডমিন মেনু" className="flex-1 space-y-2 p-6">
+          <AdminNav pathname={pathname} onNavigate={(href) => router.push(href)}
+            onLogout={() => { logout(); router.push('/admin/login'); }} />
         </nav>
-
-        <div className="p-6">
-          <button
-            onClick={() => { logout(); router.push('/admin/login'); }}
-            className="w-full flex items-center gap-4 px-5 py-4 rounded-2xl text-red-600 font-black uppercase tracking-widest text-[10px] hover:bg-red-50 transition-all"
-          >
-            <LogOut size={18} />
-            Sign Out
-          </button>
-        </div>
       </aside>
 
       {/* Main Content */}
@@ -109,14 +124,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <button
               type="button"
               className="lg:hidden p-3 glass-panel"
-              aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-label={mobileNavOpen ? 'মেনু বন্ধ করুন' : 'মেনু খুলুন'}
               aria-expanded={mobileNavOpen}
               onClick={() => setMobileNavOpen((v) => !v)}
             >
               {mobileNavOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
             <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tighter">
-              {MENU_ITEMS.find(i => i.href === pathname)?.label || 'Admin'}
+              {MENU_ITEMS.find(i => i.href === pathname)?.label || 'অ্যাডমিন'}
             </h1>
           </div>
 
@@ -125,44 +140,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <div className="flex items-center gap-4 pl-6 border-l border-white/60">
               <div className="text-right hidden sm:block">
                 <p className="text-xs font-black uppercase tracking-tighter leading-none mb-1">{user.name}</p>
-                <p className="text-[8px] font-black uppercase tracking-widest text-[var(--color-primary)] opacity-60">{user.role}</p>
+                <p className="text-[11px] font-black uppercase text-primary-dark opacity-60">{user.role}</p>
               </div>
-              <div className="w-12 h-12 bg-[var(--color-secondary)]/20 rounded-2xl flex items-center justify-center border border-white/60">
-                <UserIcon size={24} className="text-[var(--color-primary)]" />
+              <div className="w-12 h-12 bg-secondary/20 rounded-2xl flex items-center justify-center border border-white/60">
+                <UserIcon size={24} className="text-primary-dark" />
               </div>
             </div>
           </div>
         </header>
 
         {mobileNavOpen && (
-          <nav aria-label="Admin" className="lg:hidden border-b border-white/60 bg-white/60 backdrop-blur-2xl p-4 space-y-2">
-            {MENU_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const isActive = pathname === item.href;
-              return (
-                <button
-                  key={item.href}
-                  type="button"
-                  aria-current={isActive ? 'page' : undefined}
-                  onClick={() => router.push(item.href)}
-                  className={`w-full flex items-center gap-4 px-5 py-3.5 rounded-2xl font-black uppercase tracking-widest text-[10px] ${isActive
-                    ? 'bg-[var(--color-primary)] text-white shadow-lg'
-                    : 'text-[var(--color-text-dark)] opacity-70 hover:bg-white/60 hover:opacity-100'
-                    }`}
-                >
-                  <Icon size={18} />
-                  {item.label}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => { logout(); router.push('/admin/login'); }}
-              className="w-full flex items-center gap-4 px-5 py-3.5 rounded-2xl text-red-600 font-black uppercase tracking-widest text-[10px] hover:bg-red-50"
-            >
-              <LogOut size={18} />
-              Sign Out
-            </button>
+          <nav aria-label="অ্যাডমিন মেনু" className="space-y-2 border-b border-white/60 bg-white/60 p-4 backdrop-blur-2xl lg:hidden">
+            <AdminNav pathname={pathname} onNavigate={(href) => router.push(href)}
+              onLogout={() => { logout(); router.push('/admin/login'); }} />
           </nav>
         )}
 

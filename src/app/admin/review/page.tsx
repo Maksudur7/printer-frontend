@@ -136,14 +136,14 @@ export default function AdminReviewPage() {
       </div>
 
       {notice && (
-        <p role="status" className="mt-4 rounded-2xl bg-emerald-100 p-4 font-bold text-emerald-900">
+        <p role="status" className="mt-4 rounded-2xl bg-secondary/30 p-4 font-bold text-primary-dark">
           {notice}
         </p>
       )}
       {error && (
         <div role="alert" className="mt-4 rounded-2xl bg-red-100 p-4 font-bold text-red-800">
           {error}
-          <button type="button" onClick={load} className="ml-2 min-h-11 rounded-xl bg-white px-4 font-black underline">
+          <button type="button" onClick={load} className="ml-2 min-h-12 rounded-xl bg-white px-4 font-black underline">
             আবার চেষ্টা করুন
           </button>
         </div>
@@ -155,7 +155,7 @@ export default function AdminReviewPage() {
         </p>
       ) : jobs.length === 0 && !error ? (
         <div className="glass-card mt-8 p-8 text-center">
-          <Check className="mx-auto h-12 w-12 text-[var(--color-primary)]" aria-hidden />
+          <Check className="mx-auto h-12 w-12 text-primary-dark" aria-hidden />
           <p className="mt-2 text-lg font-black">যাচাইয়ের অপেক্ষায় কোনো ছবি নেই</p>
           <p className="font-medium opacity-70">সব ছবি ঠিকঠাক প্রসেস হয়েছে।</p>
         </div>
@@ -186,10 +186,10 @@ export default function AdminReviewPage() {
                 </div>
                 <div className="space-y-2 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-lg font-black tracking-widest">{job.token}</span>
+                    <span className="text-lg font-black">{job.token}</span>
                     <span
                       className={`rounded-full px-3 py-1 text-xs font-black ${
-                        paid ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'
+                        paid ? 'bg-secondary/30 text-primary-dark' : 'bg-amber-100 text-amber-900'
                       }`}
                     >
                       {paid ? 'পেমেন্ট হয়ে গেছে' : 'পেমেন্ট বাকি'}
@@ -215,14 +215,14 @@ export default function AdminReviewPage() {
                         onClick={() =>
                           setShowOriginalId(showOriginalId === job.id ? null : job.id)
                         }
-                        className="min-h-11 rounded-xl bg-white/80 px-3 text-sm font-black"
+                        className="min-h-12 rounded-xl bg-white/80 px-3 text-sm font-black"
                       >
                         {showOriginalId === job.id ? 'তৈরি ছবি দেখুন' : 'আসল ছবি দেখুন'}
                       </button>
                     )}
                     <Link
                       href={`/photo-studio?mode=pro&kiosk=${encodeURIComponent(job.kioskId)}`}
-                      className="flex min-h-11 items-center gap-1.5 rounded-xl bg-white/80 px-3 text-sm font-black"
+                      className="flex min-h-12 items-center gap-1.5 rounded-xl bg-white/80 px-3 text-sm font-black"
                     >
                       <Wand2 className="h-4 w-4" aria-hidden /> টাচ-আপ (প্রো স্টুডিও)
                     </Link>
@@ -230,7 +230,7 @@ export default function AdminReviewPage() {
                       type="button"
                       disabled={busy}
                       onClick={() => act(job, 'reprocess')}
-                      className="min-h-11 rounded-xl bg-white/80 px-3 text-sm font-black disabled:opacity-50"
+                      className="min-h-12 rounded-xl bg-white/80 px-3 text-sm font-black disabled:opacity-50"
                     >
                       আবার প্রসেস করুন
                     </button>
@@ -268,7 +268,7 @@ export default function AdminReviewPage() {
                         type="button"
                         disabled={busy}
                         onClick={() => act(job, 'approve')}
-                        className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-[var(--color-primary)] text-base font-black text-white disabled:opacity-50"
+                        className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-primary text-base font-black text-white disabled:opacity-50"
                       >
                         {busy ? (
                           <Loader2 className="h-5 w-5 animate-spin" aria-hidden />

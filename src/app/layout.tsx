@@ -1,8 +1,17 @@
 import type { Metadata } from 'next';
-import { Outfit } from 'next/font/google';
+import { Hind_Siliguri, Outfit } from 'next/font/google';
 import './globals.css';
 import { Providers } from '@/lib/providers';
 import AppShell from '@/components/AppShell';
+
+/* Bengali-first: Hind Siliguri covers bengali+latin. Outfit (latin-only)
+   stays as a display fallback for latin brand text, never for Bengali. */
+const hindSiliguri = Hind_Siliguri({
+  subsets: ['bengali', 'latin'],
+  weight: ['300', '400', '500', '600', '700'],
+  display: 'swap',
+  variable: '--font-hind',
+});
 
 const outfit = Outfit({
   subsets: ['latin'],
@@ -18,7 +27,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="bn" className={outfit.variable} suppressHydrationWarning>
+    <html lang="bn" className={`${hindSiliguri.variable} ${outfit.variable}`} suppressHydrationWarning>
       <body className="antialiased">
         <Providers>
           <AppShell>{children}</AppShell>

@@ -7,7 +7,6 @@ import { motion } from 'framer-motion';
 import {
   Palette,
   Search,
-  ArrowLeft,
   Layers,
   ArrowRight,
   CreditCard,
@@ -19,6 +18,7 @@ import { apiClient } from '@/lib/apiClient';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { usePricing, formatBdt } from '@/lib/pricing';
 import PricingNotice from '@/components/PricingNotice';
+import { BackLink, EmptyState, PageHeader } from '@/components/ui';
 
 interface TemplateItem {
   id: string;
@@ -182,30 +182,15 @@ function DesignGalleryContent() {
     <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
       {/* Top Bar */}
       <div className="flex items-center justify-between mb-6">
-        <Link
-          href={`/${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`}
-          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[var(--color-primary)] hover:opacity-80 bg-white/70 border border-white/80 px-4 py-2 rounded-2xl backdrop-blur-md shadow-sm transition-all"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>হোম পেজে ফিরুন</span>
-        </Link>
-        <span className="text-xs font-black text-[var(--color-primary)] bg-white/70 border border-white/80 px-3.5 py-1.5 rounded-full shadow-sm">
-          🎨 Design Studio
+        <BackLink href={`/${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`} />
+        <span className="text-xs font-black text-primary-dark bg-white/70 border border-white/80 px-3.5 py-1.5 rounded-full shadow-sm">
+          ডিজাইন স্টুডিও
         </span>
       </div>
 
       {/* Header */}
-      <div className="max-w-3xl mx-auto text-center pt-2 pb-6">
-        <div className="w-20 h-20 rounded-[2rem] bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-secondary)] flex items-center justify-center mx-auto mb-4 shadow-xl shadow-green-900/15 text-white">
-          <Palette className="w-10 h-10" />
-        </div>
-        <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tighter mb-2">
-          রেডিমেড <span className="text-[var(--color-accent)]">ডিজাইন গ্যালারি</span>
-        </h1>
-        <p className="text-[var(--color-text-dark)] opacity-70 text-sm max-w-lg mx-auto font-bold">
-          পছন্দের টেমপ্লেট নির্বাচন করুন → নিজের তথ্য লিখুন → কিয়স্ক প্রিন্টারে সরাসরি প্রিন্ট পান
-        </p>
-      </div>
+      <PageHeader icon={Palette} title={<>রেডিমেড <span className="text-accent-dark">ডিজাইন</span></>}
+        subtitle="১. পছন্দের ডিজাইন বেছে নিন → ২. নিজের তথ্য লিখুন → ৩. দাম দেখে প্রিন্ট করুন" />
 
       {/* Search & Categories Bar */}
       <div className="mb-8 space-y-4">
@@ -214,11 +199,11 @@ function DesignGalleryContent() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="টেমপ্লেটের নাম দিয়ে খুঁজুন (যেমন: visiting card, id card)..."
+            placeholder="ডিজাইনের নাম দিয়ে খুঁজুন (যেমন: ভিজিটিং কার্ড)"
             aria-label="টেমপ্লেট খুঁজুন"
-            className="input-field !pl-11 text-sm"
+            className="input-field !pl-11"
           />
-          <Search className="w-5 h-5 text-[var(--color-primary)] opacity-50 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-5 h-5 text-primary-dark opacity-75 absolute left-3.5 top-1/2 -translate-y-1/2" />
         </div>
 
         {/* Category Pills */}
@@ -231,10 +216,10 @@ function DesignGalleryContent() {
                 key={c.id}
                 aria-pressed={selectedCategory === c.id}
                 onClick={() => setSelectedCategory(c.id)}
-                className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+                className={`min-h-12 px-4 rounded-2xl text-sm font-bold flex items-center gap-1.5 transition-all whitespace-nowrap ${
                   selectedCategory === c.id
-                    ? 'bg-[var(--color-primary)] text-white shadow-md shadow-green-900/10'
-                    : 'bg-white/60 text-[var(--color-text-dark)]/70 hover:bg-white border border-white/70'
+                    ? 'bg-primary text-white shadow-md shadow-primary/10'
+                    : 'bg-white/60 text-text-dark/70 hover:bg-white border border-white/70'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -248,7 +233,7 @@ function DesignGalleryContent() {
       {/* Templates Grid */}
       <div>
         {loading && (
-          <p role="status" className="text-center text-xs font-bold text-[var(--color-text-dark)]/60 mb-4">
+          <p role="status" className="text-center text-xs font-bold text-text-dark/75 mb-4">
             টেমপ্লেট লোড হচ্ছে...
           </p>
         )}
@@ -256,17 +241,11 @@ function DesignGalleryContent() {
           <PricingNotice loading={pricingLoading} error={pricingError} retry={retryPricing} />
         </div>
         {!loading && filtered.length === 0 && (
-          <div className="glass-card p-10 text-center">
-            <p className="text-sm font-black text-[var(--color-text-dark)]">কোনো টেমপ্লেট পাওয়া যায়নি</p>
-            <p className="text-xs text-[var(--color-text-dark)]/60 mt-1">অন্য নামে খুঁজুন অথবা ক্যাটাগরি পরিবর্তন করুন।</p>
-            <button
-              type="button"
-              onClick={() => { setSearchQuery(''); setSelectedCategory('ALL'); }}
-              className="btn-primary mt-4 px-5 py-2.5 !rounded-xl !text-xs"
-            >
-              সব টেমপ্লেট দেখুন
+          <EmptyState title="কোনো ডিজাইন পাওয়া যায়নি" body="অন্য নামে খুঁজুন, অথবা সব ডিজাইন দেখুন।">
+            <button type="button" onClick={() => { setSearchQuery(''); setSelectedCategory('ALL'); }} className="btn-primary mt-4">
+              সব ডিজাইন দেখুন
             </button>
-          </div>
+          </EmptyState>
         )}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {filtered.map((t) => (
@@ -278,7 +257,7 @@ function DesignGalleryContent() {
               <div>
                 {/* Visual Preview Box */}
                 <div className="w-full h-44 rounded-2xl bg-white/50 border border-white/80 p-4 flex flex-col items-center justify-center relative overflow-hidden mb-4 shadow-inner">
-                  <div className="w-36 h-24 rounded-xl bg-gradient-to-br from-[var(--color-primary)] to-[#254f17] p-3 shadow-lg border border-white/30 flex flex-col justify-between text-left transform group-hover:scale-105 transition-transform duration-300 text-white">
+                  <div className="w-36 h-24 rounded-xl bg-gradient-to-br from-primary to-primary-dark p-3 shadow-lg border border-white/30 flex flex-col justify-between text-left transform group-hover:scale-105 transition-transform duration-300 text-white">
                     <div className="w-6 h-6 rounded-md bg-white/20 flex items-center justify-center text-xs">
                       ✨
                     </div>
@@ -287,35 +266,35 @@ function DesignGalleryContent() {
                       <div className="w-10 h-1.5 rounded bg-white/50" />
                     </div>
                   </div>
-                  <span className="absolute bottom-2 right-2 px-2.5 py-0.5 rounded-md bg-[#1A2E0D]/60 backdrop-blur-md text-[10px] font-mono text-white">
+                  <span className="absolute bottom-2 right-2 px-2.5 py-0.5 rounded-md bg-text-dark/60 backdrop-blur-md text-xs font-mono text-white">
                     {t.dimensions.width}×{t.dimensions.height} {t.dimensions.unit}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 bg-[var(--color-secondary)]/30 text-[var(--color-text-dark)] rounded-full border border-white/60">
+                  <span className="text-xs font-black uppercase px-2.5 py-0.5 bg-secondary/30 text-text-dark rounded-full border border-white/60">
                     {categories.find((c) => c.id === t.category)?.label || t.category}
                   </span>
-                  <span className="text-xs font-mono font-black text-[var(--color-primary)]">
+                  <span className="text-xs font-mono font-black text-primary-dark">
                     {pricing?.design[t.serviceType]
                       ? `শুরু ${formatBdt(pricing.design[t.serviceType].minTotal)}`
                       : pricingError ? 'দাম জানা যাচ্ছে না' : 'দাম লোড হচ্ছে…'}
                   </span>
                 </div>
 
-                <h3 className="font-black text-[var(--color-text-dark)] text-lg mt-2 group-hover:text-[var(--color-primary)] transition-colors">
+                <h3 className="font-black text-text-dark text-lg mt-2 group-hover:text-primary-dark transition-colors">
                   {t.name}
                 </h3>
-                <p className="text-[var(--color-text-dark)]/60 text-xs mt-1 font-bold">
-                  ন্যূনতম অর্ডার: {pricing?.design[t.serviceType]?.minQuantity ?? t.minQuantity} কপি • হাই-রেজ্যুলেশন প্রিন্ট
+                <p className="text-text-dark/75 text-xs mt-1 font-bold">
+                  কমপক্ষে {pricing?.design[t.serviceType]?.minQuantity ?? t.minQuantity} কপি নিতে হবে
                 </p>
               </div>
 
               <Link
                 href={`/design/editor/${t.id}${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`}
-                className="btn-primary mt-5 w-full !py-3 !rounded-xl !text-xs sm:!text-sm flex items-center justify-center gap-1.5"
+                className="btn-primary mt-5 w-full"
               >
-                <span>কাস্টমাইজ ও প্রিন্ট করুন</span>
+                <span>তথ্য দিয়ে প্রিন্ট করুন</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </motion.div>

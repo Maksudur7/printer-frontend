@@ -7,13 +7,15 @@ interface StatusBadgeProps {
   showLabel?: boolean;
 }
 
-const statusConfig: Record<KioskStatus, { label: string; bg: string; dot: string; text: string }> = {
-  ONLINE:        { label: 'ONLINE',        bg: '#d4f0a0', dot: '#468432', text: '#1A2E0D' },
-  OFFLINE:       { label: 'OFFLINE',       bg: '#fee2e2', dot: '#ef4444', text: '#991b1b' },
-  MAINTENANCE:   { label: 'MAINTENANCE',   bg: '#FFEF91', dot: '#FFA02E', text: '#854d0e' },
-  OUT_OF_PAPER:  { label: 'OUT OF PAPER',  bg: '#ffedd5', dot: '#f97316', text: '#9a3412' },
-  OUT_OF_INK:    { label: 'OUT OF INK',    bg: '#fef3c7', dot: '#f59e0b', text: '#78350f' },
-  SYSTEM_ERROR:  { label: 'SYSTEM ERROR',  bg: '#ffe4e6', dot: '#e11d48', text: '#881337' },
+/* Semantic colours only: brand green = online, amber = needs attention,
+   red = problem. Labels in Bengali — customers read these. */
+const statusConfig: Record<KioskStatus, { label: string; classes: string; dot: string }> = {
+  ONLINE:        { label: 'চালু আছে',        classes: 'bg-secondary-soft text-text-dark', dot: 'bg-primary' },
+  OFFLINE:       { label: 'বন্ধ আছে',        classes: 'bg-red-100 text-red-800',          dot: 'bg-red-600' },
+  MAINTENANCE:   { label: 'মেরামত চলছে',     classes: 'bg-background text-amber-900',     dot: 'bg-accent' },
+  OUT_OF_PAPER:  { label: 'কাগজ শেষ',        classes: 'bg-accent/20 text-accent-dark',    dot: 'bg-accent' },
+  OUT_OF_INK:    { label: 'কালি শেষ',        classes: 'bg-amber-100 text-amber-900',      dot: 'bg-amber-500' },
+  SYSTEM_ERROR:  { label: 'মেশিনে সমস্যা',   classes: 'bg-red-100 text-red-800',          dot: 'bg-red-600' },
 };
 
 export default function StatusBadge({ status, showLabel = true }: StatusBadgeProps) {
@@ -21,13 +23,9 @@ export default function StatusBadge({ status, showLabel = true }: StatusBadgePro
 
   return (
     <span
-      className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest shadow-sm"
-      style={{ backgroundColor: cfg.bg, color: cfg.text, border: `1px solid ${cfg.dot}20` }}
+      className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold shadow-sm ${cfg.classes}`}
     >
-      <span
-        className="w-2 h-2 rounded-full animate-pulse"
-        style={{ backgroundColor: cfg.dot }}
-      />
+      <span className={`h-2 w-2 rounded-full ${cfg.dot}`} aria-hidden />
       {showLabel && cfg.label}
     </span>
   );

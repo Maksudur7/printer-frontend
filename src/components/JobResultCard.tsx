@@ -5,6 +5,8 @@ import { Camera, Check, CheckCircle2, Copy, Palette, RefreshCw, User } from 'luc
 import { useRouter } from 'next/navigation';
 import { apiClient } from '@/lib/apiClient';
 import { interpretReprintResponse } from '@/lib/reprint';
+import { env } from '@/lib/env';
+import { jobStatusLabel } from '@/lib/jobStatus';
 
 /** One card for photo + design job results (previously two ~240-line
  *  near-identical components). PhotoJobResult/DesignJobResult are thin
@@ -16,17 +18,6 @@ export interface JobResultProps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   customer?: any;
 }
-
-const STATUS_LABELS: Record<string, string> = {
-  COMPLETED: 'সম্পন্ন',
-  PRINTED: 'প্রিন্ট হয়েছে',
-  READY_TO_PRINT: 'প্রিন্টের জন্য তৈরি',
-  QUEUED: 'লাইনে আছে',
-  PRINTING: 'প্রিন্ট হচ্ছে',
-  WAITING_FOR_PAYMENT: 'পেমেন্ট বাকি',
-  FAILED: 'প্রিন্ট হয়নি',
-  PENDING: 'অপেক্ষায় আছে',
-};
 
 export default function JobResultCard({
   variant,
@@ -40,8 +31,7 @@ export default function JobResultCard({
   const [copyCount, setCopyCount] = useState<number>(job.copyCount || 1);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
-  const apiBase =
-    process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_API || 'http://localhost:5000';
+  const apiBase = env.API_URL;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(job.token);
@@ -104,7 +94,7 @@ export default function JobResultCard({
         </div>
         <span className="badge">
           <CheckCircle2 className="h-4 w-4 text-primary-dark" aria-hidden />
-          {STATUS_LABELS[job.status] || 'অবস্থা জানা নেই'}
+          {jobStatusLabel(job.status)}
         </span>
       </div>
 
@@ -183,7 +173,7 @@ export default function JobResultCard({
                 <button
                   type="button"
                   aria-label="কপি বাড়ান"
-                  onClick={() => setCopyCount(copyCount + 1)}
+                  onClick={() => setCopyCount(Math.min(100, copyCount + 1))}
                   className="flex h-12 w-12 items-center justify-center rounded-lg border border-white/80 bg-white text-lg font-bold text-text-dark"
                 >
                   +

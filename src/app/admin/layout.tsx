@@ -72,7 +72,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     setMobileNavOpen(false);
   }, [pathname]);
 
-  const isAuthPage = pathname?.startsWith('/admin/login') || pathname?.startsWith('/admin/register');
+  const isAuthPage = pathname?.startsWith('/admin/login') || pathname?.startsWith('/admin/register') || pathname?.startsWith('/admin/pending');
 
   useEffect(() => {
     if (!mounted) return;
@@ -130,9 +130,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             >
               {mobileNavOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
-            <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tighter">
-              {MENU_ITEMS.find(i => i.href === pathname)?.label || 'অ্যাডমিন'}
-            </h1>
           </div>
 
           <div className="flex items-center gap-6">

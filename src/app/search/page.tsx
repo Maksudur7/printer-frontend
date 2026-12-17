@@ -1,26 +1,25 @@
 'use client';
 
 import React, { useState, useEffect, Suspense } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search,
   RefreshCw,
-  User,
   CheckCircle,
 } from 'lucide-react';
-import { apiClient } from '@/lib/apiClient';
 import { useJobStore } from '@/store/job.store';
 import PhotoJobResult from '@/components/PhotoJobResult';
 import DesignJobResult from '@/components/DesignJobResult';
-import CustomerHistory from '@/components/CustomerHistory';
+import CustomerHistory, { type CustomerData } from '@/components/CustomerHistory';
 import JobCard from '@/components/JobCard';
 import LoadingSpinner from '@/components/LoadingSpinner';
+import OtpVerify from '@/components/OtpVerify';
+import { isBdPhone, searchJobs, storedSearchToken, type SearchResult } from '@/lib/phoneSearch';
 import { BackLink, DisabledHint, ErrorNotice, PageHeader } from '@/components/ui';
 
 function SearchPageContent() {
   const searchParams = useSearchParams();
-  const router = useRouter();
 
   const kioskId = searchParams.get('kiosk');
   const initialQuery =
@@ -31,21 +30,31 @@ function SearchPageContent() {
 
   const [query, setQuery] = useState(initialQuery);
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useState<SearchResult | null>(null);
   const [error, setError] = useState('');
+  const [otpPhone, setOtpPhone] = useState('');
 
   const { recentTokens, addRecentToken, setCustomerPhone } = useJobStore();
 
-  const handleSearch = async (overrideQuery?: string) => {
+  const handleSearch = async (overrideQuery?: string, token?: string) => {
     const q = (overrideQuery !== undefined ? overrideQuery : query).trim();
     if (!q) return;
+
+    // Phone history is OTP-gated on the backend; token search is not.
+    if (isBdPhone(q) && !token && !storedSearchToken(q)) {
+      setOtpPhone(q);
+      setError('');
+      setResult(null);
+      return;
+    }
+    setOtpPhone('');
 
     setLoading(true);
     setError('');
     setResult(null);
 
     try {
-      const res = await apiClient.get(`/v1/search?q=${encodeURIComponent(q)}`);
+      const res = await searchJobs(q, token);
       const data = res.data;
 
       if (!data || data.type === 'not_found') {
@@ -61,10 +70,14 @@ function SearchPageContent() {
           setCustomerPhone(data.customer.phone);
         }
       }
-    } catch (err: any) {
+    } catch (err) {
+      const e = err as Error & { status?: number };
       const errMsg =
-        err.message ||
-        'সার্ভারে সংযোগ করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।';
+        e.status === 401 && isBdPhone(q)
+          ? 'কোড যাচাই করা দরকার। আবার চেষ্টা করুন।'
+          : e.message ||
+            'সার্ভারে সংযোগ করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।';
+      if (e.status === 401 && isBdPhone(q)) setOtpPhone(q);
       setError(errMsg);
     } finally {
       setLoading(false);
@@ -83,11 +96,6 @@ function SearchPageContent() {
       <div className="flex items-center justify-between mb-6">
         <BackLink href={`/${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`} />
 
-        {kioskId && (
-          <span className="text-xs font-mono font-black bg-white/70 text-primary-dark border border-white/80 px-3.5 py-1.5 rounded-full shadow-sm">
-            দোকান: {kioskId}
-          </span>
-        )}
       </div>
 
       {/* Hero Header */}
@@ -158,6 +166,13 @@ function SearchPageContent() {
           <div className="mt-4"><ErrorNotice>{error}</ErrorNotice></div>
         )}
 
+        {otpPhone && (
+          <OtpVerify
+            phone={otpPhone}
+            onVerified={(token) => handleSearch(otpPhone, token)}
+          />
+        )}
+
         {/* Results Container */}
         <div className="mt-6">
           <AnimatePresence mode="wait">
@@ -172,18 +187,18 @@ function SearchPageContent() {
                 {/* Result Type 1: Single Photo Job */}
                 {result.type === 'photo' && (
                   <PhotoJobResult
-                    job={result.job}
+                    job={result.job as never}
                     kioskId={kioskId}
-                    customer={result.customer}
+                    customer={result.customer as unknown as CustomerData}
                   />
                 )}
 
                 {/* Result Type 2: Single Design Job */}
                 {result.type === 'design' && (
                   <DesignJobResult
-                    job={result.job}
+                    job={result.job as never}
                     kioskId={kioskId}
-                    customer={result.customer}
+                    customer={result.customer as unknown as CustomerData}
                   />
                 )}
 
@@ -197,17 +212,17 @@ function SearchPageContent() {
                       </h2>
                       <JobCard
                         job={{
-                          id: result.job.id,
-                          token: result.job.token,
+                          id: result.job?.id ?? '',
+                          token: result.job?.token ?? '',
                           type: 'document',
-                          serviceType: result.job.serviceType || 'DOCUMENT_SERVICE',
-                          status: result.job.status || 'COMPLETED',
-                          createdAt: result.job.createdAt,
-                          totalAmount: result.job.totalAmount,
-                          reprintCount: result.job.reprintCount || 0,
-                          docType: result.job.docType,
-                          copyCount: result.job.copyCount,
-                          kioskId: result.job.kioskId,
+                          serviceType: result.job?.serviceType || 'DOCUMENT_SERVICE',
+                          status: result.job?.status || 'COMPLETED',
+                          createdAt: result.job?.createdAt ?? '',
+                          totalAmount: result.job?.totalAmount,
+                          reprintCount: result.job?.reprintCount || 0,
+                          docType: result.job?.docType,
+                          copyCount: result.job?.copyCount,
+                          kioskId: result.job?.kioskId,
                         }}
                         kioskId={kioskId}
                       />
@@ -218,47 +233,11 @@ function SearchPageContent() {
                 {/* Result Type 4: Customer History (By Phone) */}
                 {result.type === 'customer' && (
                   <CustomerHistory
-                    customer={result.customer}
+                    customer={result.customer as unknown as CustomerData}
                     kioskId={kioskId}
                   />
                 )}
 
-                {/* Result Type 5: Customer List (Name Search match) */}
-                {result.type === 'customer_list' && (
-                  <div className="space-y-3">
-                    <h2 className="text-sm font-black uppercase text-text-dark opacity-70">
-                      একাধিক কাস্টমার পাওয়া গেছে, আপনার প্রোফাইল নির্বাচন করুন:
-                    </h2>
-                    {result.results.map((c: any) => (
-                      <button
-                        type="button"
-                        key={c.id}
-                        onClick={() => {
-                          setQuery(c.phone);
-                          handleSearch(c.phone);
-                        }}
-                        className="glass-card hover:bg-white/60 p-4 w-full text-left transition-all flex items-center justify-between min-h-12"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-2xl bg-primary/15 text-primary-dark flex items-center justify-center font-bold">
-                            <User className="w-5 h-5" />
-                          </div>
-                          <div>
-                            <div className="font-extrabold text-text-dark text-sm">
-                              {c.name || 'অজ্ঞাত কাস্টমার'}
-                            </div>
-                            <div className="text-xs text-text-dark/75 font-mono font-bold">
-                              📱 {c.maskedPhone || c.phone}
-                            </div>
-                          </div>
-                        </div>
-                        <span className="text-xs text-primary-dark font-black hover:underline">
-                          ইতিহাস দেখুন →
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
               </motion.div>
             )}
           </AnimatePresence>

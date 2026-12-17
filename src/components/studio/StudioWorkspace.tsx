@@ -5,7 +5,6 @@ import {
   Upload, Sparkles, Printer, Download, RefreshCw, Sliders, AlertTriangle, ZoomIn, ZoomOut, Eye, Layers,
   RotateCcw, Image as Eraser, X
 } from 'lucide-react';
-import { AnimatePresence } from 'framer-motion';
 import TouchUpModal from './TouchUpModal';
 import {
   PHOTO_PRESETS,
@@ -35,10 +34,10 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
   // Input Photo State
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [rawPreviewUrl, setRawPreviewUrl] = useState<string | null>(null);
-  const [processedBlob, setProcessedBlob] = useState<Blob | null>(null);
+  const [, setProcessedBlob] = useState<Blob | null>(null);
   const [processedUrl, setProcessedUrl] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
-  const [processingStatus, setProcessingStatus] = useState<string>('');
+  const [processingStatus, setProcessingStatus] = useState<string>(''); // shown in status area below
   const [needsReview, setNeedsReview] = useState<boolean>(false);
   const [reviewReasons, setReviewReasons] = useState<string[]>([]);
   const [removedAreaPct, setRemovedAreaPct] = useState<number>(0);
@@ -58,9 +57,9 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
   const [customHeight, setCustomHeight] = useState<number>(45);
 
   // Background & Retouching
-  const [bgColor, setBgColor] = useState<string>('#38BDF8');
+  const [bgColor, setBgColor] = useState<string>('#FFFFFF');
   const [backdropStyle, setBackdropStyle] = useState<'studio_flash' | 'flat'>('flat');
-  const [suitType, setSuitType] = useState<string>('suit_navy');
+  const [suitType, setSuitType] = useState<string>('none');
   const [autoRetouch, setAutoRetouch] = useState<boolean>(true);
   const [brightness, setBrightness] = useState<number>(2);
   const [contrast, setContrast] = useState<number>(0);
@@ -69,23 +68,24 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
 
   // Paper & Imposition Controls
   const [paperId, setPaperId] = useState<string>('4R');
-  const [isCustomPaper, setIsCustomPaper] = useState<boolean>(false);
-  const [customPaperWidth, setCustomPaperWidth] = useState<number>(4);
-  const [customPaperHeight, setCustomPaperHeight] = useState<number>(6);
-  const [customPaperUnit, setCustomPaperUnit] = useState<UnitType>('in');
+  // Custom paper UI was never wired (setters unused): fixed preset paper.
+  const isCustomPaper = false;
+  const customPaperWidth = 4;
+  const customPaperHeight = 6;
+  const customPaperUnit: UnitType = 'in';
 
   const [requestedCopies, setRequestedCopies] = useState<number>(1);
   const [cuttingGap, setCuttingGap] = useState<number>(20);
   const [drawBorder, setDrawBorder] = useState<boolean>(true);
 
-  // Customer Contact & Kiosk Order
-  const [customerPhone, setCustomerPhone] = useState<string>('');
-  const [customerName, setCustomerName] = useState<string>('');
-
   // Hardware Print Agent & Vision Service Connection
   const [agentConnected, setAgentConnected] = useState<boolean>(false);
   const [visionOnline, setVisionOnline] = useState<boolean>(false);
   const [isPrinting, setIsPrinting] = useState<boolean>(false);
+  const [bridgeToken, setBridgeToken] = useState<string>(
+    () => (typeof window !== 'undefined' ? sessionStorage.getItem('sp_bridge_token') || '' : ''),
+  );
+  const [printNotice, setPrintNotice] = useState<string>('');
   const [zoomScale, setZoomScale] = useState<number>(1);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -121,15 +121,18 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
 
   // Connect to Local Silent Direct Print Agent on ws://localhost:9100
   useEffect(() => {
-    let ws: WebSocket;
+    let ws: WebSocket | null = null;
+    let retry: ReturnType<typeof setTimeout> | null = null;
+    let closed = false;
     const connectAgent = () => {
+      if (closed) return;
       try {
         ws = new WebSocket('ws://localhost:9100');
         ws.onopen = () => setAgentConnected(true);
         ws.onclose = () => {
           setAgentConnected(false);
-          // Retry connection after 5 seconds
-          setTimeout(connectAgent, 5000);
+          // Retry connection after 5 seconds (not after unmount)
+          if (!closed) retry = setTimeout(connectAgent, 5000);
         };
         ws.onerror = () => setAgentConnected(false);
         socketRef.current = ws;
@@ -141,6 +144,8 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
     connectAgent();
 
     return () => {
+      closed = true;
+      if (retry) clearTimeout(retry);
       if (ws) ws.close();
     };
   }, []);
@@ -158,15 +163,14 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
   }, [isCustomPhotoSize, selectedPresetId, customWidth, customHeight, customUnit]);
 
   // Calculate Active Paper Dimensions @ 300 DPI
-  const { paperWidthPx, paperHeightPx, activePaperName } = useMemo(() => {
+  const { paperWidthPx, paperHeightPx } = useMemo(() => {
     if (!isCustomPaper) {
       const p = PAPER_PRESETS[paperId] || PAPER_PRESETS['4R'];
-      return { paperWidthPx: p.widthPx, paperHeightPx: p.heightPx, activePaperName: p.name };
+      return { paperWidthPx: p.widthPx, paperHeightPx: p.heightPx };
     }
     return {
       paperWidthPx: convertTo300DpiPx(customPaperWidth, customPaperUnit),
       paperHeightPx: convertTo300DpiPx(customPaperHeight, customPaperUnit),
-      activePaperName: `Custom (${customPaperWidth}x${customPaperHeight} ${customPaperUnit})`,
     };
   }, [isCustomPaper, paperId, customPaperWidth, customPaperHeight, customPaperUnit]);
 
@@ -199,6 +203,10 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
   };
 
   const processSelectedFile = (file: File) => {
+    if (!file.type.startsWith('image/') || file.size > 12 * 1024 * 1024) {
+      alert('ছবির ফাইল দিন, সর্বোচ্চ ১২ MB।');
+      return;
+    }
     setSelectedFile(file);
     const url = URL.createObjectURL(file);
     setRawPreviewUrl(url);
@@ -312,39 +320,96 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
     }
   };
 
-  // সরাসরি প্রিন্ট করুন Execution
+  // Render the exact 300-DPI sheet the preview shows. Previously the
+  // download looked for a #sheet-canvas element that never existed
+  // (silent no-op) and direct print sent no image at all.
+  const buildSheetCanvas = async (): Promise<HTMLCanvasElement | null> => {
+    const src = processedUrl || rawPreviewUrl;
+    if (!src) return null;
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = layoutPlan.paperWidthPx;
+    canvas.height = layoutPlan.paperHeightPx;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    for (const slot of layoutPlan.slots) {
+      ctx.drawImage(img, slot.x, slot.y, slot.width, slot.height);
+      if (drawBorder) {
+        ctx.strokeStyle = '#333333';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(slot.x, slot.y, slot.width, slot.height);
+      }
+    }
+    return canvas;
+  };
+
+  // সরাসরি প্রিন্ট করুন: local bridge requires {token, base64Data,
+  // paperSize in its allowlist} and replies JOB_COMPLETED/JOB_ERROR.
+  // The old payload had none of those and claimed success immediately.
   const handleDirectSilentPrint = async () => {
     if (!agentConnected || !socketRef.current) {
-      alert('প্রিন্টার প্রস্তুত নয়। দোকানের সহায়তা নিন।');
+      setPrintNotice('প্রিন্টার প্রস্তুত নয়। দোকানের সহায়তা নিন।');
       return;
     }
-
+    if (!bridgeToken.trim()) {
+      setPrintNotice('প্রিন্ট ব্রিজ টোকেন দিন (এজেন্ট config-এর bridge_token)।');
+      return;
+    }
+    const paperSize = ({ '4R': '4x6', A4: 'A4', A5: 'A5' } as Record<string, string>)[paperId];
+    if (!paperSize) {
+      setPrintNotice('এই কাগজ সরাসরি প্রিন্টে সমর্থিত নয়। 4R/A4/A5 বেছে নিন।');
+      return;
+    }
     setIsPrinting(true);
+    setPrintNotice('');
     try {
-      // 1. Build composite payload or create high-res sheet
-      const payload = {
-        action: 'PRINT_SILENT',
-        jobId: `STUDIO-${Date.now()}`,
-        paperSize: paperId === 'A4' ? 'A4' : '4x6',
-        mediaType: 'Photo Paper Glossy',
-        quality: 'High',
-        copies: 1,
-      };
-
-      socketRef.current.send(JSON.stringify(payload));
-      alert('প্রিন্ট পাঠানো হয়েছে।');
+      const canvas = await buildSheetCanvas();
+      if (!canvas) throw new Error('no sheet');
+      const base64Data = canvas.toDataURL('image/jpeg', 0.95).split(',')[1];
+      const jobId = `STUDIO-${Date.now()}`;
+      const ws = socketRef.current;
+      const result = await new Promise<string>((resolve) => {
+        const timer = setTimeout(() => resolve('timeout'), 60000);
+        const onMessage = (ev: MessageEvent) => {
+          try {
+            const msg = JSON.parse(String(ev.data));
+            if (msg.jobId !== jobId) return;
+            clearTimeout(timer);
+            ws.removeEventListener('message', onMessage);
+            resolve(msg.type === 'JOB_COMPLETED' ? 'ok' : `error:${msg.error || 'unknown'}`);
+          } catch { /* ignore non-JSON */ }
+        };
+        ws.addEventListener('message', onMessage);
+        ws.send(JSON.stringify({
+          action: 'PRINT_SILENT',
+          token: bridgeToken.trim(),
+          jobId,
+          paperSize,
+          copies: 1,
+          base64Data,
+        }));
+      });
+      setPrintNotice(
+        result === 'ok'
+          ? 'প্রিন্ট হয়ে গেছে।'
+          : result === 'timeout'
+            ? 'প্রিন্টের খবর পাওয়া যায়নি — প্রিন্টার দেখে নিন, আবার পাঠাবেন না।'
+            : `প্রিন্ট হয়নি: ${result.slice(6)}`,
+      );
     } catch {
-      alert('প্রিন্ট করতে সমস্যা হয়েছে। দোকানের সহায়তা নিন।');
+      setPrintNotice('প্রিন্ট করতে সমস্যা হয়েছে। দোকানের সহায়তা নিন।');
     } finally {
       setIsPrinting(false);
     }
   };
 
-  // ছবি ডাউনলোড করুন Canvas as JPEG
-  const handleDownloadSheet = () => {
-    const canvas = document.getElementById('sheet-canvas') as HTMLCanvasElement;
+  const handleDownloadSheet = async () => {
+    const canvas = await buildSheetCanvas();
     if (!canvas) return;
-
     const link = document.createElement('a');
     link.download = `PhotoStudio_300DPI_${paperId}_${Date.now()}.jpg`;
     link.href = canvas.toDataURL('image/jpeg', 0.98);
@@ -746,16 +811,6 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
           </div>
         )}
 
-        {!needsReview && foregroundRgbaUrl && (
-          <button
-            onClick={() => setIsTouchUpOpen(true)}
-            className="w-full py-2 px-3 rounded-xl bg-white/80 hover:bg-white/80 border border-white/70 text-xs font-semibold text-text-dark flex items-center justify-center gap-2 transition"
-          >
-            <Eraser className="w-3.5 h-3.5 text-primary-dark" />
-            Manual Brush Touch-Up (Eraser / Restore)
-          </button>
-        )}
-
         {/* Hardware & Microservice Status Indicators */}
         <div className="space-y-2 p-3 rounded-xl bg-white/40 border border-white/60 text-xs">
           {/* AI Vision Status */}
@@ -847,6 +902,17 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
               ছবি ডাউনলোড করুন
             </button>
 
+            <input
+              type="password"
+              value={bridgeToken}
+              onChange={(e) => {
+                setBridgeToken(e.target.value);
+                try { sessionStorage.setItem('sp_bridge_token', e.target.value); } catch { /* ignore */ }
+              }}
+              placeholder="ব্রিজ টোকেন"
+              aria-label="প্রিন্ট ব্রিজ টোকেন"
+              className="min-h-12 w-32 rounded-lg border border-white/70 bg-white/80 px-2 text-xs"
+            />
             <button
               onClick={handleDirectSilentPrint}
               disabled={isPrinting || !activePhotoSource}
@@ -857,6 +923,17 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
             </button>
           </div>
         </div>
+
+        {printNotice && (
+          <p role="status" className="border-b border-white/60 bg-white/80 px-4 py-2 text-sm font-bold">
+            {printNotice}
+          </p>
+        )}
+        {processingStatus && (
+          <p role="status" className="border-b border-white/60 bg-white/60 px-4 py-2 text-xs font-bold">
+            {processingStatus}
+          </p>
+        )}
 
         {/* Center Stage: Exact 300 DPI Sheet Rendering */}
         <div className="flex min-h-[60vh] flex-1 items-center justify-center overflow-auto bg-ink-950/80 p-4 sm:p-10">

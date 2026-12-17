@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import Link from 'next/link';
 import { motion } from 'framer-motion';
 import {
   Phone,
@@ -10,10 +9,11 @@ import {
   RefreshCw,
   History,
 } from 'lucide-react';
-import { apiClient } from '@/lib/apiClient';
 import { useJobStore } from '@/store/job.store';
-import CustomerHistory from '@/components/CustomerHistory';
+import CustomerHistory, { type CustomerData } from '@/components/CustomerHistory';
 import LoadingSpinner from '@/components/LoadingSpinner';
+import OtpVerify from '@/components/OtpVerify';
+import { isBdPhone, searchJobs, storedSearchToken } from '@/lib/phoneSearch';
 import { BackLink, DisabledHint, ErrorNotice, PageHeader } from '@/components/ui';
 
 function HistoryPageContent() {
@@ -26,27 +26,37 @@ function HistoryPageContent() {
 
   const [phoneInput, setPhoneInput] = useState(initialPhone);
   const [loading, setLoading] = useState(false);
-  const [customerData, setCustomerData] = useState<any>(null);
+  const [customerData, setCustomerData] = useState<CustomerData | null>(null);
   const [error, setError] = useState('');
+  const [otpPhone, setOtpPhone] = useState('');
 
-  const fetchHistory = async (phoneToFetch: string) => {
+  const fetchHistory = async (phoneToFetch: string, token?: string) => {
     if (!phoneToFetch.trim()) return;
+    // Phone history is OTP-gated on the backend.
+    if (isBdPhone(phoneToFetch) && !token && !storedSearchToken(phoneToFetch)) {
+      setOtpPhone(phoneToFetch.trim());
+      setError('');
+      return;
+    }
+    setOtpPhone('');
     setLoading(true);
     setError('');
 
     try {
-      const res = await apiClient.get(`/v1/search?q=${encodeURIComponent(phoneToFetch.trim())}`);
+      const res = await searchJobs(phoneToFetch.trim(), token);
       const data = res.data;
 
       if (data.type === 'customer' && data.customer) {
-        setCustomerData(data.customer);
+        setCustomerData(data.customer as unknown as CustomerData);
         setCustomerPhone(phoneToFetch.trim());
       } else {
         setError('এই মোবাইল নম্বরে কোনো কাজের ইতিহাস পাওয়া যায়নি।');
         setCustomerData(null);
       }
-    } catch (err: any) {
-      setError(err.message || 'ইতিহাস লোড করতে সমস্যা হয়েছে।');
+    } catch (err) {
+      const e = err as Error & { status?: number };
+      if (e.status === 401) setOtpPhone(phoneToFetch.trim());
+      setError(e.status === 401 ? 'কোড যাচাই করা দরকার।' : e.message || 'ইতিহাস লোড করতে সমস্যা হয়েছে।');
       setCustomerData(null);
     } finally {
       setLoading(false);
@@ -65,12 +75,6 @@ function HistoryPageContent() {
       <div className="flex items-center justify-between mb-6">
         <BackLink href={`/${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`} />
 
-        <Link
-          href={`/search${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`}
-          className="flex min-h-12 items-center text-sm font-black text-primary-dark bg-white/60 px-4 rounded-full border border-white/70 shadow-sm"
-        >
-          টোকেন দিয়ে খুঁজুন →
-        </Link>
       </div>
 
       <PageHeader icon={History} title={<>আপনার <span className="text-accent-dark">প্রিন্টের ইতিহাস</span></>}
@@ -113,6 +117,12 @@ function HistoryPageContent() {
 
         {error && (
           <div className="mb-6"><ErrorNotice>{error}</ErrorNotice></div>
+        )}
+
+        {otpPhone && (
+          <div className="mb-6">
+            <OtpVerify phone={otpPhone} onVerified={(token) => fetchHistory(otpPhone, token)} />
+          </div>
         )}
 
         {customerData && (

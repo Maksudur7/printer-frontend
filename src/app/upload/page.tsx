@@ -21,14 +21,12 @@ import {
   Eye,
   ShieldCheck,
   ChevronDown,
-  Menu,
 } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { usePricing, formatBdt } from '@/lib/pricing';
 import PricingNotice from '@/components/PricingNotice';
 import { useOrderStore } from '@/store/useOrderStore';
-import { useDrawerStore } from '@/store/useDrawerStore';
 
 const ACCEPTED = ['.pdf', '.jpg', '.jpeg', '.png', '.webp'];
 
@@ -47,12 +45,9 @@ const ALL_PAPER_SIZES: PaperSizeOption[] = [
   { id: 'LETTER', name: 'Letter (8.5 × 11 in)', subtitle: 'US Letter সাইজ', widthMm: 215.9, heightMm: 279.4, isPopular: true },
   { id: 'A3', name: 'A3 (297 × 420 mm)', subtitle: 'Large / বড় পোস্টার ও আর্ট', widthMm: 297, heightMm: 420, isPopular: true },
   { id: 'A5', name: 'A5 (148 × 210 mm)', subtitle: 'Booklet / রসিদ বই সাইজ', widthMm: 148, heightMm: 210 },
-  { id: 'B5', name: 'B5 (182 × 257 mm)', subtitle: 'Books / বই ও নোটবুক', widthMm: 182, heightMm: 257 },
-  { id: 'PHOTO_4X6', name: 'Photo 4×6" (10 × 15 cm)', subtitle: '4R স্ট্যান্ডার্ড অ্যালবাম ছবি', widthMm: 101.6, heightMm: 152.4 },
-  { id: 'PHOTO_5X7', name: 'Photo 5×7" (13 × 18 cm)', subtitle: '5R স্টুডিও পোর্ট্রেট', widthMm: 127.0, heightMm: 177.8 },
-  { id: 'PHOTO_8X10', name: 'Photo 8×10" (20 × 25 cm)', subtitle: '8R লার্জ পোর্ট্রেট', widthMm: 203.2, heightMm: 254.0 },
-  { id: 'A6', name: 'A6 (105 × 148 mm)', subtitle: 'Postcard / পোস্টকার্ড সাইজ', widthMm: 105, heightMm: 148 },
-  { id: 'TABLOID', name: 'Tabloid (11 × 17 in)', subtitle: 'Ledger / সংবাদপত্র সাইজ', widthMm: 279.4, heightMm: 431.8 },
+  { id: '4R', name: 'Photo 4×6" (10 × 15 cm)', subtitle: '4R স্ট্যান্ডার্ড অ্যালবাম ছবি', widthMm: 101.6, heightMm: 152.4 },
+  { id: '5R', name: 'Photo 5×7" (13 × 18 cm)', subtitle: '5R স্টুডিও পোর্ট্রেট', widthMm: 127.0, heightMm: 177.8 },
+  { id: '8R', name: 'Photo 8×10" (20 × 25 cm)', subtitle: '8R লার্জ পোর্ট্রেট', widthMm: 203.2, heightMm: 254.0 },
 ];
 
 function UploadContent() {
@@ -60,7 +55,6 @@ function UploadContent() {
   const router = useRouter();
   const deviceId = searchParams?.get('kiosk') || searchParams?.get('deviceId') || '';
 
-  const openDrawer = useDrawerStore((s) => s.openDrawer);
   const store = useOrderStore();
   const setKioskId = store.setKioskId;
 
@@ -205,7 +199,7 @@ function UploadContent() {
     try {
       const fd = new FormData();
       fd.append('file', file);
-      fd.append('kioskId', store.kioskId || deviceId || '');
+      fd.append('kioskId', deviceId || store.kioskDeviceId || '');
       fd.append('copyCount', String(copyCount));
       fd.append('isColor', String(isColor));
       fd.append('isDuplex', String(isDuplex));
@@ -222,7 +216,7 @@ function UploadContent() {
       store.setSettings(copyCount, isColor, paperSize, fitMode);
       // Server-computed total wins over the displayed estimate.
       store.setTotalAmount(Number(order.totalAmount ?? total ?? 0));
-      router.push(`/checkout?orderId=${order.id}`);
+      router.push(`/checkout?orderId=${encodeURIComponent(order.id)}`);
     } catch (err: unknown) {
       setUploadError(err instanceof Error ? err.message : 'ফাইল আপলোড করতে সমস্যা হয়েছে। পুনরায় চেষ্টা করুন।');
     } finally {
@@ -259,32 +253,6 @@ function UploadContent() {
 
   return (
     <div className="w-full max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
-      {/* ── Top Bar: Kiosk Badge + Drawer Button ── */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <div className="flex items-center gap-2.5 bg-white/60 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/70 shadow-sm">
-          <div className="relative flex h-2.5 w-2.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span>
-          </div>
-          <span className="text-xs font-bold text-text-dark/70 uppercase">
-            দোকান:
-          </span>
-          <span className="text-xs font-mono font-black text-primary-dark">
-            {deviceId}
-          </span>
-        </div>
-
-        {/* Drawer Trigger Button */}
-        <button
-          type="button"
-          onClick={openDrawer}
-          className="flex min-h-12 items-center gap-2 px-4 rounded-2xl bg-white/70 hover:bg-white text-primary-dark border border-white/80 shadow-sm transition-all duration-200 text-sm font-black active:scale-95 cursor-pointer"
-        >
-          <Menu size={16} />
-          <span>সার্ভিস মেনু</span>
-        </button>
-      </div>
-
       {/* ── Page Header ── */}
       <div className="text-center mb-8">
         <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tighter mb-2">

@@ -14,7 +14,17 @@ import { usePricing, formatBdt } from '@/lib/pricing';
 import PricingNotice from '@/components/PricingNotice';
 import { BackLink } from '@/components/ui';
 
-const CATALOG: Record<string, any> = {
+interface CatalogTemplate {
+  id: string;
+  name: string;
+  serviceType: string;
+  dimensions: string;
+  minQuantity: number;
+  colors: string[];
+  defaultFields: Record<string, string>;
+}
+
+const CATALOG: Record<string, CatalogTemplate> = {
   'ocean-luxury-card': {
     id: 'ocean-luxury-card',
     name: 'Ocean Luxury Visiting Card',
@@ -123,31 +133,15 @@ export default function TemplateEditorPage({
 
   const { customerPhone, setCustomerPhone, setCurrentJob } = useJobStore();
 
-  const template = CATALOG[templateId] || {
-    id: templateId,
-    name: 'কাস্টম ডিজাইন টেমপ্লেট',
-    serviceType: 'VISITING_CARD',
-    dimensions: '3.5" × 2"',
-    minQuantity: 100,
-    colors: ['#0f172a', '#1e3a8a', '#065f46'],
-    defaultFields: {
-      companyName: '',
-      ownerName: '',
-      designation: '',
-      phone: '',
-      email: '',
-      address: '',
-    },
-  };
+  const template = CATALOG[templateId];
 
   const [formData, setFormData] = useState<Record<string, string>>(
-    template.defaultFields
+    template?.defaultFields ?? {}
   );
-  const [selectedBg, setSelectedBg] = useState<string>(template.colors[0]);
-  const [copyCount, setCopyCount] = useState<number>(template.minQuantity);
+  const [selectedBg, setSelectedBg] = useState<string>(template?.colors[0] ?? '#1A2E0D');
+  const [copyCount, setCopyCount] = useState<number>(template?.minQuantity ?? 1);
   const [paperType, setPaperType] = useState<string>('300 GSM Art Card');
   const [orderPhone, setOrderPhone] = useState<string>(customerPhone || '');
-  const [orderName, setOrderName] = useState<string>('');
 
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
@@ -159,11 +153,27 @@ export default function TemplateEditorPage({
 
   // Displayed price = server price table (same unit price charged).
   const { pricing, loading: pricingLoading, error: pricingError, retry: retryPricing } = usePricing();
-  const designPrice = pricing?.design[template.serviceType];
+  const designPrice = template ? pricing?.design[template.serviceType] : undefined;
   const calculateTotal = (): number | null =>
     designPrice ? Math.round(copyCount * designPrice.unitPrice * 100) / 100 : null;
 
+  if (!template) {
+    return (
+      <div className="mx-auto w-full max-w-md px-4 py-10 text-center">
+        <div className="glass-card p-8">
+          <h1 className="text-2xl font-black">ডিজাইনটি পাওয়া যায়নি</h1>
+          <p className="mt-2 font-medium">তালিকা থেকে আবার ডিজাইন বেছে নিন।</p>
+          <BackLink href={`/design${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`} label="ডিজাইনের তালিকায় ফিরুন" />
+        </div>
+      </div>
+    );
+  }
+
   const handleSubmit = async () => {
+    if (!kioskId) {
+      setError('দোকানের QR কোড স্ক্যান করে আসুন — কোন দোকানে প্রিন্ট হবে তা জানা দরকার।');
+      return;
+    }
     const primaryName =
       formData.ownerName || formData.studentName || formData.employeeName ||
       formData.shopName || formData.companyName || '';
@@ -183,7 +193,7 @@ export default function TemplateEditorPage({
       const payload = {
         kioskId,
         phone: orderPhone.trim(),
-        name: orderName.trim() || formData.ownerName || formData.studentName || formData.employeeName || formData.shopName || undefined,
+        name: formData.ownerName || formData.studentName || formData.employeeName || formData.shopName || undefined,
         templateId: template.id,
         templateName: template.name,
         serviceType: template.serviceType,
@@ -192,7 +202,14 @@ export default function TemplateEditorPage({
           themeColor: selectedBg,
           paperType: template.serviceType === 'VISITING_CARD' ? paperType : undefined,
         },
-        paperSize: template.dimensions,
+        // Canonical sheet the agent prints on (backend also normalizes,
+        // but dimensions like '3.5" × 2"' are not a paper name).
+        paperSize:
+          template.serviceType === 'VISITING_CARD' ? 'A4'
+          : template.serviceType.startsWith('ID_CARD') ? 'CR80'
+          : template.serviceType === 'BANNER' ? 'A3'
+          : template.serviceType === 'CASH_MEMO' ? 'MEMO'
+          : 'A4',
         isDoubleSide: false,
         copyCount,
       };

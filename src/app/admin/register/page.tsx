@@ -21,16 +21,19 @@ export default function AdminRegisterPage() {
     setError('');
 
     try {
+      // Backend RegisterDto is {name,email,password} with
+      // forbidNonWhitelisted: sending role:'ADMIN' was rejected (400).
+      // The server always creates an unapproved ADMIN.
       await apiClient.post('/v1/auth/register', {
         name: name.trim(),
         email: email.trim(),
         password,
-        role: 'ADMIN' // Explicitly requesting admin role
       });
       setSuccess(true);
       setTimeout(() => router.push('/admin/login'), 5000);
-    } catch (err: any) {
-      setError(err.message || 'Registration failed. Please try again.');
+    } catch (err) {
+      const e = err as Error;
+      setError(e.message || 'Registration failed. Please try again.');
     } finally {
       setLoading(false);
     }

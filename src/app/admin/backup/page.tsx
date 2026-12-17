@@ -53,11 +53,12 @@ export default function AdminBackupPage() {
     try {
       const res = await apiClient.get('/v1/admin/backup/stats');
       setStats(res.data);
-    } catch (err: any) {
-      console.error('Failed to load backup stats:', err);
+    } catch (err) {
+      const e = err as Error;
+      console.error('Failed to load backup stats:', e);
       setStatusMessage({
         type: 'error',
-        text: err.message || 'ব্যর্থ হয়েছে: ব্যাকআপ স্ট্যাটাস লোড করা যায়নি',
+        text: e.message || 'ব্যর্থ হয়েছে: ব্যাকআপ স্ট্যাটাস লোড করা যায়নি',
       });
     } finally {
       setLoading(false);
@@ -78,11 +79,12 @@ export default function AdminBackupPage() {
         text: `✅ নতুন ব্যাকআপ সফলভাবে তৈরি হয়েছে: ${res.data.latest?.filename || ''}`,
       });
       await fetchStats();
-    } catch (err: any) {
-      console.error('Backup trigger failed:', err);
+    } catch (err) {
+      const e = err as Error;
+      console.error('Backup trigger failed:', e);
       setStatusMessage({
         type: 'error',
-        text: `❌ ব্যাকআপ তৈরি ব্যর্থ: ${err.message}`,
+        text: `❌ ব্যাকআপ তৈরি ব্যর্থ: ${e.message}`,
       });
     } finally {
       setActionLoading(null);
@@ -103,11 +105,12 @@ export default function AdminBackupPage() {
         text: `🧹 ফাইল ক্লিনআপ সফল: ${res.data.totalDeletedFiles}টি ফাইল মুছে ফেলা হয়েছে।`,
       });
       await fetchStats();
-    } catch (err: any) {
-      console.error('Cleanup trigger failed:', err);
+    } catch (err) {
+      const e = err as Error;
+      console.error('Cleanup trigger failed:', e);
       setStatusMessage({
         type: 'error',
-        text: `❌ ফাইল ক্লিনআপ ব্যর্থ: ${err.message}`,
+        text: `❌ ফাইল ক্লিনআপ ব্যর্থ: ${e.message}`,
       });
     } finally {
       setActionLoading(null);
@@ -127,8 +130,9 @@ export default function AdminBackupPage() {
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
-    } catch (err: any) {
-      alert(`ডাউনলোড ব্যর্থ: ${err.message}`);
+    } catch (err) {
+      const e = err as Error;
+      alert(`ডাউনলোড ব্যর্থ: ${e.message}`);
     }
   };
 
@@ -144,10 +148,11 @@ export default function AdminBackupPage() {
         text: `🗑️ ব্যাকআপ ${filename} সফলভাবে মুছে ফেলা হয়েছে`,
       });
       await fetchStats();
-    } catch (err: any) {
+    } catch (err) {
+      const e = err as Error;
       setStatusMessage({
         type: 'error',
-        text: `❌ ফাইল মুছা যায়নি: ${err.message}`,
+        text: `❌ ফাইল মুছা যায়নি: ${e.message}`,
       });
     }
   };
@@ -172,11 +177,12 @@ export default function AdminBackupPage() {
       setRestoreTarget(null);
       setRestoreConfirmText('');
       await fetchStats();
-    } catch (err: any) {
-      console.error('Restore failed:', err);
+    } catch (err) {
+      const e = err as Error;
+      console.error('Restore failed:', e);
       setStatusMessage({
         type: 'error',
-        text: `❌ ডাটাবেজ রিস্টোর ব্যর্থ: ${err.message}`,
+        text: `❌ ডাটাবেজ রিস্টোর ব্যর্থ: ${e.message}`,
       });
     } finally {
       setActionLoading(null);
@@ -188,11 +194,6 @@ export default function AdminBackupPage() {
       {/* Page Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-3 mb-1">
-            <span className="px-3 py-1 bg-secondary/30 text-primary-dark text-[11px] font-black uppercase rounded-full border border-primary/20">
-              Plan 05 — Production Ready
-            </span>
-          </div>
           <h1 className="text-4xl font-black uppercase tracking-tighter">
             ব্যাকআপ ও <span className="text-primary-dark">পুনরুদ্ধার</span>
           </h1>
@@ -519,7 +520,7 @@ export default function AdminBackupPage() {
               </h3>
 
               <p className="text-xs text-ink-600 leading-relaxed mb-4">
-                আপনি <strong>"{restoreTarget}"</strong> ব্যাকআপ ফাইল থেকে ডাটাবেজ পুনরুদ্ধার করতে যাচ্ছেন। এর ফলে বর্তমান ডাটার উপর ব্যাকআপের ডাটা ওভাররাইট হতে পারে।
+                আপনি <strong>&quot;{restoreTarget}&quot;</strong> ব্যাকআপ ফাইল থেকে ডাটাবেজ পুনরুদ্ধার করতে যাচ্ছেন। এর ফলে বর্তমান ডাটার উপর ব্যাকআপের ডাটা ওভাররাইট হতে পারে।
               </p>
 
               <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-5 text-[11px] text-amber-900 font-medium">

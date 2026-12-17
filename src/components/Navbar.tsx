@@ -1,12 +1,19 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Printer, Menu } from 'lucide-react';
 import { useDrawerStore } from '@/store/useDrawerStore';
 
 export default function Navbar() {
   const toggleDrawer = useDrawerStore((s) => s.toggleDrawer);
+  // Keep the shop binding: navbar links used to drop ?kiosk=, silently
+  // unbinding the customer from the shop whose QR they scanned.
+  const searchParams = useSearchParams();
+  const kiosk = searchParams.get('kiosk') || searchParams.get('deviceId') || '';
+  const withKiosk = (path: string) =>
+    kiosk ? `${path}?kiosk=${encodeURIComponent(kiosk)}` : path;
 
   return (
     <nav aria-label="প্রধান" className="sticky top-0 z-40 w-full bg-primary shadow-xl">
@@ -23,7 +30,7 @@ export default function Navbar() {
             <span className="hidden sm:inline font-bold">সার্ভিস মেনু</span>
           </button>
 
-          <Link href="/">
+          <Link href={withKiosk('/')}>
             <motion.div
               className="flex items-center gap-3 cursor-pointer"
               whileHover={{ scale: 1.03 }}
@@ -45,9 +52,9 @@ export default function Navbar() {
         {/* No live kiosk status here: the navbar has no shop data, so it
             must not claim "Active". Real status is on the home/track pages. */}
         <div className="hidden md:flex items-center gap-2 text-base font-bold text-white">
-          <Link href="/" className="flex min-h-12 items-center rounded-xl px-3 hover:bg-white/15 transition-colors">হোম</Link>
-          <Link href="/track" className="flex min-h-12 items-center rounded-xl px-3 hover:bg-white/15 transition-colors">অর্ডার দেখুন</Link>
-          <Link href="/search" className="flex min-h-12 items-center rounded-xl px-3 hover:bg-white/15 transition-colors">পুরনো কাজ খুঁজুন</Link>
+          <Link href={withKiosk('/')} className="flex min-h-12 items-center rounded-xl px-3 hover:bg-white/15 transition-colors">হোম</Link>
+          <Link href={withKiosk('/track')} className="flex min-h-12 items-center rounded-xl px-3 hover:bg-white/15 transition-colors">অর্ডার দেখুন</Link>
+          <Link href={withKiosk('/search')} className="flex min-h-12 items-center rounded-xl px-3 hover:bg-white/15 transition-colors">পুরনো কাজ খুঁজুন</Link>
         </div>
       </div>
     </nav>

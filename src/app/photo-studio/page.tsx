@@ -3,7 +3,7 @@
 import React, { Suspense, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { ArrowLeft, Camera, Check, Minus, Plus, Sparkles, Upload } from 'lucide-react';
+import { Camera, Check, Minus, Plus, Sparkles, Upload } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import { useJobStore } from '@/store/job.store';
 import TokenSuccessScreen from '@/components/TokenSuccessScreen';
@@ -11,6 +11,8 @@ import StudioWorkspace from '@/components/studio/StudioWorkspace';
 import TouchUpModal from '@/components/studio/TouchUpModal';
 import { usePricing, formatBdt } from '@/lib/pricing';
 import PricingNotice from '@/components/PricingNotice';
+import { BackLink } from '@/components/ui';
+import { useAuthStore } from '@/store/useAuthStore';
 
 const PHOTO_TYPES = [
   { preset: 'passport', label: 'পাসপোর্ট', spec: '৩৫×৪৫ মিমি', w: 413, h: 531, photoType: 'single' },
@@ -95,11 +97,39 @@ function PhotoStudioContent() {
   const photoTotal = presetPrice === null ? null : presetPrice * copies;
 
   if (searchParams.get('mode') === 'pro') {
+    // Operator workspace with direct-to-printer access: admin login
+    // required. It was previously open to anyone with ?mode=pro.
+    const authUser = useAuthStore.getState().user;
+    const isOperator =
+      authUser &&
+      (authUser.role === 'SUPER_ADMIN' ||
+        (authUser.role === 'ADMIN' && authUser.isApproved));
+    if (!isOperator) {
+      return (
+        <div className="mx-auto w-full max-w-md px-4 py-10 text-center">
+          <div className="glass-card p-8">
+            <h1 className="text-2xl font-black">অপারেটর লগইন দরকার</h1>
+            <p className="mt-2 font-medium">প্রো স্টুডিও শুধু অনুমোদিত অ্যাডমিনের জন্য।</p>
+            <Link href="/admin/login?redirect=/photo-studio%3Fmode%3Dpro" className="btn-primary mt-6 min-h-14 w-full">
+              অ্যাডমিন লগইন করুন
+            </Link>
+          </div>
+        </div>
+      );
+    }
     return <StudioWorkspace initialKioskId={kioskId} />;
   }
 
   const pick = (f: File | undefined) => {
     if (!f) return;
+    if (!f.type.startsWith('image/')) {
+      setError('ছবির ফাইল দিন (JPG/PNG)।');
+      return;
+    }
+    if (f.size > 12 * 1024 * 1024) {
+      setError('ছবি ১২ MB-এর বেশি হতে পারবে না।');
+      return;
+    }
     setFile(f);
     setOriginalUrl(URL.createObjectURL(f));
     setAi(null);
@@ -144,6 +174,10 @@ function PhotoStudioContent() {
 
   const submitOrder = async () => {
     if (!file || !ai) return;
+    if (!kioskId) {
+      setError('দোকানের QR কোড স্ক্যান করে আসুন — কোন দোকানে প্রিন্ট হবে তা জানা দরকার।');
+      return;
+    }
     setSubmitting(true);
     setError('');
     try {
@@ -192,9 +226,7 @@ function PhotoStudioContent() {
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-6">
-      <Link href={kioskId ? `/?kiosk=${encodeURIComponent(kioskId)}` : '/'} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-white/70 px-3 font-bold text-primary-dark">
-        <ArrowLeft className="h-4 w-4" /> হোম
-      </Link>
+      <BackLink href={kioskId ? `/?kiosk=${encodeURIComponent(kioskId)}` : '/'} />
       <h1 className="mt-4 text-3xl font-black">ছবি <span className="text-accent-dark">তৈরি করুন</span></h1>
       <p className="mt-1 font-medium">পাসপোর্ট, NID, ফ্যামিলি — ছবি দিন, বাকিটা আমরা করছি।</p>
       {!kioskId && <p className="mt-3 rounded-2xl bg-white/70 p-3 font-bold">দোকানের QR কোড স্ক্যান করে এলে প্রিন্ট সরাসরি সেই দোকানেই হবে।</p>}

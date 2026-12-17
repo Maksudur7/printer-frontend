@@ -1,8 +1,9 @@
 import axios from 'axios';
 import { useAuthStore } from '@/store/useAuthStore';
+import { env } from './env';
 
 const apiClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000',
+  baseURL: env.API_URL,
   timeout: 30000,
   headers: { 'Content-Type': 'application/json' },
 });
@@ -19,16 +20,22 @@ apiClient.interceptors.request.use((config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    // Handle 401 Unauthorized
-    if (error.response?.status === 401) {
+    // Only an authenticated request failing with 401 means the admin
+    // session expired. Public endpoints also return 401 (e.g. phone
+    // search without OTP) and must not log an admin out.
+    const hadAuth = Boolean(error.config?.headers?.Authorization);
+    if (error.response?.status === 401 && hadAuth) {
       useAuthStore.getState().logout();
     }
 
+    const raw = error.response?.data?.message;
     const message =
-      error.response?.data?.message ||
+      (Array.isArray(raw) ? raw.join(' ') : raw) ||
       error.message ||
       'An unexpected error occurred';
-    return Promise.reject(new Error(message));
+    const err = new Error(message) as Error & { status?: number };
+    err.status = error.response?.status;
+    return Promise.reject(err);
   }
 );
 

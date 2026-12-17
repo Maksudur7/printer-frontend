@@ -32,7 +32,7 @@ function ServiceGrid({ deviceId }: { deviceId?: string | null }) {
           <Link
             key={s.id}
             href={deviceId ? `${s.href}?kiosk=${encodeURIComponent(deviceId)}` : s.href}
-            className={`relative flex min-h-[118px] flex-col justify-between overflow-hidden rounded-2xl border border-white/30 bg-gradient-to-br p-4 shadow-lg transition active:scale-[0.98] ${s.color} ${s.shadow} ${textClass}`}
+            className={`relative flex min-h-[118px] flex-col justify-between overflow-hidden rounded-2xl border border-white/30 bg-gradient-to-br p-4 shadow-lg transition active:scale-[0.98] ${s.spanHome ? 'col-span-2' : ''} ${s.color} ${s.shadow} ${textClass}`}
           >
             <div className="flex items-start justify-between gap-2">
               <Icon className="h-7 w-7 shrink-0" aria-hidden />

@@ -460,7 +460,7 @@ export default function TemplateEditorPage({
               <div className="pt-2 border-t border-primary/15 flex justify-between items-center">
                 <span className="font-black text-text-dark">সর্বমোট বিল:</span>
                 <span className="text-2xl font-black text-primary-dark font-mono">
-                  {calculateTotal() === null ? 'দাম লোড হচ্ছে…' : formatBdt(calculateTotal()!)}
+                  {calculateTotal() === null ? (pricingError ? 'দাম জানা যাচ্ছে না' : 'দাম লোড হচ্ছে…') : formatBdt(calculateTotal()!)}
                 </span>
               </div>
             </div>

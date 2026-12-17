@@ -10,9 +10,15 @@ users, pricing and backups under `/admin`.
 ## Run
 
 ```bash
-cp .env.example .env.local   # set NEXT_PUBLIC_API_URL to the backend
 npm install
-npm run dev                  # http://localhost:3000
+npm run dev                  # http://localhost:3000 (no env needed locally)
+
+# Browser calls same-origin /api/*, proxied server-side to the backend
+# (API_URL env, default http://localhost:5000 — see next.config.ts).
+# Start the backend first, or prices show 'দাম জানা যাচ্ছে না'.
+# Deployed: set API_URL to the backend origin. Do NOT set
+# NEXT_PUBLIC_API_URL=http://localhost:5000 on a deployed site: that
+# address is baked into the bundle and points at the customer's phone.
 ```
 
 Scripts: `npm run build`, `npm run typecheck`, `npm run lint`,
@@ -20,7 +26,7 @@ Scripts: `npm run build`, `npm run typecheck`, `npm run lint`,
 
 ## Notes
 
-- The browser talks only to the backend (`NEXT_PUBLIC_API_URL`). The AI
+- The browser talks only to the backend (same-origin `/api` proxy by default). The AI
   vision service and its key stay server-side behind
   `/v1/photo-studio/ai-process`.
 - Displayed prices come from `GET /v1/pricing` only — never hardcode a

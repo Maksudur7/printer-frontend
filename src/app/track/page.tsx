@@ -61,7 +61,7 @@ function TrackContent() {
     refetchInterval: (query) => {
       const s = (query.state.data as Order | undefined)?.printStatus;
       if (s === 'COMPLETED' || s === 'FAILED') return false;
-      return 3000;
+      return 10000;
     },
     enabled: !!orderId,
   });

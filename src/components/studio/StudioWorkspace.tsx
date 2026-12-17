@@ -115,7 +115,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
     };
 
     checkVision();
-    const interval = setInterval(checkVision, 4000);
+    const interval = setInterval(() => { if (!document.hidden) checkVision(); }, 30000);
     return () => {
       isMounted = false;
       clearInterval(interval);

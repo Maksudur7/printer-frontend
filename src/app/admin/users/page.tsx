@@ -25,6 +25,7 @@ export default function AdminUsersPage() {
    const [actionLoading, setActionLoading] = useState<string | null>(null);
    const [search, setSearch] = useState('');
    const [error, setError] = useState('');
+   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
    const fetchUsers = async () => {
       setLoading(true);
@@ -56,7 +57,7 @@ export default function AdminUsersPage() {
    };
 
    const handleDelete = async (id: string) => {
-      if (!confirm('Are you sure you want to delete this user? This action cannot be undone.')) return;
+      setDeleteConfirmId(null);
       setActionLoading(id);
       try {
          await apiClient.post(`/v1/auth/delete-user/${id}`);
@@ -171,15 +172,37 @@ export default function AdminUsersPage() {
                                  {actionLoading === u.id ? <Loader2 size={16} className="animate-spin" /> : <><CheckCircle size={16} /> অনুমোদন দিন</>}
                               </button>
                            )}
-                           <button
-                              onClick={() => handleDelete(u.id)}
-                              disabled={!!actionLoading}
-                              className="p-4 rounded-2xl bg-red-50 text-red-500 hover:bg-red-500 hover:text-white transition-all flex items-center justify-center gap-2 font-black uppercase text-[11px]"
-                              title="Delete User"
-                              aria-label={`Delete user ${u.name || u.email}`}
-                           >
-                              {actionLoading === u.id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={18} />}
-                           </button>
+                           {deleteConfirmId === u.id ? (
+                              <>
+                                 <span className="text-sm font-bold">মুছে ফেলবেন? ফেরত আনা যাবে না।</span>
+                                 <button
+                                    type="button"
+                                    onClick={() => handleDelete(u.id)}
+                                    disabled={!!actionLoading}
+                                    className="min-h-12 rounded-2xl bg-red-600 px-4 text-xs font-black text-white disabled:opacity-50"
+                                 >
+                                    নিশ্চিত মুছুন
+                                 </button>
+                                 <button
+                                    type="button"
+                                    onClick={() => setDeleteConfirmId(null)}
+                                    className="min-h-12 rounded-2xl border border-white/80 bg-white/70 px-4 text-xs font-bold"
+                                 >
+                                    বাতিল
+                                 </button>
+                              </>
+                           ) : (
+                              <button
+                                 type="button"
+                                 onClick={() => setDeleteConfirmId(u.id)}
+                                 disabled={!!actionLoading}
+                                 className="p-4 rounded-2xl bg-red-50 text-red-500 hover:bg-red-500 hover:text-white transition-all flex items-center justify-center gap-2 font-black uppercase text-[11px]"
+                                 title="ব্যবহারকারী মুছুন"
+                                 aria-label={`${u.name || u.email} ব্যবহারকারী মুছে ফেলুন`}
+                              >
+                                 {actionLoading === u.id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={18} />}
+                              </button>
+                           )}
                         </div>
                      </motion.div>
                   ))

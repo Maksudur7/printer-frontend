@@ -353,7 +353,7 @@ export default function TemplateEditorPage({
             {/* Dynamic Fields */}
             {Object.keys(template.defaultFields).map((fieldKey) => (
               <div key={fieldKey}>
-                <label className="field-label capitalize">
+                <label htmlFor={`design-field-${fieldKey}`} className="field-label capitalize">
                   {{
                     companyName: 'প্রতিষ্ঠানের নাম',
                     ownerName: 'পূর্ণ নাম',
@@ -377,6 +377,7 @@ export default function TemplateEditorPage({
                   }[fieldKey] || fieldKey}
                 </label>
                 <input
+                  id={`design-field-${fieldKey}`}
                   type={fieldKey === 'email' ? 'email' : fieldKey.toLowerCase().includes('phone') ? 'tel' : 'text'}
                   inputMode={fieldKey.toLowerCase().includes('phone') ? 'numeric' : undefined}
                   value={formData[fieldKey] || ''}
@@ -413,10 +414,11 @@ export default function TemplateEditorPage({
 
               {template.serviceType === 'VISITING_CARD' && (
               <div>
-                <label className="field-label">
+                <label htmlFor="design-paper" className="field-label">
                   কাগজ ও ল্যামিনেশন:
                 </label>
                 <select
+                  id="design-paper"
                   value={paperType}
                   onChange={(e) => setPaperType(e.target.value)}
                   className="input-field !py-2.5 text-xs sm:text-sm"
@@ -430,14 +432,14 @@ export default function TemplateEditorPage({
 
               {/* Customer Contact for Token */}
               <div>
-                <label className="field-label">
+                <label htmlFor="design-order-phone" className="field-label">
                   আপনার মোবাইল নম্বর <span className="text-red-500">*</span> (টোকেনের জন্য)
                 </label>
                 <input
                   type="tel"
                   inputMode="numeric"
                   autoComplete="tel"
-                  value={orderPhone}
+                  id="design-order-phone" value={orderPhone}
                   onChange={(e) => setOrderPhone(e.target.value)}
                   placeholder="01XXXXXXXXX"
                   className="input-field !py-3 text-sm font-mono"

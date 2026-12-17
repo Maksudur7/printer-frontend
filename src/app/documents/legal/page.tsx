@@ -230,37 +230,37 @@ function LegalDeedContent() {
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <div>
-                <label className="field-label">পূর্ণ নাম</label>
+                <label htmlFor="legal-first-name" className="field-label">পূর্ণ নাম</label>
                 <input
                   type="text"
-                  value={firstParty.name}
+                  id="legal-first-name" value={firstParty.name}
                   onChange={(e) => setFirstParty({ ...firstParty, name: e.target.value })}
                   className="w-full input-field p-2.5 text-xs"
                 />
               </div>
               <div>
-                <label className="field-label">পিতার নাম</label>
+                <label htmlFor="legal-first-father" className="field-label">পিতার নাম</label>
                 <input
                   type="text"
-                  value={firstParty.father}
+                  id="legal-first-father" value={firstParty.father}
                   onChange={(e) => setFirstParty({ ...firstParty, father: e.target.value })}
                   className="w-full input-field p-2.5 text-xs"
                 />
               </div>
               <div>
-                <label className="field-label">জাতীয় পরিচয়পত্র (NID)</label>
+                <label htmlFor="legal-first-nid" className="field-label">জাতীয় পরিচয়পত্র (NID)</label>
                 <input
                   type="text"
-                  value={firstParty.nid}
+                  id="legal-first-nid" value={firstParty.nid}
                   onChange={(e) => setFirstParty({ ...firstParty, nid: e.target.value })}
                   className="w-full input-field p-2.5 text-xs font-mono"
                 />
               </div>
               <div>
-                <label className="field-label">ঠিকানা</label>
+                <label htmlFor="legal-first-address" className="field-label">ঠিকানা</label>
                 <input
                   type="text"
-                  value={firstParty.address}
+                  id="legal-first-address" value={firstParty.address}
                   onChange={(e) => setFirstParty({ ...firstParty, address: e.target.value })}
                   className="w-full input-field p-2.5 text-xs"
                 />
@@ -276,37 +276,37 @@ function LegalDeedContent() {
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <div>
-                <label className="field-label">পূর্ণ নাম</label>
+                <label htmlFor="legal-second-name" className="field-label">পূর্ণ নাম</label>
                 <input
                   type="text"
-                  value={secondParty.name}
+                  id="legal-second-name" value={secondParty.name}
                   onChange={(e) => setSecondParty({ ...secondParty, name: e.target.value })}
                   className="w-full input-field p-2.5 text-xs"
                 />
               </div>
               <div>
-                <label className="field-label">পিতার নাম</label>
+                <label htmlFor="legal-second-father" className="field-label">পিতার নাম</label>
                 <input
                   type="text"
-                  value={secondParty.father}
+                  id="legal-second-father" value={secondParty.father}
                   onChange={(e) => setSecondParty({ ...secondParty, father: e.target.value })}
                   className="w-full input-field p-2.5 text-xs"
                 />
               </div>
               <div>
-                <label className="field-label">জাতীয় পরিচয়পত্র (NID)</label>
+                <label htmlFor="legal-second-nid" className="field-label">জাতীয় পরিচয়পত্র (NID)</label>
                 <input
                   type="text"
-                  value={secondParty.nid}
+                  id="legal-second-nid" value={secondParty.nid}
                   onChange={(e) => setSecondParty({ ...secondParty, nid: e.target.value })}
                   className="w-full input-field p-2.5 text-xs font-mono"
                 />
               </div>
               <div>
-                <label className="field-label">স্থায়ী ঠিকানা</label>
+                <label htmlFor="legal-second-address" className="field-label">স্থায়ী ঠিকানা</label>
                 <input
                   type="text"
-                  value={secondParty.address}
+                  id="legal-second-address" value={secondParty.address}
                   onChange={(e) => setSecondParty({ ...secondParty, address: e.target.value })}
                   className="w-full input-field p-2.5 text-xs"
                 />
@@ -322,28 +322,28 @@ function LegalDeedContent() {
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
               <div>
-                <label className="field-label">মাসিক ভাড়া / ঋণের অংক (টাকা)</label>
+                <label htmlFor="legal-amount" className="field-label">মাসিক ভাড়া / ঋণের অংক (টাকা)</label>
                 <input
                   type="text"
-                  value={amount}
+                  id="legal-amount" value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   className="w-full input-field p-2.5 text-xs font-mono"
                 />
               </div>
               <div>
-                <label className="field-label">জামানত / অগ্রিম (টাকা)</label>
+                <label htmlFor="legal-advance" className="field-label">জামানত / অগ্রিম (টাকা)</label>
                 <input
                   type="text"
-                  value={advance}
+                  id="legal-advance" value={advance}
                   onChange={(e) => setAdvance(e.target.value)}
                   className="w-full input-field p-2.5 text-xs font-mono"
                 />
               </div>
               <div>
-                <label className="field-label">মেয়াদ (মাস)</label>
+                <label htmlFor="legal-duration" className="field-label">মেয়াদ (মাস)</label>
                 <input
                   type="text"
-                  value={durationMonths}
+                  id="legal-duration" value={durationMonths}
                   onChange={(e) => setDurationMonths(e.target.value)}
                   className="w-full input-field p-2.5 text-xs font-mono"
                 />
@@ -424,14 +424,14 @@ function LegalDeedContent() {
               </div>
             </div>
             <div>
-              <label className="field-label">
+              <label htmlFor="legal-order-phone" className="field-label">
                 টোকেন ও রিপ্রিন্ট মোবাইল নম্বর:
               </label>
               <input
                 type="tel"
                 inputMode="numeric"
                 autoComplete="tel"
-                value={orderPhone}
+                id="legal-order-phone" value={orderPhone}
                 onChange={(e) => setOrderPhone(e.target.value)}
                 placeholder="01XXXXXXXXX"
                 className="w-full input-field font-mono"

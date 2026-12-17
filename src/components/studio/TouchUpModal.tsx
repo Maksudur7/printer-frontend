@@ -433,9 +433,10 @@ export default function TouchUpModal({
 
             <div className="h-5 w-px bg-ink-800 mx-1" />
 
-            <label className="flex items-center gap-2 text-ink-300">
+            <label htmlFor="touchup-brush-size" className="flex items-center gap-2 text-ink-300">
               <span>ব্রাশের মাপ</span>
               <input
+                id="touchup-brush-size"
                 type="range"
                 min={4}
                 max={72}
@@ -446,9 +447,10 @@ export default function TouchUpModal({
               <span className="font-mono w-8">{brushSize}px</span>
             </label>
 
-            <label className="flex items-center gap-2 text-ink-300">
+            <label htmlFor="touchup-brush-softness" className="flex items-center gap-2 text-ink-300">
               <span>নরম ভাব</span>
               <input
+                id="touchup-brush-softness"
                 type="range"
                 min={0}
                 max={95}

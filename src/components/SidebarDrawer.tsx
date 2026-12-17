@@ -1,22 +1,12 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  X,
-  FileText,
-  Camera,
-  Palette,
-  Search,
-  Activity,
-  Home,
-  Printer,
-  ChevronRight,
-  ShieldCheck,
-} from 'lucide-react';
+import { X, Printer, ChevronRight, ShieldCheck } from 'lucide-react';
 import { useDrawerStore } from '@/store/useDrawerStore';
 import { useOrderStore } from '@/store/useOrderStore';
+import { DRAWER_SERVICES } from '@/lib/services';
 
 export default function SidebarDrawer() {
   const isOpen = useDrawerStore((s) => s.isOpen);
@@ -53,74 +43,8 @@ export default function SidebarDrawer() {
     };
   }, [isOpen]);
 
-  const navItems = useMemo(
-    () => [
-      {
-        id: 'document-print',
-        href: '/upload',
-        title: 'ডকুমেন্ট প্রিন্ট',
-        subtitle: 'PDF / ছবি ফাইল, রঙিন/সাদা-কালো প্রিন্ট',
-        icon: FileText,
-        badge: 'সরাসরি আপলোড',
-        accent: 'primary',
-      },
-      {
-        id: 'photo-print',
-        href: '/photo-studio',
-        title: 'ছবি / AI ফটো স্টুডিও',
-        subtitle: 'পাসপোর্ট, স্ট্যাম্প, এনআইডি ও ভিসা সাইজ ছবি প্রিন্ট',
-        icon: Camera,
-        badge: 'AI দিয়ে তৈরি',
-        accent: 'orange',
-      },
-      {
-        id: 'design-studio',
-        href: '/design',
-        title: 'ডিজাইন স্টুডিও',
-        subtitle: 'ভিজিটিং কার্ড, ব্যানার, আইডি কার্ড ও টেমপ্লেট',
-        icon: Palette,
-        badge: 'রেডিমেড',
-        accent: 'primary',
-      },
-      {
-        id: 'cv-documents',
-        href: '/documents/cv',
-        title: 'সিভি ও লিগ্যাল ডকুমেন্টস',
-        subtitle: 'চাকরির বায়োডাটা, চুক্তিপত্র ও স্ট্যাম্প ফরম্যাট',
-        icon: FileText,
-        badge: 'CV ও দলিল',
-        accent: 'primary',
-      },
-      {
-        id: 'search-jobs',
-        href: '/search',
-        title: 'পুরনো কাজ ও রি-প্রিন্ট',
-        subtitle: 'টোকেন বা মোবাইল নম্বর দিয়ে আগের প্রিন্ট খুঁজুন',
-        icon: Search,
-        badge: 'টোকেন দিয়ে',
-        accent: 'orange',
-      },
-      {
-        id: 'track-order',
-        href: '/track',
-        title: 'অর্ডার ট্র্যাকিং',
-        subtitle: 'আপনার প্রিন্ট ও কিউয়ের বর্তমান লাইভ স্ট্যাটাস',
-        icon: Activity,
-        badge: 'অবস্থা দেখুন',
-        accent: 'primary',
-      },
-      {
-        id: 'kiosk-home',
-        href: '/',
-        title: 'কিয়স্ক হোম পেজ',
-        subtitle: 'মূল স্ক্রিন ও সার্ভিসের প্রধান তালিকা',
-        icon: Home,
-        badge: 'হোম',
-        accent: 'primary',
-      },
-    ],
-    []
-  );
+  // Same service list as the home grid: src/lib/services.ts
+  const navItems = DRAWER_SERVICES;
 
   const handleNavigate = (path: string) => {
     closeDrawer();
@@ -185,10 +109,12 @@ export default function SidebarDrawer() {
           {/* Kiosk Status Banner */}
           <div className="px-5 sm:px-6 py-3 bg-primary/10 border-b border-primary/10 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="relative flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span>
-              </div>
+              {/* No live-status claim: the drawer only knows whether a
+                  shop QR was scanned, not whether the machine is up. */}
+              <span
+                aria-hidden
+                className={`h-2.5 w-2.5 rounded-full ${currentKiosk ? 'bg-primary' : 'bg-ink-300'}`}
+              />
               <span className="text-xs font-bold text-text-dark/70 uppercase">
                 দোকান
               </span>

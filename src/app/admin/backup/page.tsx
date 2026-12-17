@@ -47,6 +47,9 @@ export default function AdminBackupPage() {
   // Restore Modal State
   const [restoreTarget, setRestoreTarget] = useState<string | null>(null);
   const [restoreConfirmText, setRestoreConfirmText] = useState('');
+  const [restoreError, setRestoreError] = useState('');
+  const [cleanupConfirm, setCleanupConfirm] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
   const fetchStats = async () => {
     setLoading(true);
@@ -92,9 +95,7 @@ export default function AdminBackupPage() {
   };
 
   const handleRunCleanup = async () => {
-    if (!confirm('আপনি কি ফাইল রিটেনশন পলিসি অনুযায়ী পুরনো ফাইল মুছতে চান? (Original > ৭ দিন, Processed > ৩০ দিন, Design/Docs > ৯০ দিন)')) {
-      return;
-    }
+    setCleanupConfirm(false);
 
     setActionLoading('cleanup');
     setStatusMessage(null);
@@ -132,14 +133,12 @@ export default function AdminBackupPage() {
       window.URL.revokeObjectURL(url);
     } catch (err) {
       const e = err as Error;
-      alert(`ডাউনলোড ব্যর্থ: ${e.message}`);
+      setStatusMessage({ type: 'error', text: `ডাউনলোড ব্যর্থ: ${e.message}` });
     }
   };
 
   const handleDelete = async (filename: string) => {
-    if (!confirm(`আপনি কি নিশ্চিতভাবে "${filename}" ব্যাকআপ ফাইলটি মুছে ফেলতে চান?`)) {
-      return;
-    }
+    setDeleteConfirm(null);
 
     try {
       await apiClient.delete(`/v1/admin/backup/${encodeURIComponent(filename)}`);
@@ -160,9 +159,10 @@ export default function AdminBackupPage() {
   const handleExecuteRestore = async () => {
     if (!restoreTarget) return;
     if (restoreConfirmText !== 'RESTORE') {
-      alert('নিশ্চিত করার জন্য ইনপুট বক্সে "RESTORE" লিখুন');
+      setRestoreError('নিশ্চিত করার জন্য ইনপুট বক্সে "RESTORE" লিখুন');
       return;
     }
+    setRestoreError('');
 
     setActionLoading(`restore-${restoreTarget}`);
     setStatusMessage(null);
@@ -361,18 +361,39 @@ export default function AdminBackupPage() {
             এখনই ব্যাকআপ নিন
           </button>
 
-          <button
-            onClick={handleRunCleanup}
-            disabled={actionLoading !== null}
-            className="btn-accent flex-1 md:flex-initial"
-          >
-            {actionLoading === 'cleanup' ? (
-              <Loader2 className="animate-spin" size={16} />
-            ) : (
+          {cleanupConfirm ? (
+            <span className="flex flex-1 flex-wrap items-center gap-2 md:flex-initial">
+              <span className="text-sm font-bold">
+                মেয়াদোত্তীর্ণ ফাইল মুছবেন? (মূল ছবি ৭ দিন, তৈরি ছবি ৩০ দিন, ডিজাইন/ডকুমেন্ট ৯০ দিনের পুরনো)
+              </span>
+              <button
+                type="button"
+                onClick={handleRunCleanup}
+                disabled={actionLoading !== null}
+                className="btn-accent min-h-12 disabled:opacity-50"
+              >
+                {actionLoading === 'cleanup' ? <Loader2 className="animate-spin" size={16} /> : <Trash2 size={16} />}
+                হ্যাঁ, মুছুন
+              </button>
+              <button
+                type="button"
+                onClick={() => setCleanupConfirm(false)}
+                className="min-h-12 rounded-2xl border border-white/80 bg-white/70 px-4 font-bold"
+              >
+                বাতিল
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setCleanupConfirm(true)}
+              disabled={actionLoading !== null}
+              className="btn-accent flex-1 md:flex-initial"
+            >
               <Trash2 size={16} />
-            )}
-            ফাইল ক্লিনআপ চালান
-          </button>
+              ফাইল ক্লিনআপ চালান
+            </button>
+          )}
         </div>
       </div>
 
@@ -476,6 +497,7 @@ export default function AdminBackupPage() {
                     onClick={() => {
                       setRestoreTarget(file.filename);
                       setRestoreConfirmText('');
+                      setRestoreError('');
                     }}
                     className="px-4 py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-900 border border-amber-500/30 rounded-xl text-xs font-black uppercase flex items-center gap-1.5 transition-all"
                     title="রিস্টোর করুন"
@@ -484,13 +506,34 @@ export default function AdminBackupPage() {
                     রিস্টোর
                   </button>
 
-                  <button
-                    onClick={() => handleDelete(file.filename)}
-                    className="p-2.5 hover:bg-red-500/20 text-red-600 rounded-xl transition-all"
-                    title="মুছে ফেলুন"
-                  >
-                    <Trash2 size={16} />
-                  </button>
+                  {deleteConfirm === file.filename ? (
+                    <span className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(file.filename)}
+                        className="min-h-12 rounded-xl bg-red-600 px-3 text-xs font-black text-white"
+                      >
+                        নিশ্চিত মুছুন
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteConfirm(null)}
+                        className="min-h-12 rounded-xl border border-white/80 bg-white/70 px-3 text-xs font-bold"
+                      >
+                        বাতিল
+                      </button>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setDeleteConfirm(file.filename)}
+                      className="p-2.5 hover:bg-red-500/20 text-red-600 rounded-xl transition-all"
+                      title="মুছে ফেলুন"
+                      aria-label={`ব্যাকআপ ${file.filename} মুছে ফেলুন`}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -524,22 +567,32 @@ export default function AdminBackupPage() {
               </p>
 
               <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-5 text-[11px] text-amber-900 font-medium">
-                নিশ্চিত করতে নিচে <strong>RESTORE</strong> শব্দটি লিখুন:
+                <label htmlFor="restore-confirm-text">
+                  নিশ্চিত করতে নিচে <strong>RESTORE</strong> শব্দটি লিখুন:
+                </label>
               </div>
 
               <input
+                id="restore-confirm-text"
                 type="text"
                 value={restoreConfirmText}
-                onChange={(e) => setRestoreConfirmText(e.target.value)}
+                onChange={(e) => { setRestoreConfirmText(e.target.value); setRestoreError(''); }}
                 placeholder="RESTORE লিখুন"
                 className="w-full px-4 py-3 border border-ink-300 rounded-xl text-sm font-mono uppercase mb-5 focus:outline-none focus:ring-2 focus:ring-red-500"
               />
+
+              {restoreError && (
+                <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">
+                  {restoreError}
+                </p>
+              )}
 
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => {
                     setRestoreTarget(null);
                     setRestoreConfirmText('');
+                    setRestoreError('');
                   }}
                   className="flex-1 py-3 text-xs font-black uppercase text-ink-600 hover:bg-ink-100 rounded-xl transition-all"
                 >

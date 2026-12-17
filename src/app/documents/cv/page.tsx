@@ -227,28 +227,28 @@ function CvGeneratorContent() {
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="field-label">পূর্ণ নাম</label>
+                <label htmlFor="cv-name" className="field-label">পূর্ণ নাম</label>
                 <input
                   type="text"
-                  value={personal.name}
+                  id="cv-name" value={personal.name}
                   onChange={(e) => setPersonal({ ...personal, name: e.target.value })}
                   className="w-full input-field text-xs sm:text-sm"
                 />
               </div>
               <div>
-                <label className="field-label">পিতার নাম</label>
+                <label htmlFor="cv-father-name" className="field-label">পিতার নাম</label>
                 <input
                   type="text"
-                  value={personal.fatherName}
+                  id="cv-father-name" value={personal.fatherName}
                   onChange={(e) => setPersonal({ ...personal, fatherName: e.target.value })}
                   className="w-full input-field text-xs sm:text-sm"
                 />
               </div>
               <div>
-                <label className="field-label">মোবাইল নম্বর</label>
+                <label htmlFor="cv-phone" className="field-label">মোবাইল নম্বর</label>
                 <input
                   type="text"
-                  value={personal.phone}
+                  id="cv-phone" value={personal.phone}
                   onChange={(e) => {
                     setPersonal({ ...personal, phone: e.target.value });
                     setOrderPhone(e.target.value);
@@ -257,19 +257,19 @@ function CvGeneratorContent() {
                 />
               </div>
               <div>
-                <label className="field-label">ইমেইল</label>
+                <label htmlFor="cv-email" className="field-label">ইমেইল</label>
                 <input
                   type="email"
-                  value={personal.email}
+                  id="cv-email" value={personal.email}
                   onChange={(e) => setPersonal({ ...personal, email: e.target.value })}
                   className="w-full input-field text-xs sm:text-sm"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="field-label">বর্তমান ঠিকানা</label>
+                <label htmlFor="cv-address" className="field-label">বর্তমান ঠিকানা</label>
                 <input
                   type="text"
-                  value={personal.address}
+                  id="cv-address" value={personal.address}
                   onChange={(e) => setPersonal({ ...personal, address: e.target.value })}
                   className="w-full input-field text-xs sm:text-sm"
                 />
@@ -283,7 +283,9 @@ function CvGeneratorContent() {
               <Sparkles className="w-4 h-4" />
               <span>২. ক্যারিয়ারের লক্ষ্য</span>
             </h2>
+            <label htmlFor="cv-objective" className="sr-only">ক্যারিয়ারের লক্ষ্য</label>
             <textarea
+              id="cv-objective"
               rows={3}
               value={objective}
               onChange={(e) => setObjective(e.target.value)}
@@ -313,7 +315,7 @@ function CvGeneratorContent() {
               >
                 <input
                   type="text"
-                  placeholder="ডিগ্রি (যেমন: B.Sc.)"
+                  aria-label={`শিক্ষা ${idx + 1}: ডিগ্রি`} placeholder="ডিগ্রি (যেমন: B.Sc.)"
                   value={edu.degree}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -323,7 +325,7 @@ function CvGeneratorContent() {
                 />
                 <input
                   type="text"
-                  placeholder="প্রতিষ্ঠান (Board/Uni)"
+                  aria-label={`শিক্ষা ${idx + 1}: প্রতিষ্ঠান`} placeholder="প্রতিষ্ঠান (Board/Uni)"
                   value={edu.institute}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -333,7 +335,7 @@ function CvGeneratorContent() {
                 />
                 <input
                   type="text"
-                  placeholder="সাল (Year)"
+                  aria-label={`শিক্ষা ${idx + 1}: সাল`} placeholder="সাল (Year)"
                   value={edu.year}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -344,7 +346,7 @@ function CvGeneratorContent() {
                 <div className="flex items-center gap-1">
                   <input
                     type="text"
-                    placeholder="GPA/CGPA"
+                    aria-label={`শিক্ষা ${idx + 1}: GPA/CGPA`} placeholder="GPA/CGPA"
                     value={edu.result}
                     onChange={(e) => {
                       const val = e.target.value;
@@ -374,21 +376,21 @@ function CvGeneratorContent() {
               <span>৪. অভিজ্ঞতা ও দক্ষতা</span>
             </h2>
             <div>
-              <label className="field-label">দক্ষতা (Skills)</label>
+              <label htmlFor="cv-skills" className="field-label">দক্ষতা (Skills)</label>
               <input
                 type="text"
                 placeholder="যেমন: MS Office, Graphic Design"
-                value={skills}
+                id="cv-skills" value={skills}
                 onChange={(e) => setSkills(e.target.value)}
                 className="w-full input-field text-xs sm:text-sm"
               />
             </div>
             <div>
-              <label className="field-label">কাজের অভিজ্ঞতা (Work Experience)</label>
+              <label htmlFor="cv-experience" className="field-label">কাজের অভিজ্ঞতা (Work Experience)</label>
               <input
                 type="text"
                 placeholder="যেমন: Sales Associate — ABC Traders (2022–বর্তমান)"
-                value={experience}
+                id="cv-experience" value={experience}
                 onChange={(e) => setExperience(e.target.value)}
                 className="w-full input-field text-xs sm:text-sm"
               />
@@ -514,14 +516,14 @@ function CvGeneratorContent() {
 
             {/* Phone */}
             <div>
-              <label className="field-label">
+              <label htmlFor="cv-order-phone" className="field-label">
                 টোকেন গ্রহণের মোবাইল নম্বর:
               </label>
               <input
                 type="tel"
                 inputMode="numeric"
                 autoComplete="tel"
-                value={orderPhone}
+                id="cv-order-phone" value={orderPhone}
                 onChange={(e) => setOrderPhone(e.target.value)}
                 placeholder="01XXXXXXXXX"
                 className="w-full input-field font-mono"

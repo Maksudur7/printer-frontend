@@ -12,94 +12,22 @@ import {
   Wifi,
   ShieldCheck,
   Sparkles,
-  Camera,
-  Palette,
-  FileText,
-  Search,
-  Activity,
 } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import type { Kiosk } from '@/lib/types';
 import StatusBadge from '@/components/StatusBadge';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { useOrderStore } from '@/store/useOrderStore';
+import { SERVICES } from '@/lib/services';
 
-const services = [
-  {
-    id: 'photo',
-    icon: Camera,
-    title: 'AI ফটো স্টুডিও',
-    subtitle: 'পাসপোর্ট / NID / চাকরির ছবি',
-    badge: 'AI দিয়ে তৈরি',
-    color: 'from-primary via-primary-dark to-primary-dark',
-    shadow: 'shadow-primary/25',
-    border: 'border-white/30',
-    href: '/photo-studio',
-  },
-  {
-    id: 'design',
-    icon: Palette,
-    title: 'ডিজাইন স্টুডিও',
-    subtitle: 'ভিজিটিং কার্ড / ব্যানার / আইডি',
-    badge: 'রেডিমেড ডিজাইন',
-    color: 'from-accent via-accent to-accent',
-    textClass: 'text-text-dark',
-    shadow: 'shadow-accent/25',
-    border: 'border-white/30',
-    href: '/design',
-  },
-  {
-    id: 'document',
-    icon: FileText,
-    title: 'ডকুমেন্ট সার্ভিস',
-    subtitle: 'CV / বায়োডাটা / লিগ্যাল ডিড',
-    badge: 'CV ও দলিল',
-    color: 'from-primary via-primary to-primary-dark',
-    shadow: 'shadow-primary/25',
-    border: 'border-white/30',
-    href: '/documents/cv',
-  },
-  {
-    id: 'print',
-    icon: Printer,
-    title: 'ফাইল প্রিন্ট',
-    subtitle: 'PDF / ছবি ডকুমেন্ট',
-    badge: 'সরাসরি আপলোড',
-    color: 'from-text-dark via-primary-dark to-primary-dark',
-    shadow: 'shadow-text-dark/25',
-    border: 'border-white/30',
-    href: '/upload',
-  },
-  {
-    id: 'search',
-    icon: Search,
-    title: 'পুরনো কাজ খোঁজুন',
-    subtitle: 'টোকেন বা মোবাইল নম্বর দিয়ে',
-    badge: 'আবার প্রিন্ট',
-    color: 'from-primary-dark via-primary to-primary',
-    shadow: 'shadow-primary/25',
-    border: 'border-white/30',
-    href: '/search',
-  },
-  {
-    id: 'track',
-    icon: Activity,
-    title: 'অর্ডার ট্র্যাক করুন',
-    subtitle: 'বর্তমান প্রিন্টের অবস্থা দেখুন',
-    badge: 'অবস্থা দেখুন',
-    color: 'from-primary-dark via-primary to-primary',
-    shadow: 'shadow-accent/25',
-    border: 'border-white/30',
-    href: '/track',
-  },
-];
+// Service list is shared with the drawer: src/lib/services.ts
 
 function ServiceGrid({ deviceId }: { deviceId?: string | null }) {
   return (
     <div className="grid grid-cols-2 gap-3 text-left">
-      {services.map((s) => {
+      {SERVICES.map((s) => {
         const Icon = s.icon;
-        const textClass = 'textClass' in s ? s.textClass : 'text-white';
+        const textClass = s.textClass ?? 'text-white';
         return (
           <Link
             key={s.id}

@@ -15,6 +15,7 @@ import {
   LayoutPlan
 } from '@/lib/layoutEngine';
 import { env } from '@/lib/env';
+import { ensureBrowserImage, isHeicFile, isPhotoFile, HEIC_ACCEPT } from '@/lib/heic';
 
 interface StudioWorkspaceProps {
   initialKioskId?: string;
@@ -38,6 +39,8 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
   const [processedUrl, setProcessedUrl] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [processingStatus, setProcessingStatus] = useState<string>(''); // shown in status area below
+  const [studioError, setStudioError] = useState<string>('');
+  const [converting, setConverting] = useState<boolean>(false);
   const [needsReview, setNeedsReview] = useState<boolean>(false);
   const [reviewReasons, setReviewReasons] = useState<string[]>([]);
   const [removedAreaPct, setRemovedAreaPct] = useState<number>(0);
@@ -202,13 +205,28 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
     }
   };
 
-  const processSelectedFile = (file: File) => {
-    if (!file.type.startsWith('image/') || file.size > 12 * 1024 * 1024) {
-      alert('ছবির ফাইল দিন, সর্বোচ্চ ১২ MB।');
+  const processSelectedFile = async (file: File) => {
+    if (!isPhotoFile(file) || file.size > 12 * 1024 * 1024) {
+      setStudioError('ছবির ফাইল দিন (JPG/PNG/HEIC), সর্বোচ্চ ১২ MB।');
       return;
     }
-    setSelectedFile(file);
-    const url = URL.createObjectURL(file);
+    // iPhone HEIC/HEIF: convert to JPEG in-browser before preview/AI.
+    let fileToUse = file;
+    if (isHeicFile(file)) {
+      setConverting(true);
+      setStudioError('');
+      try {
+        fileToUse = await ensureBrowserImage(file);
+      } catch (err) {
+        setStudioError(err instanceof Error ? err.message : 'HEIC ছবি রূপান্তর করা যায়নি।');
+        return;
+      } finally {
+        setConverting(false);
+      }
+    }
+    setStudioError('');
+    setSelectedFile(fileToUse);
+    const url = URL.createObjectURL(fileToUse);
     setRawPreviewUrl(url);
     setProcessedBlob(null);
     setProcessedUrl(null);
@@ -236,9 +254,10 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
     if (!selectedFile) return;
 
     if (!visionOnline) {
-      alert('ছবি তৈরির সার্ভিস এখন পাওয়া যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।');
+      setStudioError('ছবি তৈরির সার্ভিস এখন পাওয়া যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।');
       return;
     }
+    setStudioError('');
 
     setIsProcessing(true);
     setProcessingStatus('ব্যাকগ্রাউন্ড সরানো হচ্ছে…');
@@ -314,7 +333,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
         setProcessingStatus('ছবি তৈরি হয়েছে।');
       }
     } catch {
-      alert('ছবি তৈরি করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+      setStudioError('ছবি তৈরি করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
     } finally {
       setIsProcessing(false);
     }
@@ -449,7 +468,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
             type="file"
             ref={fileInputRef}
             onChange={handleFileInput}
-            accept="image/*"
+            accept={`image/*,${HEIC_ACCEPT}`}
             className="hidden"
           />
           {rawPreviewUrl ? (
@@ -484,13 +503,24 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
           )}
         </div>
 
+        {converting && (
+          <p role="status" className="rounded-xl bg-white/70 p-3 text-sm font-bold">
+            iPhone ছবি (HEIC) রূপান্তর হচ্ছে…
+          </p>
+        )}
+        {studioError && (
+          <p role="alert" className="rounded-xl bg-red-100 p-3 text-sm font-bold text-red-800">
+            {studioError}
+          </p>
+        )}
+
         {/* 2. Photo Size Category Presets & Custom Size Engine */}
         <div className="space-y-3 bg-white/40 p-4 rounded-xl border border-white/60">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-bold uppercase text-text-dark flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-primary-dark" />
+            <p className="text-xs font-bold uppercase text-text-dark flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-primary-dark" aria-hidden />
               ছবির ধরন ও মাপ
-            </label>
+            </p>
             <button
               onClick={() => setIsCustomPhotoSize(!isCustomPhotoSize)}
               className="text-xs font-medium text-primary-dark hover:text-primary-dark underline underline-offset-2"
@@ -501,7 +531,9 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
 
           {!isCustomPhotoSize ? (
             <div className="space-y-1.5">
+              <label htmlFor="studio-preset" className="sr-only">ছবির ধরন ও মাপ</label>
               <select
+                id="studio-preset"
                 value={selectedPresetId}
                 onChange={(e) => {
                   setSelectedPresetId(e.target.value);
@@ -524,8 +556,9 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
             <div className="space-y-2">
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <span className="text-xs opacity-80 uppercase">চওড়া</span>
+                  <label htmlFor="studio-custom-width" className="text-xs opacity-80 uppercase">চওড়া</label>
                   <input
+                    id="studio-custom-width"
                     type="number"
                     step="0.1"
                     min="1"
@@ -535,8 +568,9 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                   />
                 </div>
                 <div>
-                  <span className="text-xs opacity-80 uppercase">লম্বা</span>
+                  <label htmlFor="studio-custom-height" className="text-xs opacity-80 uppercase">লম্বা</label>
                   <input
+                    id="studio-custom-height"
                     type="number"
                     step="0.1"
                     min="1"
@@ -546,8 +580,9 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                   />
                 </div>
                 <div>
-                  <span className="text-xs opacity-80 uppercase">একক</span>
+                  <label htmlFor="studio-custom-unit" className="text-xs opacity-80 uppercase">একক</label>
                   <select
+                    id="studio-custom-unit"
                     value={customUnit}
                     onChange={(e) => setCustomUnit(e.target.value as UnitType)}
                     className="w-full bg-white/80 border border-white/70 rounded-lg p-2 text-sm text-center font-medium mt-1"
@@ -567,9 +602,9 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
 
         {/* 3. Solid Studio Background Color */}
         <div className="space-y-2.5 bg-white/40 p-4 rounded-xl border border-white/60">
-          <label className="text-xs font-bold uppercase text-text-dark">
-            Studio Background Color & Lighting
-          </label>
+          <p className="text-xs font-bold uppercase text-text-dark">
+            ব্যাকগ্রাউন্ডের রঙ ও আলো
+          </p>
           <div className="flex items-center gap-2.5">
             {BG_SWATCHES.map((swatch) => (
               <button
@@ -586,6 +621,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
             <div className="relative flex items-center gap-1.5 ml-2 border-l border-white/70 pl-3">
               <input
                 type="color"
+                aria-label="নিজের পছন্দের ব্যাকগ্রাউন্ড রঙ"
                 value={bgColor}
                 onChange={(e) => setBgColor(e.target.value)}
                 className="w-8 h-8 rounded-full bg-transparent cursor-pointer border border-white/70"
@@ -619,9 +655,9 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
         {/* 3.1 পোশাক বদলান */}
         <div className="space-y-2.5 bg-white/40 p-4 rounded-xl border border-white/60">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-bold uppercase text-text-dark flex items-center gap-1.5">
-              <span>👔</span> পোশাক বদলান
-            </label>
+            <p className="text-xs font-bold uppercase text-text-dark flex items-center gap-1.5">
+              <span aria-hidden>👔</span> পোশাক বদলান
+            </p>
             <span className="text-xs text-primary-dark font-mono">স্বয়ংক্রিয়ভাবে বসবে</span>
           </div>
           <div className="grid grid-cols-2 gap-2 text-xs">
@@ -650,10 +686,10 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
         {/* 4. Auto-Retouch & Print Optimization Sliders */}
         <div className="space-y-3 bg-white/40 p-4 rounded-xl border border-white/60">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-bold uppercase text-text-dark flex items-center gap-1.5">
-              <Sliders className="w-3.5 h-3.5 text-primary-dark" />
-              Auto-Retouch & Color Boost
-            </label>
+            <p className="text-xs font-bold uppercase text-text-dark flex items-center gap-1.5">
+              <Sliders className="w-3.5 h-3.5 text-primary-dark" aria-hidden />
+              রঙ ও উজ্জ্বলতা ঠিক করুন
+            </p>
             <button
               onClick={resetToAutoRetouch}
               className="text-xs opacity-80 hover:text-primary-dark flex items-center gap-1"
@@ -665,10 +701,11 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
 
           <div className="space-y-2 text-xs">
             <div className="flex items-center justify-between">
-              <span className="opacity-80">উজ্জ্বলতা</span>
+              <label htmlFor="studio-brightness" className="opacity-80">উজ্জ্বলতা</label>
               <span className="font-mono text-primary-dark">+{brightness}%</span>
             </div>
             <input
+              id="studio-brightness"
               type="range"
               min={-20}
               max={30}
@@ -678,10 +715,11 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
             />
 
             <div className="flex items-center justify-between pt-1">
-              <span className="opacity-80">কনট্রাস্ট</span>
+              <label htmlFor="studio-contrast" className="opacity-80">কনট্রাস্ট</label>
               <span className="font-mono text-primary-dark">+{contrast}%</span>
             </div>
             <input
+              id="studio-contrast"
               type="range"
               min={-20}
               max={30}
@@ -694,15 +732,16 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
 
         {/* 5. Paper Presets, Copy Count & Auto-Fill */}
         <div className="space-y-3 bg-white/40 p-4 rounded-xl border border-white/60">
-          <label className="text-xs font-bold uppercase text-text-dark flex items-center gap-1.5">
-            <Printer className="w-3.5 h-3.5 text-primary-dark" />
+          <p className="text-xs font-bold uppercase text-text-dark flex items-center gap-1.5">
+            <Printer className="w-3.5 h-3.5 text-primary-dark" aria-hidden />
             কাগজ ও কপি
-          </label>
+          </p>
 
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <span className="text-xs opacity-80 uppercase">কাগজের মাপ</span>
+              <label htmlFor="studio-paper" className="text-xs opacity-80 uppercase">কাগজের মাপ</label>
               <select
+                id="studio-paper"
                 value={paperId}
                 onChange={(e) => setPaperId(e.target.value)}
                 className="w-full bg-white/80 border border-white/70 rounded-lg p-2 text-xs mt-1 font-medium"
@@ -715,9 +754,10 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
               </select>
             </div>
             <div>
-              <span className="text-xs opacity-80 uppercase">কপি</span>
+              <label htmlFor="studio-copies" className="text-xs opacity-80 uppercase">কপি</label>
               <div className="flex items-center gap-1 mt-1">
                 <input
+                  id="studio-copies"
                   type="number"
                   min={1}
                   max={layoutPlan.maxCapacity}
@@ -737,8 +777,9 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
           </div>
 
           <div className="flex items-center justify-between text-xs pt-2 border-t border-white/60">
-            <label className="flex items-center gap-2 cursor-pointer">
+            <label htmlFor="studio-border" className="flex items-center gap-2 cursor-pointer">
               <input
+                id="studio-border"
                 type="checkbox"
                 checked={drawBorder}
                 onChange={(e) => setDrawBorder(e.target.checked)}
@@ -747,8 +788,9 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
               <span className="text-text-dark">কাটার দাগ</span>
             </label>
             <div className="flex items-center gap-1.5">
-              <span className="opacity-80 text-xs">ফাঁক:</span>
+              <label htmlFor="studio-gap" className="opacity-80 text-xs">ফাঁক:</label>
               <input
+                id="studio-gap"
                 type="range"
                 min={1}
                 max={40}

@@ -4,13 +4,14 @@ import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Printer, Users, Settings, LogOut,
-  Menu, X, User as UserIcon, Database
+  Menu, X, User as UserIcon, Database, ShieldAlert
 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 
 const MENU_ITEMS = [
   { icon: LayoutDashboard, label: 'Overview', href: '/admin/dashboard' },
   { icon: Printer, label: 'Kiosks', href: '/admin/kiosks' },
+  { icon: ShieldAlert, label: 'ছবি যাচাই', href: '/admin/review' },
   { icon: Users, label: 'User Mgmt', href: '/admin/users' },
   { icon: Database, label: 'Backup & Recovery', href: '/admin/backup' },
   { icon: Settings, label: 'Settings', href: '/admin/settings' },

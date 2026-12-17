@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { AlertTriangle, ArrowLeft, CheckCircle2, Loader2, Printer, Ticket } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import { startPayment } from '@/lib/payment';
+import { formatBdt } from '@/lib/pricing';
 import type { Order, PaymentMethod } from '@/lib/types';
 import PaymentMethodSelect from '@/components/PaymentMethodSelect';
 import { useOrderStore } from '@/store/useOrderStore';
@@ -37,7 +38,15 @@ function CheckoutContent() {
   useEffect(() => {
     if (!orderId) { router.replace('/'); return; }
     apiClient.get<Order>(`/v1/order/${orderId}`)
-      .then((res) => setOrder(res.data))
+      .then((res) => {
+        // Server total is authoritative; a missing/invalid total must
+        // never render as ৳undefined or be payable.
+        if (!Number.isFinite(Number(res.data?.totalAmount))) {
+          setError('অর্ডারের দাম সার্ভার থেকে যাচাই করা যাচ্ছে না। দোকানের সহায়তা নিন, টাকা দেবেন না।');
+          return;
+        }
+        setOrder(res.data);
+      })
       .catch(() => setError('অর্ডারটি পাওয়া যাচ্ছে না। টোকেন দিয়ে খুঁজুন, বা দোকানের সহায়তা নিন।'))
       .finally(() => setLoading(false));
   }, [orderId, router]);
@@ -48,6 +57,23 @@ function CheckoutContent() {
     if (!selected || paying) return;
     setPaying(true); setPayError('');
     try {
+      // Re-fetch the server total right before paying: if it changed
+      // since the page loaded, show the new total and make the customer
+      // confirm again instead of paying a stale amount.
+      const fresh = (await apiClient.get<Order>(`/v1/order/${orderId}`)).data;
+      if (!Number.isFinite(Number(fresh?.totalAmount))) {
+        setPayError('দাম যাচাই করা যাচ্ছে না। টাকা দেবেন না — দোকানের সহায়তা নিন।');
+        return;
+      }
+      if (Number(fresh.totalAmount) !== Number(order?.totalAmount)) {
+        setOrder(fresh);
+        setPayError(`দাম হালনাগাদ হয়েছে: এখন ${formatBdt(Number(fresh.totalAmount))}। ঠিক থাকলে আবার পেমেন্ট বোতাম চাপুন।`);
+        return;
+      }
+      if (fresh.paymentStatus === 'COMPLETED') {
+        setOrder(fresh);
+        return;
+      }
       const result = await startPayment(orderId, selected);
       if (result.kind === 'redirect') { window.location.href = result.url; return; }
       if (result.kind === 'cash_pending') { setCashPending(true); return; }
@@ -78,7 +104,7 @@ function CheckoutContent() {
         <div className="glass-card p-8">
           <Ticket className="mx-auto h-14 w-14 text-[var(--color-primary)]" aria-hidden />
           <h1 className="mt-4 text-2xl font-black">দোকানে নগদ দিন</h1>
-          <p className="mt-2 font-medium">টাকা এখনো নিশ্চিত হয়নি। দোকানে <strong>৳{order?.totalAmount}</strong> দিয়ে বলুন নিশ্চিত করতে — তারপরই প্রিন্ট শুরু হবে।</p>
+          <p className="mt-2 font-medium">টাকা এখনো নিশ্চিত হয়নি। দোকানে <strong>{order?.totalAmount !== undefined ? formatBdt(Number(order.totalAmount)) : '—'}</strong> দিয়ে বলুন নিশ্চিত করতে — তারপরই প্রিন্ট শুরু হবে।</p>
           {token && <p className="mt-4 rounded-2xl bg-white/80 p-3 text-xl font-black tracking-widest">টোকেন: {token}</p>}
           <button type="button" onClick={() => router.push(`/track?orderId=${orderId}`)} className="mt-6 min-h-14 w-full rounded-2xl bg-[var(--color-primary)] font-black text-white">অর্ডারের অবস্থা দেখুন</button>
         </div>
@@ -107,7 +133,7 @@ function CheckoutContent() {
         {token && <p className="mt-4 rounded-2xl bg-white/80 p-3 font-black tracking-widest">টোকেন: {token}</p>}
         <div className="mt-5 flex items-end justify-between border-t border-white/60 pt-4">
           <span className="font-black">মোট দাম</span>
-          <span className="text-4xl font-black text-[var(--color-accent)]">৳{order?.totalAmount}</span>
+          <span className="text-4xl font-black text-[var(--color-accent)]">{order?.totalAmount !== undefined ? formatBdt(Number(order.totalAmount)) : '—'}</span>
         </div>
       </section>
 
@@ -132,7 +158,7 @@ function CheckoutContent() {
           <div className="mx-auto flex w-full max-w-2xl items-center gap-3">
             <div className="shrink-0">
               <p className="text-xs font-black">মোট</p>
-              <p className="text-2xl font-black">৳{order?.totalAmount}</p>
+              <p className="text-2xl font-black">{order?.totalAmount !== undefined ? formatBdt(Number(order.totalAmount)) : '—'}</p>
             </div>
             <button type="button" onClick={handlePay} disabled={paying || !selected} className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-[var(--color-accent)] px-4 text-lg font-black text-white disabled:opacity-50">
               {paying && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}

@@ -15,6 +15,7 @@ export default function SettingsPage() {
   // Settings State
   const [bwPrice, setBwPrice] = useState('2');
   const [colorPrice, setColorPrice] = useState('5');
+  const [photo4RPrice, setPhoto4RPrice] = useState('');
   const [paperThreshold, setPaperThreshold] = useState('5');
   const [loadError, setLoadError] = useState('');
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -30,6 +31,7 @@ export default function SettingsPage() {
       const res = await apiClient.get('/v1/config');
       setBwPrice(String(res.data.bwPrice ?? ''));
       setColorPrice(String(res.data.colorPrice ?? ''));
+      setPhoto4RPrice(String(res.data.photo4RPrice ?? ''));
       setPaperThreshold(String(res.data.paperThreshold ?? ''));
     } catch (err) {
       // Do not present the hard-coded defaults as live config: saving them
@@ -43,9 +45,11 @@ export default function SettingsPage() {
   const handleSave = async () => {
     const bw = Number(bwPrice);
     const color = Number(colorPrice);
+    const photo = Number(photo4RPrice);
     const threshold = Number(paperThreshold);
     if (!Number.isFinite(bw) || bw < 0 || bw > 1000 ||
         !Number.isFinite(color) || color < 0 || color > 1000 ||
+        !Number.isFinite(photo) || photo <= 0 || photo > 1000 ||
         !Number.isFinite(threshold) || threshold < 0 || threshold > 100) {
       setMessage({ type: 'error', text: 'Prices must be 0-1000 BDT and paper threshold 0-100%.' });
       return;
@@ -56,6 +60,7 @@ export default function SettingsPage() {
       await apiClient.post('/v1/config', {
         bwPrice,
         colorPrice,
+        photo4RPrice,
         paperThreshold
       });
       setMessage({ type: 'success', text: 'Configurations saved successfully!' });
@@ -159,6 +164,20 @@ export default function SettingsPage() {
                          onChange={(e) => setColorPrice(e.target.value)}
                          className="input-field" 
                        />
+                    </div>
+                    <div className="space-y-2">
+                       <label htmlFor="photo-price" className="text-[10px] font-black uppercase tracking-widest opacity-40 ml-1">ছবি 4R বেস দাম / Photo 4R Base Price (BDT)</label>
+                       <input
+                         id="photo-price"
+                         type="number"
+                         min="1"
+                         max="1000"
+                         step="1"
+                         value={photo4RPrice}
+                         onChange={(e) => setPhoto4RPrice(e.target.value)}
+                         className="input-field"
+                       />
+                       <p className="text-[10px] font-bold opacity-50">পাসপোর্ট/NID/স্ট্যাম্পসহ সব ছবির দাম এই বেস দাম থেকে হিসাব হয়।</p>
                     </div>
                  </div>
               </div>

@@ -12,6 +12,8 @@ import {
 import { apiClient } from '@/lib/apiClient';
 import { useJobStore } from '@/store/job.store';
 import TokenSuccessScreen from '@/components/TokenSuccessScreen';
+import { usePricing, formatBdt } from '@/lib/pricing';
+import PricingNotice from '@/components/PricingNotice';
 
 const CATALOG: Record<string, any> = {
   'ocean-luxury-card': {
@@ -19,9 +21,7 @@ const CATALOG: Record<string, any> = {
     name: 'Ocean Luxury Visiting Card',
     serviceType: 'VISITING_CARD',
     dimensions: '3.5" × 2"',
-    defaultPrice: 250,
     minQuantity: 100,
-    unitPrice: 2.5,
     colors: ['#1A2E0D', '#468432', '#2A581E', '#FFA02E'],
     defaultFields: {
       companyName: '',
@@ -37,9 +37,7 @@ const CATALOG: Record<string, any> = {
     name: 'Minimal Corporate Visiting Card',
     serviceType: 'VISITING_CARD',
     dimensions: '3.5" × 2"',
-    defaultPrice: 250,
     minQuantity: 100,
-    unitPrice: 2.5,
     colors: ['#1A2E0D', '#468432', '#9AD872', '#2A581E'],
     defaultFields: {
       companyName: '',
@@ -55,9 +53,7 @@ const CATALOG: Record<string, any> = {
     name: 'School Student ID Card',
     serviceType: 'ID_CARD_STUDENT',
     dimensions: '2.125" × 3.37"',
-    defaultPrice: 60,
     minQuantity: 1,
-    unitPrice: 60,
     colors: ['#1A2E0D', '#468432', '#FFA02E'],
     defaultFields: {
       instituteName: '',
@@ -73,9 +69,7 @@ const CATALOG: Record<string, any> = {
     name: 'Corporate Employee ID Card',
     serviceType: 'ID_CARD_OFFICE',
     dimensions: '2.125" × 3.37"',
-    defaultPrice: 80,
     minQuantity: 1,
-    unitPrice: 80,
     colors: ['#1A2E0D', '#468432', '#2A581E'],
     defaultFields: {
       companyName: '',
@@ -90,9 +84,7 @@ const CATALOG: Record<string, any> = {
     name: 'Shop Opening & Promo Banner',
     serviceType: 'BANNER',
     dimensions: '8 ft × 3 ft',
-    defaultPrice: 450,
     minQuantity: 1,
-    unitPrice: 450,
     colors: ['#1A2E0D', '#468432', '#FFA02E'],
     defaultFields: {
       shopName: '',
@@ -107,9 +99,7 @@ const CATALOG: Record<string, any> = {
     name: 'Standard Retail Cash Memo',
     serviceType: 'CASH_MEMO',
     dimensions: '5.5" × 8.5"',
-    defaultPrice: 150,
     minQuantity: 50,
-    unitPrice: 3,
     colors: ['#1A2E0D', '#468432', '#2A581E'],
     defaultFields: {
       shopName: '',
@@ -139,9 +129,7 @@ export default function TemplateEditorPage({
     name: 'কাস্টম ডিজাইন টেমপ্লেট',
     serviceType: 'VISITING_CARD',
     dimensions: '3.5" × 2"',
-    defaultPrice: 250,
     minQuantity: 100,
-    unitPrice: 2.5,
     colors: ['#0f172a', '#1e3a8a', '#065f46'],
     defaultFields: {
       companyName: '',
@@ -167,12 +155,14 @@ export default function TemplateEditorPage({
   const [completedJob, setCompletedJob] = useState<{
     token: string;
     jobId: string;
-    totalAmount: number;
+    totalAmount?: number;
   } | null>(null);
 
-  const calculateTotal = () => {
-    return Math.round(copyCount * template.unitPrice);
-  };
+  // Displayed price = server price table (same unit price charged).
+  const { pricing, loading: pricingLoading, error: pricingError, retry: retryPricing } = usePricing();
+  const designPrice = pricing?.design[template.serviceType];
+  const calculateTotal = (): number | null =>
+    designPrice ? Math.round(copyCount * designPrice.unitPrice * 100) / 100 : null;
 
   const handleSubmit = async () => {
     const primaryName =
@@ -221,7 +211,8 @@ export default function TemplateEditorPage({
         setCompletedJob({
           token: data.token,
           jobId: data.jobId,
-          totalAmount: Number(data.totalAmount ?? data.amount ?? calculateTotal()),
+          totalAmount: Number.isFinite(Number(data.totalAmount ?? data.amount))
+            ? Number(data.totalAmount ?? data.amount) : undefined,
         });
       } else {
         throw new Error('টোকেন জেনারেট করা যায়নি।');
@@ -457,11 +448,12 @@ export default function TemplateEditorPage({
               <div className="pt-2 border-t border-[var(--color-primary)]/15 flex justify-between items-center">
                 <span className="font-black text-[var(--color-text-dark)]">সর্বমোট বিল:</span>
                 <span className="text-2xl font-black text-[var(--color-primary)] font-mono">
-                  ৳{calculateTotal()}
+                  {calculateTotal() === null ? 'দাম লোড হচ্ছে…' : formatBdt(calculateTotal()!)}
                 </span>
               </div>
             </div>
 
+            <PricingNotice loading={pricingLoading} error={pricingError} retry={retryPricing} />
             {error && (
               <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 text-center font-bold">
                 {error}
@@ -470,7 +462,7 @@ export default function TemplateEditorPage({
 
             <button
               onClick={handleSubmit}
-              disabled={submitting}
+              disabled={submitting || calculateTotal() === null}
               className="btn-primary w-full py-4 text-base shadow-xl"
             >
               {submitting ? (
@@ -481,7 +473,7 @@ export default function TemplateEditorPage({
               ) : (
                 <>
                   <Printer className="w-5 h-5" />
-                  <span>প্রিন্ট অর্ডার নিশ্চিত করুন (৳{calculateTotal()})</span>
+                  <span>প্রিন্ট অর্ডার নিশ্চিত করুন{calculateTotal() === null ? '' : ` (${formatBdt(calculateTotal()!)})`}</span>
                 </>
               )}
             </button>

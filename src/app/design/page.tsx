@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import LoadingSpinner from '@/components/LoadingSpinner';
+import { usePricing, formatBdt } from '@/lib/pricing';
+import PricingNotice from '@/components/PricingNotice';
 
 interface TemplateItem {
   id: string;
@@ -25,7 +27,7 @@ interface TemplateItem {
   serviceType: string;
   thumbnailUrl: string;
   dimensions: { width: number; height: number; unit: string; dpi: number };
-  defaultPrice: number;
+  defaultPrice?: number;
   minQuantity: number;
   fields: { key: string; label: string; type: string; default?: string }[];
 }
@@ -38,7 +40,6 @@ const FALLBACK_TEMPLATES: TemplateItem[] = [
     serviceType: 'VISITING_CARD',
     thumbnailUrl: '/templates/cards/ocean-luxury.png',
     dimensions: { width: 3.5, height: 2, unit: 'inch', dpi: 300 },
-    defaultPrice: 250,
     minQuantity: 100,
     fields: [
       { key: 'companyName', label: 'প্রতিষ্ঠানের নাম', type: 'text', default: '' },
@@ -56,7 +57,6 @@ const FALLBACK_TEMPLATES: TemplateItem[] = [
     serviceType: 'VISITING_CARD',
     thumbnailUrl: '/templates/cards/minimal-corporate.png',
     dimensions: { width: 3.5, height: 2, unit: 'inch', dpi: 300 },
-    defaultPrice: 250,
     minQuantity: 100,
     fields: [
       { key: 'companyName', label: 'কোম্পানির নাম', type: 'text', default: '' },
@@ -73,7 +73,6 @@ const FALLBACK_TEMPLATES: TemplateItem[] = [
     serviceType: 'ID_CARD_STUDENT',
     thumbnailUrl: '/templates/id-cards/student-id.png',
     dimensions: { width: 2.125, height: 3.37, unit: 'inch', dpi: 300 },
-    defaultPrice: 60,
     minQuantity: 1,
     fields: [
       { key: 'instituteName', label: 'শিক্ষা প্রতিষ্ঠানের নাম', type: 'text', default: '' },
@@ -91,7 +90,6 @@ const FALLBACK_TEMPLATES: TemplateItem[] = [
     serviceType: 'ID_CARD_OFFICE',
     thumbnailUrl: '/templates/id-cards/office-id.png',
     dimensions: { width: 2.125, height: 3.37, unit: 'inch', dpi: 300 },
-    defaultPrice: 80,
     minQuantity: 1,
     fields: [
       { key: 'companyName', label: 'প্রতিষ্ঠানের নাম', type: 'text', default: '' },
@@ -108,7 +106,6 @@ const FALLBACK_TEMPLATES: TemplateItem[] = [
     serviceType: 'BANNER',
     thumbnailUrl: '/templates/banners/shop-opening.png',
     dimensions: { width: 8, height: 3, unit: 'feet', dpi: 100 },
-    defaultPrice: 450,
     minQuantity: 1,
     fields: [
       { key: 'shopName', label: 'দোকান / শোরুমের নাম', type: 'text', default: '' },
@@ -125,7 +122,6 @@ const FALLBACK_TEMPLATES: TemplateItem[] = [
     serviceType: 'CASH_MEMO',
     thumbnailUrl: '/templates/memos/cash-memo.png',
     dimensions: { width: 5.5, height: 8.5, unit: 'inch', dpi: 300 },
-    defaultPrice: 150,
     minQuantity: 50,
     fields: [
       { key: 'shopName', label: 'প্রতিষ্ঠানের নাম', type: 'text', default: '' },
@@ -144,6 +140,7 @@ function DesignGalleryContent() {
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
+  const { pricing, loading: pricingLoading, error: pricingError, retry: retryPricing } = usePricing();
 
   useEffect(() => {
     setLoading(true);
@@ -155,7 +152,8 @@ function DesignGalleryContent() {
         }
       })
       .catch(() => {
-        // Keep fallback templates if server offline
+        // Keep fallback template names/fields if server offline; prices
+        // still come only from the pricing endpoint (or an honest error).
       })
       .finally(() => setLoading(false));
   }, []);
@@ -254,6 +252,9 @@ function DesignGalleryContent() {
             টেমপ্লেট লোড হচ্ছে...
           </p>
         )}
+        <div className="mb-4">
+          <PricingNotice loading={pricingLoading} error={pricingError} retry={retryPricing} />
+        </div>
         {!loading && filtered.length === 0 && (
           <div className="glass-card p-10 text-center">
             <p className="text-sm font-black text-[var(--color-text-dark)]">কোনো টেমপ্লেট পাওয়া যায়নি</p>
@@ -296,7 +297,9 @@ function DesignGalleryContent() {
                     {categories.find((c) => c.id === t.category)?.label || t.category}
                   </span>
                   <span className="text-xs font-mono font-black text-[var(--color-primary)]">
-                    শুরু ৳{t.defaultPrice}
+                    {pricing?.design[t.serviceType]
+                      ? `শুরু ${formatBdt(pricing.design[t.serviceType].minTotal)}`
+                      : pricingError ? 'দাম জানা যাচ্ছে না' : 'দাম লোড হচ্ছে…'}
                   </span>
                 </div>
 
@@ -304,7 +307,7 @@ function DesignGalleryContent() {
                   {t.name}
                 </h3>
                 <p className="text-[var(--color-text-dark)]/60 text-xs mt-1 font-bold">
-                  ন্যূনতম অর্ডার: {t.minQuantity} কপি • হাই-রেজ্যুলেশন প্রিন্ট
+                  ন্যূনতম অর্ডার: {pricing?.design[t.serviceType]?.minQuantity ?? t.minQuantity} কপি • হাই-রেজ্যুলেশন প্রিন্ট
                 </p>
               </div>
 

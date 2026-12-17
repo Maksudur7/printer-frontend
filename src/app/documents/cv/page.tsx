@@ -18,6 +18,8 @@ import { apiClient } from '@/lib/apiClient';
 import { useJobStore } from '@/store/job.store';
 import TokenSuccessScreen from '@/components/TokenSuccessScreen';
 import LoadingSpinner from '@/components/LoadingSpinner';
+import { usePricing, formatBdt } from '@/lib/pricing';
+import PricingNotice from '@/components/PricingNotice';
 
 function CvGeneratorContent() {
   const searchParams = useSearchParams();
@@ -64,14 +66,17 @@ function CvGeneratorContent() {
   const [completedJob, setCompletedJob] = useState<{
     token: string;
     jobId: string;
-    totalAmount: number;
+    totalAmount?: number;
   } | null>(null);
 
-  const calculateTotal = () => {
-    const ratePerPage = isColor ? 15 : 5;
-    const pageCount = 1;
-    return ratePerPage * pageCount * copyCount;
-  };
+  // Displayed price = server price table (same numbers charged).
+  const { pricing, loading: pricingLoading, error: pricingError, retry: retryPricing } = usePricing();
+  const cvPrice = pricing?.document.CV_RESUME;
+  const unitPrice = cvPrice
+    ? (isColor ? cvPrice.colorUnitPricePerPage : cvPrice.unitPricePerPage)
+    : null;
+  const calculateTotal = (): number | null =>
+    unitPrice === null ? null : unitPrice * copyCount;
 
   const handleAddEducation = () => {
     setEducations([...educations, { degree: '', institute: '', year: '', result: '' }]);
@@ -130,7 +135,8 @@ function CvGeneratorContent() {
         setCompletedJob({
           token: data.token,
           jobId: data.jobId,
-          totalAmount: Number(data.totalAmount ?? data.amount ?? calculateTotal()),
+          totalAmount: Number.isFinite(Number(data.totalAmount ?? data.amount))
+            ? Number(data.totalAmount ?? data.amount) : undefined,
         });
       } else {
         throw new Error('টোকেন জেনারেট করা যায়নি।');
@@ -466,7 +472,7 @@ function CvGeneratorContent() {
                       : 'bg-white/60 text-[var(--color-text-dark)]/70 hover:bg-white'
                   }`}
                 >
-                  সাদা-কালো (৳৫)
+                  সাদা-কালো{cvPrice ? ` (${formatBdt(cvPrice.unitPricePerPage)})` : ''}
                 </button>
                 <button
                   type="button"
@@ -477,7 +483,7 @@ function CvGeneratorContent() {
                       : 'bg-white/60 text-[var(--color-text-dark)]/70 hover:bg-white'
                   }`}
                 >
-                  রঙিন (৳১৫)
+                  রঙিন{cvPrice ? ` (${formatBdt(cvPrice.colorUnitPricePerPage)})` : ''}
                 </button>
               </div>
             </div>
@@ -528,10 +534,11 @@ function CvGeneratorContent() {
             <div className="pt-3 border-t border-black/10 flex justify-between items-center text-sm">
               <span className="font-bold text-[var(--color-text-dark)]">মোট বিল:</span>
               <span className="text-xl font-black text-[var(--color-accent)] font-mono">
-                ৳{calculateTotal()}
+                {calculateTotal() === null ? 'দাম লোড হচ্ছে…' : formatBdt(calculateTotal()!)}
               </span>
             </div>
 
+            <PricingNotice loading={pricingLoading} error={pricingError} retry={retryPricing} />
             {error && (
               <div role="alert" className="p-2.5 bg-red-100 border border-red-300 rounded-xl text-xs text-red-700 text-center font-bold">
                 {error}
@@ -540,7 +547,7 @@ function CvGeneratorContent() {
 
             <button
               onClick={handleSubmit}
-              disabled={submitting}
+              disabled={submitting || calculateTotal() === null}
               className="btn-primary w-full py-4 text-sm font-black rounded-2xl flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 cursor-pointer"
             >
               {submitting ? (
@@ -551,7 +558,7 @@ function CvGeneratorContent() {
               ) : (
                 <>
                   <Printer className="w-4 h-4" />
-                  <span>সিভি প্রিন্ট নিশ্চিত করুন (৳{calculateTotal()})</span>
+                  <span>সিভি প্রিন্ট নিশ্চিত করুন{calculateTotal() === null ? '' : ` (${formatBdt(calculateTotal()!)})`}</span>
                 </>
               )}
             </button>

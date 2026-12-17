@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "e2e:smoke": "node e2e/smoke.mjs"
   },
   "dependencies": {
     "@stripe/react-stripe-js": "^6.3.0",

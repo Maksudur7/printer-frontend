@@ -16,6 +16,8 @@ import {
 import { useRouter } from 'next/navigation';
 import { apiClient } from '@/lib/apiClient';
 import { interpretReprintResponse } from '@/lib/reprint';
+import { env } from '@/lib/env';
+import { isJobFailed, jobStatusLabel } from '@/lib/jobStatus';
 
 export interface UnifiedJobItem {
   id: string;
@@ -55,10 +57,7 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
     null
   );
 
-  const apiBase =
-    process.env.NEXT_PUBLIC_API_URL ||
-    process.env.NEXT_PUBLIC_API ||
-    'http://localhost:5000';
+  const apiBase = env.API_URL;
 
   const typeConfig: Record<
     string,
@@ -126,10 +125,10 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
         onReprintSuccess(job.token, outcome.feedback.message);
       }
       setTimeout(() => setFeedback(null), 4000);
-    } catch (err: any) {
+    } catch (err) {
       setFeedback({
         type: 'error',
-        message: err.message || '❌ রিব্রিন্ট করতে সমস্যা হয়েছে।',
+        message: (err instanceof Error ? err.message : '') || 'আবার প্রিন্ট করতে সমস্যা হয়েছে।',
       });
     } finally {
       setReprinting(false);
@@ -137,10 +136,9 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
     }
   };
 
-  const isCompleted =
-    job.status === 'COMPLETED' ||
-    job.status === 'READY_TO_PRINT' ||
-    job.status === 'PRINTED';
+  const isCompleted = job.status === 'COMPLETED' || job.status === 'READY';
+  const failed = isJobFailed(job.status);
+  const canReprint = Boolean(job.token) && job.type !== 'print';
 
   const dateStr = new Date(job.createdAt).toLocaleDateString('bn-BD', {
     day: 'numeric',
@@ -190,21 +188,24 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
 
             <span
               className={`inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-full ${
-                isCompleted
-                  ? 'bg-secondary/30 text-text-dark border border-secondary/50'
-                  : 'bg-accent/15 text-accent-dark border border-accent/30'
+                failed
+                  ? 'bg-red-100 text-red-800 border border-red-200'
+                  : isCompleted
+                    ? 'bg-secondary/30 text-text-dark border border-secondary/50'
+                    : 'bg-accent/15 text-accent-dark border border-accent/30'
               }`}
             >
               {isCompleted ? <CheckCircle2 className="w-3 h-3 text-primary-dark" /> : <Clock className="w-3 h-3 text-accent-dark" />}
-              {isCompleted ? 'সম্পন্ন' : 'প্রক্রিয়াধীন'}
+              {jobStatusLabel(job.status)}
             </span>
           </div>
 
           {/* Token Header with Copy Button */}
           <div className="flex items-center gap-2 mt-1">
             <span className="text-text-dark font-mono font-black text-sm sm:text-base truncate">
-              {job.token}
+              {job.token || job.fileName || 'ফাইল প্রিন্ট'}
             </span>
+            {job.token && (
             <button
               onClick={handleCopy}
               aria-label="টোকেন কপি করুন"
@@ -213,6 +214,7 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
             >
               {copied ? <Check className="w-3.5 h-3.5 text-primary-dark" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
+            )}
           </div>
 
           {/* Job Details Meta */}
@@ -233,6 +235,7 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
         </div>
 
         {/* Action Button */}
+        {canReprint && (
         <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
           <button
             onClick={() => setShowConfig(!showConfig)}
@@ -242,6 +245,7 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
             <span>আবার প্রিন্ট</span>
           </button>
         </div>
+        )}
       </div>
 
       {/* Expandable Reprint Settings Bar */}
@@ -265,7 +269,7 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
                 {reprintCopies}
               </span>
               <button
-                onClick={() => setReprintCopies(reprintCopies + 1)}
+                onClick={() => setReprintCopies(Math.min(100, reprintCopies + 1))}
                 aria-label="কপি বাড়ান"
                 className="flex h-12 w-12 items-center justify-center text-lg font-bold text-text-dark hover:bg-white rounded-lg"
               >

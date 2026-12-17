@@ -20,7 +20,6 @@ const nextConfig: NextConfig = {
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [
       { protocol: 'https', hostname: 'printer-backend-en1k.onrender.com' },
-      { protocol: 'https', hostname: 'images.unsplash.com' },
     ],
   },
   headers: async () => [{ source: '/:path*', headers: securityHeaders }],

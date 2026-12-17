@@ -1,18 +1,28 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Shield, Mail, Lock, Loader2, ArrowRight, Sparkles } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import { useAuthStore } from '@/store/useAuthStore';
 
-export default function AdminLoginPage() {
+function AdminLoginContent() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectParam = searchParams.get('redirect') || '';
+  // Only same-site admin paths; never an open redirect.
+  const safeRedirect =
+    redirectParam.startsWith('/admin/') &&
+    !redirectParam.startsWith('/admin/login') &&
+    !redirectParam.startsWith('/admin/register')
+      ? redirectParam
+      : '/admin/dashboard';
   const setAuth = useAuthStore((state) => state.setAuth);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -33,10 +43,10 @@ export default function AdminLoginPage() {
       if (user.role === 'ADMIN' && !user.isApproved) {
         router.push('/admin/pending');
       } else {
-        router.push('/admin/dashboard');
+        router.push(safeRedirect);
       }
-    } catch (err: any) {
-      setError(err.message || 'Login failed. Please check your credentials.');
+    } catch (err) {
+      setError((err instanceof Error ? err.message : '') || 'Login failed. Please check your credentials.');
     } finally {
       setLoading(false);
     }
@@ -126,5 +136,13 @@ export default function AdminLoginPage() {
         </div>
       </motion.div>
     </div>
+  );
+}
+
+export default function AdminLoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <AdminLoginContent />
+    </Suspense>
   );
 }

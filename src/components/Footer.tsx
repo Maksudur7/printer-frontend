@@ -28,6 +28,7 @@ export default function Footer() {
           </div>
 
           {/* Quick Links */}
+          {(env.SUPPORT_PHONE || env.SUPPORT_EMAIL) && (
           <div className="space-y-4">
             <h3 className="text-sm font-black text-white">যোগাযোগ</h3>
             <ul className="space-y-3">
@@ -49,13 +50,14 @@ export default function Footer() {
               )}
             </ul>
           </div>
+          )}
 
           {/* Location */}
           <div className="space-y-4">
             <h3 className="text-sm font-black text-white">ঠিকানা</h3>
             <div className="flex items-start gap-2 text-sm text-white/90">
               <div className="w-6 h-6 rounded-md bg-white/10 flex items-center justify-center mt-0.5"><MapPin size={12} /></div>
-              <p className="font-bold leading-tight">ঢাকা, বাংলাদেশ</p>
+              <p className="font-bold leading-tight">বাংলাদেশ</p>
             </div>
             <div className="flex items-center gap-2 text-sm text-white/90">
               <div className="w-6 h-6 rounded-md bg-white/10 flex items-center justify-center"><Globe size={12} /></div>

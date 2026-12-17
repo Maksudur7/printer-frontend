@@ -22,12 +22,15 @@ export const useAuthStore = create<AuthState>()(
       setAuth: (user, token) => {
         // Set HTTP cookie for Next.js Edge Middleware
         if (typeof document !== 'undefined') {
-          document.cookie = `print_auth_token=${token}; path=/; max-age=${7*24*60*60}; SameSite=Lax; Secure`;
+          // Secure only on https: a Secure cookie is dropped on plain-http
+          // LAN deployments, which would bounce admins to login forever.
+          const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+          document.cookie = `print_auth_token=${encodeURIComponent(token)}; path=/; max-age=${7*24*60*60}; SameSite=Lax${secure}`;
         }
         set({ 
           user, 
           token, 
-          isApproved: user.role === 'ADMIN' ? (user as any).isApproved : true 
+          isApproved: user.role === 'SUPER_ADMIN' ? true : Boolean(user.isApproved)
         });
       },
       
@@ -36,7 +39,8 @@ export const useAuthStore = create<AuthState>()(
       logout: () => {
         // Clear the auth cookie
         if (typeof document !== 'undefined') {
-          document.cookie = 'print_auth_token=; path=/; max-age=0; SameSite=Lax; Secure';
+          const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+          document.cookie = `print_auth_token=; path=/; max-age=0; SameSite=Lax${secure}`;
         }
         set({ user: null, token: null, isApproved: false });
       },

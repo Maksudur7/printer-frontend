@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { motion } from 'framer-motion';
 import {
   User,
   Phone,
@@ -12,16 +11,37 @@ import {
 } from 'lucide-react';
 import JobCard, { UnifiedJobItem } from './JobCard';
 
+interface RawJob {
+  id: string;
+  token?: string;
+  orderId?: string | null;
+  status?: string;
+  printStatus?: string;
+  serviceType?: string;
+  createdAt: string;
+  totalAmount?: number;
+  reprintCount?: number;
+  thumbnailPath?: string | null;
+  outputFilePath?: string | null;
+  kioskId?: string;
+  photoType?: string;
+  paperType?: string;
+  copyCount?: number;
+  templateId?: string;
+  docType?: string;
+  fileName?: string;
+}
+
 export interface CustomerData {
   id: string;
   name?: string | null;
   phone: string;
   maskedPhone?: string;
   totalJobs?: number;
-  photoJobs?: any[];
-  designJobs?: any[];
-  documentJobs?: any[];
-  orders?: any[];
+  photoJobs?: RawJob[];
+  designJobs?: RawJob[];
+  documentJobs?: RawJob[];
+  orders?: RawJob[];
 }
 
 interface CustomerHistoryProps {
@@ -38,11 +58,13 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
   // Normalize and merge all jobs into one unified chronologically sorted list
   const allJobs: UnifiedJobItem[] = useMemo(() => {
     const list: UnifiedJobItem[] = [];
+    const studioOrderIds = new Set<string>();
 
     (customer.photoJobs || []).forEach((j) => {
+      if (j.orderId) studioOrderIds.add(j.orderId);
       list.push({
         id: j.id,
-        token: j.token,
+        token: j.token || '',
         type: 'photo',
         serviceType: 'PHOTO_STUDIO',
         status: j.status || 'COMPLETED',
@@ -59,9 +81,10 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
     });
 
     (customer.designJobs || []).forEach((j) => {
+      if (j.orderId) studioOrderIds.add(j.orderId);
       list.push({
         id: j.id,
-        token: j.token,
+        token: j.token || '',
         type: 'design',
         serviceType: 'DESIGN_STUDIO',
         status: j.status || 'COMPLETED',
@@ -77,9 +100,10 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
     });
 
     (customer.documentJobs || []).forEach((j) => {
+      if (j.orderId) studioOrderIds.add(j.orderId);
       list.push({
         id: j.id,
-        token: j.token,
+        token: j.token || '',
         type: 'document',
         serviceType: 'DOCUMENT_SERVICE',
         status: j.status || 'COMPLETED',
@@ -94,14 +118,16 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
     });
 
     (customer.orders || []).forEach((o) => {
-      // Avoid duplicate if this order was tied to one of the studio jobs
-      const exists = list.some((l) => l.id === o.id || l.token === o.id);
-      if (!exists && o.serviceType === 'DIRECT_PRINT') {
+      // Avoid duplicate if this order was tied to one of the studio jobs.
+      // Backend ServiceType is GENERAL_PRINT (DIRECT_PRINT never existed,
+      // so general print orders never showed in history).
+      const exists = studioOrderIds.has(o.id);
+      if (!exists && (o.serviceType === 'GENERAL_PRINT' || o.serviceType === 'DIRECT_PRINT' || !o.serviceType)) {
         list.push({
           id: o.id,
-          token: o.id,
+          token: o.token || '',
           type: 'print',
-          serviceType: 'DIRECT_PRINT',
+          serviceType: 'GENERAL_PRINT',
           status: o.printStatus || 'COMPLETED',
           createdAt: o.createdAt,
           totalAmount: o.totalAmount,

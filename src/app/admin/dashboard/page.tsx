@@ -4,13 +4,21 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { 
-  Printer, Users, CreditCard, 
+  Printer, CreditCard, Database, 
   ArrowUpRight, ArrowDownRight, Loader2, RefreshCw, Activity, ShieldAlert
 } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 
+interface DashboardKiosk {
+  deviceId: string;
+  name: string;
+  status: string;
+  paperLevel: number;
+  inkLevel: number;
+}
+
 interface DashboardData {
-  kioskFleet: any[];
+  kioskFleet: DashboardKiosk[];
   stats: {
     totalRevenue: number;
     onlineCount: number;
@@ -28,10 +36,21 @@ export default function AdminDashboardPage() {
     setLoading(true);
     setError('');
     try {
-      // Documentation says: res.data = { kioskFleet: [], stats: { ... } }
+      // Backend shape is flat: { totalDevices, onlineCount, errorCount,
+      // totalRevenue, devices: [...] }. This page used to read
+      // { kioskFleet, stats } and therefore always showed zeros/empty.
       const res = await apiClient.get('/v1/kiosk/admin/stats');
-      setData(res.data);
-    } catch (err: any) {
+      const d = res.data ?? {};
+      setData({
+        kioskFleet: d.devices ?? d.kioskFleet ?? [],
+        stats: d.stats ?? {
+          totalRevenue: d.totalRevenue ?? 0,
+          onlineCount: d.onlineCount ?? 0,
+          totalDevices: d.totalDevices ?? 0,
+          errorCount: d.errorCount ?? 0,
+        },
+      });
+    } catch (err) {
       console.error('Dashboard Fetch Error:', err);
       setError('Failed to load dashboard statistics.');
     } finally {
@@ -76,13 +95,6 @@ export default function AdminDashboardPage() {
       isUp: data?.stats?.errorCount === 0, 
       icon: ShieldAlert, color: 'bg-accent' 
     },
-    { 
-      label: 'Active Users', 
-      value: 'N/A', 
-      trend: 'User Tracking', 
-      isUp: true, 
-      icon: Users, color: 'bg-secondary' 
-    },
   ];
 
   return (
@@ -110,7 +122,7 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {statCards.map((stat, idx) => {
           const Icon = stat.icon;
           return (
@@ -172,7 +184,7 @@ export default function AdminDashboardPage() {
                     </td>
                   </tr>
                 )}
-                {(data?.kioskFleet || []).slice(0, 5).map((kiosk: any) => (
+                {(data?.kioskFleet || []).slice(0, 5).map((kiosk) => (
                   <tr key={kiosk.deviceId} className="group hover:bg-white/10 transition-colors">
                     <td className="py-5">
                        <p className="text-xs font-black leading-none mb-1">{kiosk.name}</p>
@@ -214,7 +226,7 @@ export default function AdminDashboardPage() {
 
               <div className="p-4 bg-white/40 rounded-2xl border border-white/60">
                  <div className="flex items-center justify-between mb-4">
-                    <DatabaseIcon size={20} className="text-primary-dark" />
+                    <Database size={20} className="text-primary-dark" />
                     <span className="text-[11px] font-black uppercase text-primary-dark">{data ? 'তথ্য পাওয়া গেছে' : 'তথ্য নেই'}</span>
                  </div>
                  <p className="text-xs font-black uppercase tracking-tight">ডাটাবেস সংযুক্ত</p>
@@ -239,23 +251,3 @@ export default function AdminDashboardPage() {
   );
 }
 
-function DatabaseIcon(props: any) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <ellipse cx="12" cy="5" rx="9" ry="3" />
-      <path d="M3 5V19A9 3 0 0 0 21 19V5" />
-      <path d="M3 12A9 3 0 0 0 21 12" />
-    </svg>
-  );
-}

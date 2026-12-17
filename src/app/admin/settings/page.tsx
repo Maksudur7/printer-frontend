@@ -1,10 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { 
-  Save, Shield, Bell, CreditCard, 
-  Globe, Zap, RefreshCw, Loader2
+import {
+  Save, Shield, CreditCard, RefreshCw, Loader2, ShieldAlert
 } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 
@@ -19,10 +17,6 @@ export default function SettingsPage() {
   const [paperThreshold, setPaperThreshold] = useState('5');
   const [loadError, setLoadError] = useState('');
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-
-  useEffect(() => {
-    fetchConfig();
-  }, []);
 
   const fetchConfig = async () => {
     setFetching(true);
@@ -42,13 +36,17 @@ export default function SettingsPage() {
     }
   };
 
+  useEffect(() => {
+    fetchConfig();
+  }, []);
+
   const handleSave = async () => {
     const bw = Number(bwPrice);
     const color = Number(colorPrice);
     const photo = Number(photo4RPrice);
     const threshold = Number(paperThreshold);
-    if (!Number.isFinite(bw) || bw < 0 || bw > 1000 ||
-        !Number.isFinite(color) || color < 0 || color > 1000 ||
+    if (!Number.isFinite(bw) || bw <= 0 || bw > 1000 ||
+        !Number.isFinite(color) || color <= 0 || color > 1000 ||
         !Number.isFinite(photo) || photo <= 0 || photo > 1000 ||
         !Number.isFinite(threshold) || threshold < 0 || threshold > 100) {
       setMessage({ type: 'error', text: 'Prices must be 0-1000 BDT and paper threshold 0-100%.' });
@@ -58,10 +56,10 @@ export default function SettingsPage() {
     setMessage(null);
     try {
       await apiClient.post('/v1/config', {
-        bwPrice,
-        colorPrice,
-        photo4RPrice,
-        paperThreshold
+        bwPrice: bw,
+        colorPrice: color,
+        photo4RPrice: photo,
+        paperThreshold: threshold,
       });
       setMessage({ type: 'success', text: 'Configurations saved successfully!' });
     } catch (err) {
@@ -92,34 +90,9 @@ export default function SettingsPage() {
          </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Navigation Tabs */}
-        <div className="space-y-2">
-           {[
-             { icon: Zap, label: 'সাধারণ ও দাম', active: true },
-             { icon: CreditCard, label: 'পেমেন্ট (শীঘ্রই আসছে)', active: false },
-             { icon: Shield, label: 'নিরাপত্তা (শীঘ্রই আসছে)', active: false },
-             { icon: Bell, label: 'নোটিফিকেশন (শীঘ্রই আসছে)', active: false },
-             { icon: Globe, label: 'API সেটিংস (শীঘ্রই আসছে)', active: false },
-           ].map((tab) => (
-             <button
-               type="button"
-               key={tab.label}
-               disabled={!tab.active}
-               title={tab.active ? undefined : 'এই অংশ এখনো তৈরি হয়নি'}
-               aria-current={tab.active ? 'page' : undefined}
-               className={`flex min-h-12 w-full items-center gap-4 rounded-2xl px-6 py-3 text-base font-bold transition-all ${
-                 tab.active ? 'bg-white shadow-xl shadow-primary/5 text-primary-dark' : 'opacity-70 text-ink-600 cursor-not-allowed'
-               }`}
-             >
-               <tab.icon size={18} />
-               {tab.label}
-             </button>
-           ))}
-        </div>
-
+      <div>
         {/* Content Area */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="space-y-6">
            {loadError && (
              <div role="alert" className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold flex items-center justify-between gap-3">
                <span>সেটিংস লোড করা যায়নি। ভুল দাম বসে যাওয়া ঠেকাতে সংরক্ষণ বন্ধ রাখা হয়েছে — আবার চেষ্টা করুন।</span>
@@ -206,13 +179,6 @@ export default function SettingsPage() {
                           className="w-20 bg-white/60 border-none rounded-xl p-3 text-center font-black" 
                        />
                     </div>
-                    <div className="flex items-center justify-between p-4 glass-panel opacity-75">
-                       <div>
-                          <p className="text-xs font-black uppercase tracking-tight">মেশিনের খবর পাওয়ার ব্যবধান</p>
-                          <p className="text-[11px] opacity-70 font-bold">Mark offline if no signal for (minutes)</p>
-                       </div>
-                       <input type="number" defaultValue="10" disabled className="w-20 bg-white/20 border-none rounded-xl p-3 text-center font-black" />
-                    </div>
                  </div>
               </div>
 
@@ -243,23 +209,3 @@ export default function SettingsPage() {
   );
 }
 
-function ShieldAlert(props: any) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
-      <path d="M12 8v4" />
-      <path d="M12 16h.01" />
-    </svg>
-  );
-}

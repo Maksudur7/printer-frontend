@@ -10,6 +10,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 export default function AdminPendingPage() {
   const { user, logout, setApproved } = useAuthStore();
   const [checking, setChecking] = useState(false);
+  const [statusNote, setStatusNote] = useState('');
   const router = useRouter();
 
   const checkStatus = async () => {
@@ -22,9 +23,11 @@ export default function AdminPendingPage() {
       if (updatedUser.isApproved) {
         setApproved(true);
         router.push('/admin/dashboard');
+      } else {
+        setStatusNote('Still awaiting approval. We check automatically every 10 seconds.');
       }
     } catch (err) {
-      console.error('Failed to check status:', err);
+      setStatusNote((err instanceof Error ? err.message : '') || 'Could not check approval status. Please retry.');
     } finally {
       setChecking(false);
     }
@@ -81,6 +84,9 @@ export default function AdminPendingPage() {
               {checking ? <Loader2 className="animate-spin" size={24} /> : <><RefreshCw size={20} /> Check Status Now</>}
             </button>
             
+            {statusNote && (
+              <p role="status" className="text-xs font-bold text-[var(--color-text-dark)] opacity-60">{statusNote}</p>
+            )}
             <button
               onClick={() => { logout(); router.push('/admin/login'); }}
               className="btn-ghost w-full py-4 text-xs font-black uppercase tracking-widest text-red-600 hover:text-red-700"

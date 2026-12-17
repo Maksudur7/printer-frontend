@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
   CheckCircle2,
@@ -18,6 +19,7 @@ import {
   FileDown,
 } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
+import { interpretReprintResponse } from '@/lib/reprint';
 
 interface TokenSuccessScreenProps {
   token: string;
@@ -42,6 +44,7 @@ export default function TokenSuccessScreen({
   downloadUrl,
   onReprint,
 }: TokenSuccessScreenProps) {
+  const router = useRouter();
   const [copied, setCopied] = useState(false);
   const [reprinting, setReprinting] = useState(false);
   const [reprintMessage, setReprintMessage] = useState<string | null>(null);
@@ -67,12 +70,19 @@ export default function TokenSuccessScreen({
     setReprinting(true);
     setReprintMessage(null);
     try {
-      await apiClient.post('/v1/search/reprint', {
+      const res = await apiClient.post('/v1/search/reprint', {
         token,
         kioskId: kioskId || '',
         copyCount: 1,
       });
-      setReprintMessage('✅ টোকেন আবার সফলভাবে প্রিন্ট কিউতে পাঠানো হয়েছে!');
+      // Backend creates an unpaid reprint order: route to checkout
+      // instead of claiming it queued (nothing prints before payment).
+      const outcome = interpretReprintResponse(res.data, token);
+      setReprintMessage(outcome.feedback.message);
+      if (outcome.checkoutPath) {
+        router.push(outcome.checkoutPath);
+        return;
+      }
     } catch (err: any) {
       setReprintMessage(
         err.message || '❌ রিব্রিন্ট করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।'
@@ -201,7 +211,9 @@ export default function TokenSuccessScreen({
                                     className={`w-full mt-3 p-3.5 rounded-xl text-xs sm:text-sm text-center font-bold border ${
                                       reprintMessage.startsWith('✅')
                                         ? 'bg-green-100 border-green-200 text-green-800'
-                                        : 'bg-red-100 border-red-200 text-red-800'
+                                        : reprintMessage.startsWith('💳')
+                                          ? 'bg-amber-100 border-amber-200 text-amber-800'
+                                          : 'bg-red-100 border-red-200 text-red-800'
                                     }`}
                                   >
                                     {reprintMessage}

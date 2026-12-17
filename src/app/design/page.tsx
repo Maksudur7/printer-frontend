@@ -1,14 +1,13 @@
 'use client';
 
 import React, { useState, useEffect, Suspense } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import {
   Palette,
   Search,
   ArrowLeft,
-  Sparkles,
   Layers,
   ArrowRight,
   CreditCard,
@@ -42,12 +41,12 @@ const FALLBACK_TEMPLATES: TemplateItem[] = [
     defaultPrice: 250,
     minQuantity: 100,
     fields: [
-      { key: 'companyName', label: 'প্রতিষ্ঠানের নাম', type: 'text', default: 'Tech Park BD' },
-      { key: 'ownerName', label: 'মালিকের নাম', type: 'text', default: 'মোঃ সাকিব আহমেদ' },
-      { key: 'designation', label: 'পদবী', type: 'text', default: 'ব্যবস্থাপনা পরিচালক' },
+      { key: 'companyName', label: 'প্রতিষ্ঠানের নাম', type: 'text', default: '' },
+      { key: 'ownerName', label: 'মালিকের নাম', type: 'text', default: '' },
+      { key: 'designation', label: 'পদবী', type: 'text', default: '' },
       { key: 'phone', label: 'মোবাইল নম্বর', type: 'text', default: '' },
-      { key: 'email', label: 'ইমেইল', type: 'email', default: 'sajib@techpark.com' },
-      { key: 'address', label: 'ঠিকানা', type: 'textarea', default: 'মতিঝিল বা/এ, ঢাকা' },
+      { key: 'email', label: 'ইমেইল', type: 'email', default: '' },
+      { key: 'address', label: 'ঠিকানা', type: 'textarea', default: '' },
     ],
   },
   {
@@ -60,11 +59,11 @@ const FALLBACK_TEMPLATES: TemplateItem[] = [
     defaultPrice: 250,
     minQuantity: 100,
     fields: [
-      { key: 'companyName', label: 'কোম্পানির নাম', type: 'text', default: 'Apex Solutions' },
-      { key: 'ownerName', label: 'নাম', type: 'text', default: 'তানভীর হাসান' },
-      { key: 'designation', label: 'পদবী', type: 'text', default: 'চিফ এক্সিকিউটিভ অফিসার' },
-      { key: 'phone', label: 'মোবাইল', type: 'text', default: '01811223344' },
-      { key: 'email', label: 'ইমেইল', type: 'email', default: 'tanvir@apex.com' },
+      { key: 'companyName', label: 'কোম্পানির নাম', type: 'text', default: '' },
+      { key: 'ownerName', label: 'নাম', type: 'text', default: '' },
+      { key: 'designation', label: 'পদবী', type: 'text', default: '' },
+      { key: 'phone', label: 'মোবাইল', type: 'text', default: '' },
+      { key: 'email', label: 'ইমেইল', type: 'email', default: '' },
     ],
   },
   {
@@ -77,12 +76,12 @@ const FALLBACK_TEMPLATES: TemplateItem[] = [
     defaultPrice: 60,
     minQuantity: 1,
     fields: [
-      { key: 'instituteName', label: 'শিক্ষা প্রতিষ্ঠানের নাম', type: 'text', default: 'ঢাকা আইডিয়াল কলেজ' },
-      { key: 'studentName', label: 'শিক্ষার্থীর নাম', type: 'text', default: 'মাহমুদুল হাসান' },
-      { key: 'roll', label: 'রোল / আইডি', type: 'text', default: '1024' },
-      { key: 'className', label: 'শ্রেণী / বিভাগ', type: 'text', default: 'একাদশ শ্রেণি (বিজ্ঞান)' },
-      { key: 'bloodGroup', label: 'রক্তের গ্রুপ', type: 'text', default: 'B (+ve)' },
-      { key: 'emergencyPhone', label: 'জরুরী অভিভাবক মোবাইল', type: 'text', default: '01911223344' },
+      { key: 'instituteName', label: 'শিক্ষা প্রতিষ্ঠানের নাম', type: 'text', default: '' },
+      { key: 'studentName', label: 'শিক্ষার্থীর নাম', type: 'text', default: '' },
+      { key: 'roll', label: 'রোল / আইডি', type: 'text', default: '' },
+      { key: 'className', label: 'শ্রেণী / বিভাগ', type: 'text', default: '' },
+      { key: 'bloodGroup', label: 'রক্তের গ্রুপ', type: 'text', default: '' },
+      { key: 'emergencyPhone', label: 'জরুরী অভিভাবক মোবাইল', type: 'text', default: '' },
     ],
   },
   {
@@ -95,11 +94,11 @@ const FALLBACK_TEMPLATES: TemplateItem[] = [
     defaultPrice: 80,
     minQuantity: 1,
     fields: [
-      { key: 'companyName', label: 'প্রতিষ্ঠানের নাম', type: 'text', default: 'ইনফোসিস বাংলাদেশ' },
-      { key: 'employeeName', label: 'কর্মকর্তার নাম', type: 'text', default: 'ফারহানা ইসলাম' },
-      { key: 'empId', label: 'এমপ্লয়ি আইডি', type: 'text', default: 'EMP-9021' },
-      { key: 'department', label: 'বিভাগ', type: 'text', default: 'সফটওয়্যার ইঞ্জিনিয়ারিং' },
-      { key: 'bloodGroup', label: 'ব্লাড গ্রুপ', type: 'text', default: 'O (+ve)' },
+      { key: 'companyName', label: 'প্রতিষ্ঠানের নাম', type: 'text', default: '' },
+      { key: 'employeeName', label: 'কর্মকর্তার নাম', type: 'text', default: '' },
+      { key: 'empId', label: 'এমপ্লয়ি আইডি', type: 'text', default: '' },
+      { key: 'department', label: 'বিভাগ', type: 'text', default: '' },
+      { key: 'bloodGroup', label: 'ব্লাড গ্রুপ', type: 'text', default: '' },
     ],
   },
   {
@@ -112,10 +111,10 @@ const FALLBACK_TEMPLATES: TemplateItem[] = [
     defaultPrice: 450,
     minQuantity: 1,
     fields: [
-      { key: 'shopName', label: 'দোকান / শোরুমের নাম', type: 'text', default: 'আল-মদিনা ক্লথ স্টোর' },
-      { key: 'tagline', label: 'স্লোগান / অফার বার্তা', type: 'text', default: 'শুভ উদ্বোধন উপলক্ষে বিশেষ ২০% ছাড়!' },
-      { key: 'openingDate', label: 'উদ্বোধনের তারিখ', type: 'text', default: '০১ ডিসেম্বর, ২০২৬' },
-      { key: 'address', label: 'ঠিকানা', type: 'textarea', default: 'দোকান নং ১২, সিটি প্লাজা, ঢাকা' },
+      { key: 'shopName', label: 'দোকান / শোরুমের নাম', type: 'text', default: '' },
+      { key: 'tagline', label: 'স্লোগান / অফার বার্তা', type: 'text', default: '' },
+      { key: 'openingDate', label: 'উদ্বোধনের তারিখ', type: 'text', default: '' },
+      { key: 'address', label: 'ঠিকানা', type: 'textarea', default: '' },
       { key: 'phone', label: 'যোগাযোগ নম্বর', type: 'text', default: '' },
     ],
   },
@@ -129,18 +128,17 @@ const FALLBACK_TEMPLATES: TemplateItem[] = [
     defaultPrice: 150,
     minQuantity: 50,
     fields: [
-      { key: 'shopName', label: 'প্রতিষ্ঠানের নাম', type: 'text', default: 'রহমান অ্যান্ড ব্রাদার্স' },
-      { key: 'proprietor', label: 'প্রোপাইটর', type: 'text', default: 'হাজী মোঃ খলিলুর রহমান' },
-      { key: 'address', label: 'ঠিকানা', type: 'text', default: 'চকবাজার, ঢাকা' },
-      { key: 'phone', label: 'মোবাইল', type: 'text', default: '01800112233' },
+      { key: 'shopName', label: 'প্রতিষ্ঠানের নাম', type: 'text', default: '' },
+      { key: 'proprietor', label: 'প্রোপাইটর', type: 'text', default: '' },
+      { key: 'address', label: 'ঠিকানা', type: 'text', default: '' },
+      { key: 'phone', label: 'মোবাইল', type: 'text', default: '' },
     ],
   },
 ];
 
 function DesignGalleryContent() {
   const searchParams = useSearchParams();
-  const router = useRouter();
-  const kioskId = searchParams.get('kiosk');
+  const kioskId = searchParams.get('kiosk') || searchParams.get('deviceId');
 
   const [templates, setTemplates] = useState<TemplateItem[]>(FALLBACK_TEMPLATES);
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
@@ -219,6 +217,7 @@ function DesignGalleryContent() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="টেমপ্লেটের নাম দিয়ে খুঁজুন (যেমন: visiting card, id card)..."
+            aria-label="টেমপ্লেট খুঁজুন"
             className="input-field !pl-11 text-sm"
           />
           <Search className="w-5 h-5 text-[var(--color-primary)] opacity-50 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -230,7 +229,9 @@ function DesignGalleryContent() {
             const Icon = c.icon;
             return (
               <button
+                type="button"
                 key={c.id}
+                aria-pressed={selectedCategory === c.id}
                 onClick={() => setSelectedCategory(c.id)}
                 className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all whitespace-nowrap ${
                   selectedCategory === c.id
@@ -248,6 +249,24 @@ function DesignGalleryContent() {
 
       {/* Templates Grid */}
       <div>
+        {loading && (
+          <p role="status" className="text-center text-xs font-bold text-[var(--color-text-dark)]/60 mb-4">
+            টেমপ্লেট লোড হচ্ছে...
+          </p>
+        )}
+        {!loading && filtered.length === 0 && (
+          <div className="glass-card p-10 text-center">
+            <p className="text-sm font-black text-[var(--color-text-dark)]">কোনো টেমপ্লেট পাওয়া যায়নি</p>
+            <p className="text-xs text-[var(--color-text-dark)]/60 mt-1">অন্য নামে খুঁজুন অথবা ক্যাটাগরি পরিবর্তন করুন।</p>
+            <button
+              type="button"
+              onClick={() => { setSearchQuery(''); setSelectedCategory('ALL'); }}
+              className="btn-primary mt-4 px-5 py-2.5 !rounded-xl !text-xs"
+            >
+              সব টেমপ্লেট দেখুন
+            </button>
+          </div>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {filtered.map((t) => (
             <motion.div
@@ -274,7 +293,7 @@ function DesignGalleryContent() {
 
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 bg-[var(--color-secondary)]/30 text-[var(--color-text-dark)] rounded-full border border-white/60">
-                    {t.category}
+                    {categories.find((c) => c.id === t.category)?.label || t.category}
                   </span>
                   <span className="text-xs font-mono font-black text-[var(--color-primary)]">
                     শুরু ৳{t.defaultPrice}
@@ -285,7 +304,7 @@ function DesignGalleryContent() {
                   {t.name}
                 </h3>
                 <p className="text-[var(--color-text-dark)]/60 text-xs mt-1 font-bold">
-                  নূন্যতম অর্ডার: {t.minQuantity} কপি • হাই-রেজ্যুলেশন প্রিন্ট
+                  ন্যূনতম অর্ডার: {t.minQuantity} কপি • হাই-রেজ্যুলেশন প্রিন্ট
                 </p>
               </div>
 

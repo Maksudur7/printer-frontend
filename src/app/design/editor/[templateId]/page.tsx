@@ -1,27 +1,17 @@
 'use client';
 
-import React, { useState, useEffect, use } from 'react';
+import React, { useState, use } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
 import {
   Palette,
   ArrowLeft,
   Printer,
-  Sparkles,
-  Phone,
-  User,
-  Building,
-  Mail,
-  MapPin,
   RefreshCw,
-  Layers,
-  CheckCircle2,
 } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import { useJobStore } from '@/store/job.store';
 import TokenSuccessScreen from '@/components/TokenSuccessScreen';
-import LoadingSpinner from '@/components/LoadingSpinner';
 
 const CATALOG: Record<string, any> = {
   'ocean-luxury-card': {
@@ -34,12 +24,12 @@ const CATALOG: Record<string, any> = {
     unitPrice: 2.5,
     colors: ['#1A2E0D', '#468432', '#2A581E', '#FFA02E'],
     defaultFields: {
-      companyName: 'Tech Park BD',
-      ownerName: 'মোঃ সাকিব আহমেদ',
-      designation: 'ব্যবস্থাপনা পরিচালক',
+      companyName: '',
+      ownerName: '',
+      designation: '',
       phone: '',
-      email: 'sajib@techpark.com',
-      address: 'মতিঝিল বা/এ, ঢাকা-১০০০',
+      email: '',
+      address: '',
     },
   },
   'minimal-corporate-card': {
@@ -52,12 +42,12 @@ const CATALOG: Record<string, any> = {
     unitPrice: 2.5,
     colors: ['#1A2E0D', '#468432', '#9AD872', '#2A581E'],
     defaultFields: {
-      companyName: 'Apex Solutions',
-      ownerName: 'তানভীর হাসান',
-      designation: 'চিফ এক্সিকিউটিভ অফিসার',
-      phone: '01811223344',
-      email: 'tanvir@apex.com',
-      address: 'গুলশান-২, ঢাকা',
+      companyName: '',
+      ownerName: '',
+      designation: '',
+      phone: '',
+      email: '',
+      address: '',
     },
   },
   'school-student-id': {
@@ -70,12 +60,62 @@ const CATALOG: Record<string, any> = {
     unitPrice: 60,
     colors: ['#1A2E0D', '#468432', '#FFA02E'],
     defaultFields: {
-      instituteName: 'ঢাকা আইডিয়াল কলেজ',
-      studentName: 'মাহমুদুল হাসান',
-      roll: '১০২৪',
-      className: 'একাদশ শ্রেণি (বিজ্ঞান)',
-      bloodGroup: 'B (+ve)',
-      emergencyPhone: '01911223344',
+      instituteName: '',
+      studentName: '',
+      roll: '',
+      className: '',
+      bloodGroup: '',
+      emergencyPhone: '',
+    },
+  },
+  'corporate-office-id': {
+    id: 'corporate-office-id',
+    name: 'Corporate Employee ID Card',
+    serviceType: 'ID_CARD_OFFICE',
+    dimensions: '2.125" × 3.37"',
+    defaultPrice: 80,
+    minQuantity: 1,
+    unitPrice: 80,
+    colors: ['#1A2E0D', '#468432', '#2A581E'],
+    defaultFields: {
+      companyName: '',
+      employeeName: '',
+      empId: '',
+      department: '',
+      bloodGroup: '',
+    },
+  },
+  'shop-opening-banner': {
+    id: 'shop-opening-banner',
+    name: 'Shop Opening & Promo Banner',
+    serviceType: 'BANNER',
+    dimensions: '8 ft × 3 ft',
+    defaultPrice: 450,
+    minQuantity: 1,
+    unitPrice: 450,
+    colors: ['#1A2E0D', '#468432', '#FFA02E'],
+    defaultFields: {
+      shopName: '',
+      tagline: '',
+      openingDate: '',
+      address: '',
+      phone: '',
+    },
+  },
+  'standard-cash-memo': {
+    id: 'standard-cash-memo',
+    name: 'Standard Retail Cash Memo',
+    serviceType: 'CASH_MEMO',
+    dimensions: '5.5" × 8.5"',
+    defaultPrice: 150,
+    minQuantity: 50,
+    unitPrice: 3,
+    colors: ['#1A2E0D', '#468432', '#2A581E'],
+    defaultFields: {
+      shopName: '',
+      proprietor: '',
+      address: '',
+      phone: '',
     },
   },
 };
@@ -90,7 +130,7 @@ export default function TemplateEditorPage({
 
   const searchParams = useSearchParams();
   const router = useRouter();
-  const kioskId = searchParams.get('kiosk') || '';
+  const kioskId = searchParams.get('kiosk') || searchParams.get('deviceId') || '';
 
   const { customerPhone, setCustomerPhone, setCurrentJob } = useJobStore();
 
@@ -104,12 +144,12 @@ export default function TemplateEditorPage({
     unitPrice: 2.5,
     colors: ['#0f172a', '#1e3a8a', '#065f46'],
     defaultFields: {
-      companyName: 'স্মার্ট বিজনেস',
-      ownerName: 'মোঃ আব্দুল্লাহ',
-      designation: 'প্রোপ্রাইটর',
+      companyName: '',
+      ownerName: '',
+      designation: '',
       phone: '',
-      email: 'info@business.com',
-      address: 'ঢাকা, বাংলাদেশ',
+      email: '',
+      address: '',
     },
   };
 
@@ -135,8 +175,15 @@ export default function TemplateEditorPage({
   };
 
   const handleSubmit = async () => {
-    if (!orderPhone || orderPhone.length < 11) {
-      setError('টোকেন প্রাপ্তি ও রিপ্রিন্টের জন্য ১১ ডিজিটের সঠিক মোবাইল নম্বর দিন।');
+    const primaryName =
+      formData.ownerName || formData.studentName || formData.employeeName ||
+      formData.shopName || formData.companyName || '';
+    if (!primaryName.trim()) {
+      setError('প্রিন্টে ছাপার জন্য নাম / প্রতিষ্ঠানের নাম দিন।');
+      return;
+    }
+    if (!/^01[3-9]\d{8}$/.test(orderPhone.trim())) {
+      setError('টোকেন প্রাপ্তি ও রিপ্রিন্টের জন্য সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (01 দিয়ে শুরু)।');
       return;
     }
 
@@ -147,14 +194,14 @@ export default function TemplateEditorPage({
       const payload = {
         kioskId,
         phone: orderPhone.trim(),
-        name: orderName.trim() || formData.ownerName || undefined,
+        name: orderName.trim() || formData.ownerName || formData.studentName || formData.employeeName || formData.shopName || undefined,
         templateId: template.id,
         templateName: template.name,
         serviceType: template.serviceType,
         designData: {
           ...formData,
           themeColor: selectedBg,
-          paperType,
+          paperType: template.serviceType === 'VISITING_CARD' ? paperType : undefined,
         },
         paperSize: template.dimensions,
         isDoubleSide: false,
@@ -179,8 +226,8 @@ export default function TemplateEditorPage({
       } else {
         throw new Error('টোকেন জেনারেট করা যায়নি।');
       }
-    } catch (err: any) {
-      setError(err.message || 'ডিজাইন জব সাবমিট করতে সমস্যা হয়েছে।');
+    } catch (err) {
+      setError((err instanceof Error ? err.message : '') || 'ডিজাইন জব সাবমিট করতে সমস্যা হয়েছে।');
     } finally {
       setSubmitting(false);
     }
@@ -234,11 +281,11 @@ export default function TemplateEditorPage({
               {/* Card Header */}
               <div className="flex items-start justify-between relative z-10">
                 <div>
-                  <h3 className="text-lg sm:text-xl font-black text-white tracking-wide">
-                    {formData.companyName || 'প্রতিষ্ঠানের নাম'}
+                  <h3 className="text-lg sm:text-xl font-black text-white tracking-wide break-words">
+                    {formData.companyName || formData.instituteName || formData.shopName || 'প্রতিষ্ঠানের নাম'}
                   </h3>
-                  <div className="text-[11px] text-white/70 font-medium mt-0.5">
-                    {formData.instituteName || 'Exclusive Brand Solutions'}
+                  <div className="text-[11px] text-white/70 font-medium mt-0.5 break-words">
+                    {formData.tagline || formData.department || ''}
                   </div>
                 </div>
                 <div className="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center text-sm font-bold border border-white/30">
@@ -248,18 +295,24 @@ export default function TemplateEditorPage({
 
               {/* Card Middle: Owner */}
               <div className="my-2 relative z-10">
-                <div className="text-base sm:text-lg font-extrabold text-white">
-                  {formData.ownerName || formData.studentName || 'মোঃ নাম'}
+                <div className="text-base sm:text-lg font-extrabold text-white break-words">
+                  {formData.ownerName || formData.studentName || formData.employeeName || formData.proprietor || 'আপনার নাম'}
                 </div>
-                <div className="text-xs text-[var(--color-accent)] font-bold tracking-wider">
-                  {formData.designation || formData.className || 'পদবী / শ্রেণী'}
+                <div className="text-xs text-[var(--color-accent)] font-bold tracking-wider break-words">
+                  {formData.designation || formData.className || formData.openingDate || 'পদবী / শ্রেণী'}
                 </div>
               </div>
 
               {/* Card Footer: Contact details */}
               <div className="pt-2 border-t border-white/20 flex flex-wrap items-center justify-between text-[10px] text-white/80 gap-2 relative z-10 font-medium">
-                <div>📱 {formData.phone || formData.emergencyPhone || '01XXXXXXXXX'}</div>
-                <div>✉️ {formData.email || 'info@company.com'}</div>
+                <div className="break-all">📱 {formData.phone || formData.emergencyPhone || '01XXXXXXXXX'}</div>
+                {formData.email !== undefined && (
+                  <div className="break-all">✉️ {formData.email || 'your@email.com'}</div>
+                )}
+                {(formData.roll || formData.empId) && (
+                  <div>🆔 {formData.roll || formData.empId}</div>
+                )}
+                {formData.bloodGroup && <div>🩸 {formData.bloodGroup}</div>}
                 <div className="w-full truncate text-[9px] text-white/60">
                   📍 {formData.address || 'ঢাকা, বাংলাদেশ'}
                 </div>
@@ -272,7 +325,10 @@ export default function TemplateEditorPage({
               <div className="flex items-center gap-2">
                 {template.colors.map((c: string) => (
                   <button
+                    type="button"
                     key={c}
+                    aria-label={`কালার থিম ${c}`}
+                    aria-pressed={selectedBg === c}
                     onClick={() => setSelectedBg(c)}
                     className={`w-7 h-7 rounded-full border-2 transition-all ${
                       selectedBg === c ? 'scale-125 border-[var(--color-primary)] ring-2 ring-[var(--color-primary)]/30' : 'border-transparent'
@@ -297,22 +353,31 @@ export default function TemplateEditorPage({
             {Object.keys(template.defaultFields).map((fieldKey) => (
               <div key={fieldKey}>
                 <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1 capitalize">
-                  {fieldKey === 'companyName'
-                    ? 'প্রতিষ্ঠানের নাম'
-                    : fieldKey === 'ownerName'
-                    ? 'পূর্ণ নাম'
-                    : fieldKey === 'designation'
-                    ? 'পদবী / ডেসিগনেশন'
-                    : fieldKey === 'phone'
-                    ? 'মোবাইল নম্বর'
-                    : fieldKey === 'email'
-                    ? 'ইমেইল অ্যাড্রেস'
-                    : fieldKey === 'address'
-                    ? 'ঠিকানা'
-                    : fieldKey}
+                  {{
+                    companyName: 'প্রতিষ্ঠানের নাম',
+                    ownerName: 'পূর্ণ নাম',
+                    designation: 'পদবী / ডেসিগনেশন',
+                    phone: 'মোবাইল নম্বর',
+                    email: 'ইমেইল অ্যাড্রেস',
+                    address: 'ঠিকানা',
+                    instituteName: 'শিক্ষা প্রতিষ্ঠানের নাম',
+                    studentName: 'শিক্ষার্থীর নাম',
+                    roll: 'রোল / আইডি',
+                    className: 'শ্রেণী / বিভাগ',
+                    bloodGroup: 'রক্তের গ্রুপ',
+                    emergencyPhone: 'জরুরী অভিভাবক মোবাইল',
+                    employeeName: 'কর্মকর্তার নাম',
+                    empId: 'এমপ্লয়ি আইডি',
+                    department: 'বিভাগ',
+                    shopName: 'দোকান / প্রতিষ্ঠানের নাম',
+                    tagline: 'স্লোগান / অফার বার্তা',
+                    openingDate: 'উদ্বোধনের তারিখ',
+                    proprietor: 'প্রোপাইটর',
+                  }[fieldKey] || fieldKey}
                 </label>
                 <input
-                  type="text"
+                  type={fieldKey === 'email' ? 'email' : fieldKey.toLowerCase().includes('phone') ? 'tel' : 'text'}
+                  inputMode={fieldKey.toLowerCase().includes('phone') ? 'numeric' : undefined}
                   value={formData[fieldKey] || ''}
                   onChange={(e) =>
                     setFormData({ ...formData, [fieldKey]: e.target.value })
@@ -329,7 +394,7 @@ export default function TemplateEditorPage({
               </h3>
 
               <div className="grid grid-cols-3 gap-2">
-                {[100, 200, 500].map((qty) => (
+                {[...new Set([template.minQuantity, template.minQuantity * 2, template.minQuantity * 5])].map((qty) => (
                   <button
                     key={qty}
                     type="button"
@@ -345,6 +410,7 @@ export default function TemplateEditorPage({
                 ))}
               </div>
 
+              {template.serviceType === 'VISITING_CARD' && (
               <div>
                 <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">
                   কাগজ ও ল্যামিনেশন:
@@ -359,6 +425,7 @@ export default function TemplateEditorPage({
                   <option value="Gloss Laminated 300 GSM">গ্লস ল্যামিনেশন আর্ট কার্ড</option>
                 </select>
               </div>
+              )}
 
               {/* Customer Contact for Token */}
               <div>
@@ -367,6 +434,8 @@ export default function TemplateEditorPage({
                 </label>
                 <input
                   type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel"
                   value={orderPhone}
                   onChange={(e) => setOrderPhone(e.target.value)}
                   placeholder="01XXXXXXXXX"
@@ -382,8 +451,8 @@ export default function TemplateEditorPage({
                 <span className="font-black text-[var(--color-text-dark)]">{copyCount} কপি</span>
               </div>
               <div className="flex justify-between text-[var(--color-text-dark)]/70">
-                <span>পেপার:</span>
-                <span className="font-black text-[var(--color-text-dark)]">{paperType}</span>
+                <span>{template.serviceType === 'VISITING_CARD' ? 'পেপার:' : 'সাইজ:'}</span>
+                <span className="font-black text-[var(--color-text-dark)]">{template.serviceType === 'VISITING_CARD' ? paperType : template.dimensions}</span>
               </div>
               <div className="pt-2 border-t border-[var(--color-primary)]/15 flex justify-between items-center">
                 <span className="font-black text-[var(--color-text-dark)]">সর্বমোট বিল:</span>
@@ -394,7 +463,7 @@ export default function TemplateEditorPage({
             </div>
 
             {error && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 text-center font-bold">
+              <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 text-center font-bold">
                 {error}
               </div>
             )}

@@ -3,22 +3,16 @@
 import React, { useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
 import {
-  FileText,
   User,
   GraduationCap,
   Briefcase,
   Printer,
   ArrowLeft,
   Sparkles,
-  Phone,
-  Mail,
-  MapPin,
   RefreshCw,
   Plus,
   Trash2,
-  FileCheck,
 } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import { useJobStore } from '@/store/job.store';
@@ -28,7 +22,7 @@ import LoadingSpinner from '@/components/LoadingSpinner';
 function CvGeneratorContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const kioskId = searchParams.get('kiosk') || '';
+  const kioskId = searchParams.get('kiosk') || searchParams.get('deviceId') || '';
 
   const { customerPhone, setCustomerPhone, setCurrentJob } = useJobStore();
 
@@ -51,14 +45,14 @@ function CvGeneratorContent() {
     'একটি প্রতিশ্রুতিশীল ও গতিশীল প্রতিষ্ঠানে নিজের সৃজনশীলতা ও পেশাদার দক্ষতার সর্বোচ্চ প্রয়োগ ঘটিয়ে প্রতিষ্ঠানের লক্ষ্য অর্জনে সক্রিয় ভূমিকা পালন করতে ইচ্ছুক।'
   );
 
+  // Start blank: pre-filled sample education/skills would otherwise be
+  // printed as if they were the customer's own qualifications.
   const [educations, setEducations] = useState([
-    { degree: 'B.Sc. in Computer Science', institute: 'Dhaka University', year: '2022', result: '3.75' },
-    { degree: 'HSC (Science)', institute: 'Dhaka College', year: '2017', result: '5.00' },
-    { degree: 'SSC (Science)', institute: 'Govt. High School', year: '2015', result: '5.00' },
+    { degree: '', institute: '', year: '', result: '' },
   ]);
 
-  const [skills, setSkills] = useState('MS Office, Graphic Design, Web Development, English Communication');
-  const [experience, setExperience] = useState('Senior IT Associate — Creative Tech (2022-Present)');
+  const [skills, setSkills] = useState('');
+  const [experience, setExperience] = useState('');
 
   // Print Settings
   const [isColor, setIsColor] = useState(true);
@@ -88,8 +82,16 @@ function CvGeneratorContent() {
   };
 
   const handleSubmit = async () => {
-    if (!orderPhone || orderPhone.length < 11) {
-      setError('টোকেন ও রিপ্রিন্টের জন্য ১১ ডিজিটের মোবাইল নম্বর দিন।');
+    if (!personal.name.trim()) {
+      setError('সিভিতে ছাপার জন্য আপনার পূর্ণ নাম দিন।');
+      return;
+    }
+    if (!/^01[3-9]\d{8}$/.test(orderPhone.trim())) {
+      setError('টোকেন ও রিপ্রিন্টের জন্য সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (01 দিয়ে শুরু)।');
+      return;
+    }
+    if (personal.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(personal.email.trim())) {
+      setError('সঠিক ইমেইল ঠিকানা দিন, অথবা ইমেইল ঘরটি খালি রাখুন।');
       return;
     }
 
@@ -105,7 +107,7 @@ function CvGeneratorContent() {
         docData: {
           personal,
           objective,
-          educations,
+          educations: educations.filter((e) => e.degree.trim() || e.institute.trim()),
           skills,
           experience,
         },
@@ -133,8 +135,8 @@ function CvGeneratorContent() {
       } else {
         throw new Error('টোকেন জেনারেট করা যায়নি।');
       }
-    } catch (err: any) {
-      setError(err.message || 'সিভি প্রিন্ট রিকোয়েস্ট পাঠাতে ব্যর্থ হয়েছে।');
+    } catch (err) {
+      setError((err instanceof Error ? err.message : '') || 'সিভি প্রিন্ট রিকোয়েস্ট পাঠাতে ব্যর্থ হয়েছে।');
     } finally {
       setSubmitting(false);
     }
@@ -159,14 +161,14 @@ function CvGeneratorContent() {
       {/* Top Bar */}
       <div className="max-w-5xl mx-auto flex items-center justify-between py-2 mb-6">
         <Link
-          href={`/${kioskId ? `?kiosk=${kioskId}` : ''}`}
+          href={`/${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`}
           className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--color-text-dark)]/80 hover:text-[var(--color-text-dark)] glass-card px-4 py-2 rounded-xl transition-all shadow-sm"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>হোম পেজে ফিরুন</span>
         </Link>
         <Link
-          href={`/documents/legal${kioskId ? `?kiosk=${kioskId}` : ''}`}
+          href={`/documents/legal${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`}
           className="text-xs font-bold text-[var(--color-primary)] hover:underline"
         >
           আইনি দলিল / চুক্তিপত্র ড্রাফটার →
@@ -349,6 +351,7 @@ function CvGeneratorContent() {
                   {educations.length > 1 && (
                     <button
                       type="button"
+                      aria-label="এই শিক্ষাগত যোগ্যতা মুছুন"
                       onClick={() => handleRemoveEducation(idx)}
                       className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
                     >
@@ -370,6 +373,7 @@ function CvGeneratorContent() {
               <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">দক্ষতা (Skills)</label>
               <input
                 type="text"
+                placeholder="যেমন: MS Office, Graphic Design"
                 value={skills}
                 onChange={(e) => setSkills(e.target.value)}
                 className="w-full input-field text-xs sm:text-sm"
@@ -379,6 +383,7 @@ function CvGeneratorContent() {
               <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">কাজের অভিজ্ঞতা (Work Experience)</label>
               <input
                 type="text"
+                placeholder="যেমন: Sales Associate — ABC Traders (2022–বর্তমান)"
                 value={experience}
                 onChange={(e) => setExperience(e.target.value)}
                 className="w-full input-field text-xs sm:text-sm"
@@ -394,15 +399,15 @@ function CvGeneratorContent() {
           }`}
         >
           {/* A4 Paper Simulated Container */}
-          <div className="bg-white text-gray-900 rounded-3xl p-6 shadow-glass border border-white min-h-[460px] text-left text-xs leading-relaxed font-sans">
+          <div className="bg-white text-gray-900 rounded-3xl p-6 shadow-glass border border-white min-h-[460px] text-left text-xs leading-relaxed font-sans break-words">
             <div className="border-b-2 border-[var(--color-primary)] pb-3 mb-3">
               <h2 className="text-lg font-black text-[var(--color-primary)] uppercase tracking-wide">
                 {personal.name || 'FULL NAME'}
               </h2>
               <div className="text-[10px] text-gray-600 mt-1 flex flex-wrap gap-x-3">
-                <span>📱 {personal.phone}</span>
-                <span>✉️ {personal.email}</span>
-                <span>📍 {personal.address}</span>
+                {personal.phone && <span>📱 {personal.phone}</span>}
+                {personal.email && <span>✉️ {personal.email}</span>}
+                {personal.address && <span>📍 {personal.address}</span>}
               </div>
             </div>
 
@@ -482,6 +487,8 @@ function CvGeneratorContent() {
               <span className="text-[var(--color-text-dark)] font-bold">কপি সংখ্যা:</span>
               <div className="flex items-center gap-2">
                 <button
+                  type="button"
+                  aria-label="কপি কমান"
                   onClick={() => setCopyCount(Math.max(1, copyCount - 1))}
                   className="w-7 h-7 rounded-lg bg-white/70 hover:bg-white text-[var(--color-text-dark)] font-black border border-white/80 flex items-center justify-center transition-all"
                 >
@@ -491,7 +498,9 @@ function CvGeneratorContent() {
                   {copyCount}
                 </span>
                 <button
-                  onClick={() => setCopyCount(copyCount + 1)}
+                  type="button"
+                  aria-label="কপি বাড়ান"
+                  onClick={() => setCopyCount(Math.min(20, copyCount + 1))}
                   className="w-7 h-7 rounded-lg bg-white/70 hover:bg-white text-[var(--color-text-dark)] font-black border border-white/80 flex items-center justify-center transition-all"
                 >
                   +
@@ -506,6 +515,8 @@ function CvGeneratorContent() {
               </label>
               <input
                 type="tel"
+                inputMode="numeric"
+                autoComplete="tel"
                 value={orderPhone}
                 onChange={(e) => setOrderPhone(e.target.value)}
                 placeholder="01XXXXXXXXX"
@@ -522,7 +533,7 @@ function CvGeneratorContent() {
             </div>
 
             {error && (
-              <div className="p-2.5 bg-red-100 border border-red-300 rounded-xl text-xs text-red-700 text-center font-bold">
+              <div role="alert" className="p-2.5 bg-red-100 border border-red-300 rounded-xl text-xs text-red-700 text-center font-bold">
                 {error}
               </div>
             )}

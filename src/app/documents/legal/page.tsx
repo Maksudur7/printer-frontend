@@ -3,18 +3,13 @@
 import React, { useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
 import {
-  FileCheck,
   Scale,
   Printer,
   ArrowLeft,
-  Phone,
   User,
-  Building,
   RefreshCw,
   Stamp,
-  Layers,
 } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import { useJobStore } from '@/store/job.store';
@@ -24,21 +19,21 @@ import LoadingSpinner from '@/components/LoadingSpinner';
 const DEED_TYPES = [
   {
     id: 'HOUSE_RENT',
-    name: '',
+    name: 'বাড়ি ভাড়ার চুক্তিপত্র',
     subtitle: 'বাড়িওয়ালা ও ভাড়াটিয়ার মধ্যকার দ্বিপাক্ষিক চুক্তি',
     defaultAmount: '১৫,০০০',
     defaultDeposit: '৩০,০০০',
   },
   {
     id: 'MONEY_LOAN',
-    name: '',
+    name: 'টাকা ধার-দেনার চুক্তিপত্র',
     subtitle: 'হাতে হাতে বা ব্যাংকে টাকা লেনদেন ও ফেরত দেওয়ার শর্ত',
     defaultAmount: '৫০,০০০',
     defaultDeposit: '০',
   },
   {
     id: 'SHOP_RENT',
-    name: '',
+    name: 'দোকান ভাড়ার চুক্তিপত্র',
     subtitle: 'মার্কেট বা বাণিজ্যিক দোকান বরাদ্দের চুক্তি',
     defaultAmount: '২৫,০০০',
     defaultDeposit: '১,০০,০০০',
@@ -48,7 +43,7 @@ const DEED_TYPES = [
 function LegalDeedContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const kioskId = searchParams.get('kiosk') || '';
+  const kioskId = searchParams.get('kiosk') || searchParams.get('deviceId') || '';
 
   const { customerPhone, setCustomerPhone, setCurrentJob } = useJobStore();
 
@@ -90,8 +85,24 @@ function LegalDeedContent() {
   };
 
   const handleSubmit = async () => {
-    if (!orderPhone || orderPhone.length < 11) {
-      setError('টোকেন ও রিপ্রিন্ট নিশ্চিত করতে ১১ ডিজিটের মোবাইল নম্বর দিন।');
+    if (!firstParty.name.trim() || !secondParty.name.trim()) {
+      setError('দলিলের জন্য উভয় পক্ষের পূর্ণ নাম দিন।');
+      return;
+    }
+    const nidOk = (nid: string) => !nid.trim() || /^(\d{10}|\d{13}|\d{17})$/.test(nid.trim());
+    if (!nidOk(firstParty.nid) || !nidOk(secondParty.nid)) {
+      setError('NID নম্বর ১০, ১৩ অথবা ১৭ ডিজিটের হতে হবে, অথবা ঘরটি খালি রাখুন।');
+      return;
+    }
+    // Accept Bengali or English digits in the money/duration fields.
+    const toNumber = (v: string) =>
+      Number(v.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d))).replace(/[,\s]/g, ''));
+    if (!(toNumber(amount) > 0) || !(toNumber(advance) >= 0) || !(toNumber(durationMonths) > 0)) {
+      setError('টাকার অংক ও মেয়াদ (মাস) সঠিক সংখ্যায় দিন।');
+      return;
+    }
+    if (!/^01[3-9]\d{8}$/.test(orderPhone.trim())) {
+      setError('টোকেন ও রিপ্রিন্ট নিশ্চিত করতে সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (01 দিয়ে শুরু)।');
       return;
     }
 
@@ -138,8 +149,8 @@ function LegalDeedContent() {
       } else {
         throw new Error('টোকেন তৈরি করা যায়নি।');
       }
-    } catch (err: any) {
-      setError(err.message || 'দলিল ড্রাফট সাবমিট করতে সমস্যা হয়েছে।');
+    } catch (err) {
+      setError((err instanceof Error ? err.message : '') || 'দলিল ড্রাফট সাবমিট করতে সমস্যা হয়েছে।');
     } finally {
       setSubmitting(false);
     }
@@ -151,7 +162,7 @@ function LegalDeedContent() {
         token={completedJob.token}
         phone={orderPhone}
         kioskId={kioskId}
-        title="আইনি দলিল সফলভাবে প্রিন্ট হয়েছে!"
+        title="আইনি দলিলের অর্ডার সফল হয়েছে!"
         subtitle="স্ট্যাম্প সাইজ পেপারে দলিল প্রিন্ট কিউতে পাঠানো হয়েছে"
         totalAmount={completedJob.totalAmount}
         jobType="document"
@@ -164,7 +175,7 @@ function LegalDeedContent() {
       {/* Top Bar */}
       <div className="max-w-5xl mx-auto flex items-center justify-between py-2 mb-6">
         <Link
-          href={`/${kioskId ? `?kiosk=${kioskId}` : ''}`}
+          href={`/${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`}
           className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--color-text-dark)]/80 hover:text-[var(--color-text-dark)] glass-card px-4 py-2 rounded-xl transition-all shadow-sm"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -187,14 +198,16 @@ function LegalDeedContent() {
       {/* Deed Type Selector */}
       <div className="max-w-5xl mx-auto mb-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
         {DEED_TYPES.map((dt) => (
-          <div
+          <button
+            type="button"
             key={dt.id}
+            aria-pressed={selectedType === dt.id}
             onClick={() => {
               setSelectedType(dt.id);
               setAmount(dt.defaultAmount);
               setAdvance(dt.defaultDeposit);
             }}
-            className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+            className={`p-4 rounded-2xl border cursor-pointer transition-all text-left ${
               selectedType === dt.id
                 ? 'glass-card border-2 border-[var(--color-primary)] bg-[var(--color-primary)]/10 shadow-glass text-[var(--color-text-dark)]'
                 : 'glass-card border border-white/70 bg-white/40 hover:bg-white/60 text-[var(--color-text-dark)]/70'
@@ -202,7 +215,7 @@ function LegalDeedContent() {
           >
             <div className="font-black text-sm text-[var(--color-text-dark)]">{dt.name}</div>
             <div className="text-xs text-[var(--color-text-dark)]/60 mt-1">{dt.subtitle}</div>
-          </div>
+          </button>
         ))}
       </div>
 
@@ -213,7 +226,7 @@ function LegalDeedContent() {
           <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
             <h2 className="text-sm font-black text-[var(--color-primary)] uppercase tracking-wide flex items-center gap-1.5">
               <User className="w-4 h-4" />
-              <span>১ম পক্ষ (মালিক / পাওনাদার):</span>
+              <span>১ম পক্ষ ({selectedType === 'MONEY_LOAN' ? 'পাওনাদার' : 'মালিক'}):</span>
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
@@ -259,7 +272,7 @@ function LegalDeedContent() {
           <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
             <h2 className="text-sm font-black text-[var(--color-primary)] uppercase tracking-wide flex items-center gap-1.5">
               <User className="w-4 h-4" />
-              <span>২য় পক্ষ (ভাড়াটিয়া / দেনাদার):</span>
+              <span>২য় পক্ষ ({selectedType === 'MONEY_LOAN' ? 'দেনাদার' : 'ভাড়াটিয়া'}):</span>
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
@@ -364,8 +377,17 @@ function LegalDeedContent() {
 
             <div className="text-[10px] space-y-1.5 text-justify text-gray-800">
               <p>১. অত্র চুক্তির মেয়াদ আগামী {durationMonths} মাসের জন্য বলবৎ থাকবে।</p>
-              <p>২. মাসিক ভাড়া বাবদ প্রতি মাসে {amount}/- টাকা পরিশোধযোগ্য হইবে।</p>
-              <p>৩. জামানত বাবদ ১ম পক্ষকে ২য় পক্ষ এককালীন {advance}/- টাকা প্রদান করিলেন।</p>
+              {selectedType === 'MONEY_LOAN' ? (
+                <>
+                  <p>২. ২য় পক্ষ ১ম পক্ষের নিকট হইতে {amount}/- টাকা ধার গ্রহণ করিলেন, যাহা মেয়াদের মধ্যে সম্পূর্ণ ফেরত প্রদান করিতে বাধ্য থাকিবেন।</p>
+                  <p>৩. নির্ধারিত মেয়াদের মধ্যে টাকা ফেরত না দিলে ১ম পক্ষ আইনগত ব্যবস্থা গ্রহণ করিতে পারিবেন।</p>
+                </>
+              ) : (
+                <>
+                  <p>২. মাসিক ভাড়া বাবদ প্রতি মাসে {amount}/- টাকা পরিশোধযোগ্য হইবে।</p>
+                  <p>৩. জামানত বাবদ ১ম পক্ষকে ২য় পক্ষ এককালীন {advance}/- টাকা প্রদান করিলেন।</p>
+                </>
+              )}
               <p>৪. উভয় পক্ষ অত্র চুক্তিনামার শর্তাবলী স্বেচ্ছায় পড়িয়া বুঝিয়া স্বাক্ষর প্রদান করিলেন।</p>
             </div>
 
@@ -377,12 +399,38 @@ function LegalDeedContent() {
 
           {/* Print Order Card */}
           <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-[var(--color-text-dark)] font-bold">কপি সংখ্যা:</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label="কপি কমান"
+                  onClick={() => setCopyCount(Math.max(1, copyCount - 1))}
+                  className="w-7 h-7 rounded-lg bg-white/70 hover:bg-white text-[var(--color-text-dark)] font-black border border-white/80 flex items-center justify-center transition-all"
+                >
+                  -
+                </button>
+                <span className="w-8 text-center font-mono font-black text-base text-[var(--color-text-dark)]">
+                  {copyCount}
+                </span>
+                <button
+                  type="button"
+                  aria-label="কপি বাড়ান"
+                  onClick={() => setCopyCount(Math.min(10, copyCount + 1))}
+                  className="w-7 h-7 rounded-lg bg-white/70 hover:bg-white text-[var(--color-text-dark)] font-black border border-white/80 flex items-center justify-center transition-all"
+                >
+                  +
+                </button>
+              </div>
+            </div>
             <div>
               <label className="text-xs font-bold text-[var(--color-text-dark)]/80 block mb-1">
                 টোকেন ও রিপ্রিন্ট মোবাইল নম্বর:
               </label>
               <input
                 type="tel"
+                inputMode="numeric"
+                autoComplete="tel"
                 value={orderPhone}
                 onChange={(e) => setOrderPhone(e.target.value)}
                 placeholder="01XXXXXXXXX"
@@ -391,14 +439,14 @@ function LegalDeedContent() {
             </div>
 
             <div className="flex justify-between items-center text-sm pt-3 border-t border-black/10">
-              <span className="font-bold text-[var(--color-text-dark)]">সর্বমোট বিল (২ পাতা):</span>
+              <span className="font-bold text-[var(--color-text-dark)]">সর্বমোট বিল (২ পাতা × {copyCount} কপি):</span>
               <span className="text-xl font-black text-[var(--color-accent)] font-mono">
                 ৳{calculateTotal()}
               </span>
             </div>
 
             {error && (
-              <div className="p-2.5 bg-red-100 border border-red-300 rounded-xl text-xs text-red-700 text-center font-bold">
+              <div role="alert" className="p-2.5 bg-red-100 border border-red-300 rounded-xl text-xs text-red-700 text-center font-bold">
                 {error}
               </div>
             )}

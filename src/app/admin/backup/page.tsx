@@ -116,7 +116,7 @@ export default function AdminBackupPage() {
 
   const handleDownload = async (filename: string) => {
     try {
-      const res = await apiClient.get(`/v1/admin/backup/download/${filename}`, {
+      const res = await apiClient.get(`/v1/admin/backup/download/${encodeURIComponent(filename)}`, {
         responseType: 'blob',
       });
       const url = window.URL.createObjectURL(new Blob([res.data]));
@@ -138,7 +138,7 @@ export default function AdminBackupPage() {
     }
 
     try {
-      await apiClient.delete(`/v1/admin/backup/${filename}`);
+      await apiClient.delete(`/v1/admin/backup/${encodeURIComponent(filename)}`);
       setStatusMessage({
         type: 'success',
         text: `🗑️ ব্যাকআপ ${filename} সফলভাবে মুছে ফেলা হয়েছে`,

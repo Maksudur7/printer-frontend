@@ -27,6 +27,7 @@ export default function KiosksPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [showModal, setShowModal] = useState(false);
+  const [error, setError] = useState('');
   
   // Registration Form State
   const [newName, setNewName] = useState('');
@@ -36,11 +37,12 @@ export default function KiosksPage() {
 
   const fetchKiosks = async () => {
     setLoading(true);
+    setError('');
     try {
       const res = await apiClient.get('/v1/kiosk/admin/stats');
       setKiosks(res.data.devices || res.data.kioskFleet || []);
     } catch (err) {
-      console.error('Failed to fetch kiosks:', err);
+      setError((err instanceof Error ? err.message : '') || 'Failed to load kiosks.');
     } finally {
       setLoading(false);
     }
@@ -64,8 +66,8 @@ export default function KiosksPage() {
       setNewDeviceId('');
       setNewLocation('');
       fetchKiosks();
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Registration failed');
+    } catch (err) {
+      alert((err instanceof Error ? err.message : '') || 'Registration failed');
     } finally {
       setRegLoading(false);
     }
@@ -75,10 +77,10 @@ export default function KiosksPage() {
     if (!confirm('Are you sure you want to delete this kiosk? This action cannot be undone.')) return;
     
     try {
-      await apiClient.post(`/v1/kiosk/admin/delete/${deviceId}`);
+      await apiClient.post(`/v1/kiosk/admin/delete/${encodeURIComponent(deviceId)}`);
       fetchKiosks();
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Delete failed');
+    } catch (err) {
+      alert((err instanceof Error ? err.message : '') || 'Delete failed');
     }
   };
 
@@ -133,10 +135,13 @@ export default function KiosksPage() {
                 placeholder="Search device..." 
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="bg-white/60 border border-white/80 rounded-2xl py-4 pl-12 pr-6 text-xs font-black uppercase tracking-widest outline-none focus:border-[var(--color-primary)] transition-all min-w-[280px]" 
+                aria-label="Search kiosks"
+                className="w-full sm:w-auto bg-white/60 border border-white/80 rounded-2xl py-4 pl-12 pr-6 text-xs font-black uppercase tracking-widest outline-none focus:border-[var(--color-primary)] transition-all sm:min-w-[280px]" 
               />
            </div>
-           <button 
+           <button
+             type="button"
+             aria-label="Refresh kiosk list"
              onClick={fetchKiosks}
              className="p-4 glass-panel hover:bg-[var(--color-primary)] hover:text-white transition-all"
            >
@@ -147,6 +152,13 @@ export default function KiosksPage() {
            </button>
         </div>
       </div>
+
+      {error && (
+        <div role="alert" className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold flex items-center justify-between gap-3">
+          <span>Could not load kiosks: {error}</span>
+          <button type="button" onClick={fetchKiosks} className="underline underline-offset-2 shrink-0">Retry</button>
+        </div>
+      )}
 
       {/* Kiosk Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -160,7 +172,7 @@ export default function KiosksPage() {
         ) : filteredKiosks.length === 0 ? (
           <div className="col-span-full py-20 text-center glass-card">
              <Printer size={48} className="mx-auto mb-4 opacity-20" />
-             <p className="text-xs font-black uppercase tracking-widest opacity-40">No devices found matching your search</p>
+             <p className="text-xs font-black uppercase tracking-widest opacity-40">{error ? 'Kiosk list unavailable' : search ? 'No devices found matching your search' : 'No kiosks registered yet'}</p>
           </div>
         ) : (
           filteredKiosks.map((kiosk) => (
@@ -214,9 +226,11 @@ export default function KiosksPage() {
                  </div>
                  <div className="flex-1">
                     <p className="text-[9px] font-black uppercase tracking-widest opacity-40 mb-2">Device QR</p>
-                    <button 
+                    <button
+                      type="button"
+                      disabled={!kiosk.qrCodeUrl}
                       onClick={() => downloadQR(kiosk.qrCodeUrl, kiosk.deviceId)}
-                      className="flex items-center gap-2 text-[10px] font-black uppercase text-[var(--color-primary)] hover:underline"
+                      className="flex items-center gap-2 text-[10px] font-black uppercase text-[var(--color-primary)] hover:underline disabled:opacity-40 disabled:no-underline disabled:cursor-not-allowed"
                     >
                        <Download size={14} /> Download
                     </button>
@@ -228,12 +242,12 @@ export default function KiosksPage() {
                  <div className="space-y-2">
                     <div className="flex justify-between text-[8px] font-black uppercase tracking-widest">
                        <span className="opacity-50">Paper Supply</span>
-                       <span className={kiosk.paperLevel < 20 ? 'text-red-500' : 'text-[var(--color-primary)]'}>{kiosk.paperLevel}%</span>
+                       <span className={kiosk.paperLevel < 20 ? 'text-red-500' : 'text-[var(--color-primary)]'}>{Number(kiosk.paperLevel) || 0}%</span>
                     </div>
                     <div className="h-2 bg-white/40 rounded-full overflow-hidden">
                        <motion.div 
                          initial={{ width: 0 }}
-                         animate={{ width: `${kiosk.paperLevel}%` }}
+                         animate={{ width: `${Math.min(100, Math.max(0, Number(kiosk.paperLevel) || 0))}%` }}
                          className={`h-full rounded-full ${kiosk.paperLevel < 20 ? 'bg-red-500' : 'bg-green-500'}`} 
                        />
                     </div>
@@ -243,12 +257,12 @@ export default function KiosksPage() {
                  <div className="space-y-2">
                     <div className="flex justify-between text-[8px] font-black uppercase tracking-widest">
                        <span className="opacity-50">Ink Capacity</span>
-                       <span className={kiosk.inkLevel < 20 ? 'text-red-500' : 'text-[var(--color-accent)]'}>{kiosk.inkLevel}%</span>
+                       <span className={kiosk.inkLevel < 20 ? 'text-red-500' : 'text-[var(--color-accent)]'}>{Number(kiosk.inkLevel) || 0}%</span>
                     </div>
                     <div className="h-2 bg-white/40 rounded-full overflow-hidden">
                        <motion.div 
                          initial={{ width: 0 }}
-                         animate={{ width: `${kiosk.inkLevel}%` }}
+                         animate={{ width: `${Math.min(100, Math.max(0, Number(kiosk.inkLevel) || 0))}%` }}
                          className={`h-full rounded-full ${kiosk.inkLevel < 20 ? 'bg-red-500' : 'bg-[var(--color-accent)]'}`} 
                        />
                     </div>
@@ -260,9 +274,6 @@ export default function KiosksPage() {
                      <MapPin size={12} /> {kiosk.location || 'Unknown Location'}
                   </div>
                   <div className="flex items-center gap-2">
-                     <button aria-label="Kiosk Settings" className="p-2.5 rounded-xl hover:bg-gray-100 transition-all text-gray-500">
-                        <Settings2 size={16} />
-                     </button>
                      <button 
                        onClick={() => handleDelete(kiosk.deviceId)}
                        aria-label={`Delete Kiosk ${kiosk.name}`}

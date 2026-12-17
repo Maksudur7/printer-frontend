@@ -15,7 +15,9 @@ import {
   Layers,
   CheckCircle2,
 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { apiClient } from '@/lib/apiClient';
+import { interpretReprintResponse } from '@/lib/reprint';
 
 export interface UnifiedJobItem {
   id: string;
@@ -46,6 +48,7 @@ interface JobCardProps {
 }
 
 export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps) {
+  const router = useRouter();
   const [reprinting, setReprinting] = useState(false);
   const [copied, setCopied] = useState(false);
   const [reprintCopies, setReprintCopies] = useState<number>(job.copyCount || 1);
@@ -113,10 +116,16 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
         copyCount: reprintCopies,
       });
 
-      const msg = `✅ টোকেন ${job.token} সফলভাবে আবার প্রিন্ট কিউতে পাঠানো হয়েছে!`;
-      setFeedback({ type: 'success', message: msg });
-      if (onReprintSuccess) {
-        onReprintSuccess(job.token, msg);
+      // Backend creates an unpaid reprint order: route to checkout
+      // instead of claiming it queued (nothing prints before payment).
+      const outcome = interpretReprintResponse(res.data, job.token);
+      setFeedback(outcome.feedback);
+      if (outcome.checkoutPath) {
+        router.push(outcome.checkoutPath);
+        return;
+      }
+      if (onReprintSuccess && outcome.feedback.type === 'success') {
+        onReprintSuccess(job.token, outcome.feedback.message);
       }
       setTimeout(() => setFeedback(null), 4000);
     } catch (err: any) {

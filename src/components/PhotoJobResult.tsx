@@ -16,7 +16,9 @@ import {
   CheckCircle2,
   FileDown,
 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { apiClient } from '@/lib/apiClient';
+import { interpretReprintResponse } from '@/lib/reprint';
 
 interface PhotoJobResultProps {
   job: any;
@@ -25,6 +27,7 @@ interface PhotoJobResultProps {
 }
 
 export default function PhotoJobResult({ job, kioskId, customer }: PhotoJobResultProps) {
+  const router = useRouter();
   const [copied, setCopied] = useState(false);
   const [reprinting, setReprinting] = useState(false);
   const [copyCount, setCopyCount] = useState<number>(job.copyCount || 1);
@@ -48,15 +51,19 @@ export default function PhotoJobResult({ job, kioskId, customer }: PhotoJobResul
     setFeedback(null);
     try {
       const activeKiosk = kioskId || job.kioskId || '';
-      await apiClient.post('/v1/search/reprint', {
+      const res = await apiClient.post('/v1/search/reprint', {
         token: job.token,
         kioskId: activeKiosk,
         copyCount,
       });
-      setFeedback({
-        type: 'success',
-        message: `✅ টোকেন ${job.token} সফলভাবে আবার প্রিন্ট কিউতে পাঠানো হয়েছে!`,
-      });
+      // Backend creates an unpaid reprint order: route to checkout
+      // instead of claiming it queued (nothing prints before payment).
+      const outcome = interpretReprintResponse(res.data, job.token);
+      setFeedback(outcome.feedback);
+      if (outcome.checkoutPath) {
+        router.push(outcome.checkoutPath);
+        return;
+      }
     } catch (err: any) {
       setFeedback({
         type: 'error',

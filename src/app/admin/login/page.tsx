@@ -21,7 +21,7 @@ export default function AdminLoginPage() {
     setError('');
 
     try {
-      const res = await apiClient.post('/v1/auth/login', { email, password });
+      const res = await apiClient.post('/v1/auth/login', { email: email.trim(), password });
       const { user, token } = res.data;
 
       if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
@@ -66,11 +66,13 @@ export default function AdminLoginPage() {
         <div className="glass-card p-10">
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-[0.2em] opacity-40 ml-1">Email Address</label>
+              <label htmlFor="admin-email" className="text-[10px] font-black uppercase tracking-[0.2em] opacity-40 ml-1">Email Address</label>
               <div className="relative">
                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-primary)]" size={18} />
                 <input
+                  id="admin-email"
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -81,11 +83,13 @@ export default function AdminLoginPage() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-[0.2em] opacity-40 ml-1">Password</label>
+              <label htmlFor="admin-password" className="text-[10px] font-black uppercase tracking-[0.2em] opacity-40 ml-1">Password</label>
               <div className="relative">
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-primary)]" size={18} />
                 <input
+                  id="admin-password"
                   type="password"
+                  autoComplete="current-password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -96,7 +100,7 @@ export default function AdminLoginPage() {
             </div>
 
             {error && (
-              <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-xs font-bold text-red-600 bg-red-50 p-3 rounded-xl border border-red-100 text-center">
+              <motion.p role="alert" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-xs font-bold text-red-600 bg-red-50 p-3 rounded-xl border border-red-100 text-center">
                 {error}
               </motion.p>
             )}

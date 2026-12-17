@@ -661,7 +661,7 @@ function UploadContent() {
               </p>
               <div className="flex items-baseline gap-2">
                 <span className="text-4xl sm:text-5xl font-black text-primary-dark tracking-tighter">
-                  {total === null ? 'দাম লোড হচ্ছে…' : formatBdt(total)}
+                  {total === null ? (pricingError ? 'দাম জানা যাচ্ছে না' : 'দাম লোড হচ্ছে…') : formatBdt(total)}
                 </span>
               </div>
               <p className="text-xs font-bold text-text-dark/75 mt-1">
@@ -695,7 +695,7 @@ function UploadContent() {
 
           {!uploading && (!file || pageCount === 0 || total === null) && (
             <p className="mt-3 text-center text-sm font-bold text-text-dark/75" aria-live="polite">
-              {!file ? 'আগে উপরে ফাইল বেছে নিন।' : pageCount === 0 ? 'ফাইলের পৃষ্ঠা পড়া যায়নি — অন্য ফাইল দিন, বা দোকানের সহায়তা নিন।' : 'দাম লোড হলে পেমেন্ট করা যাবে।'}
+              {!file ? 'আগে উপরে ফাইল বেছে নিন।' : pageCount === 0 ? 'ফাইলের পৃষ্ঠা পড়া যায়নি — অন্য ফাইল দিন, বা দোকানের সহায়তা নিন।' : pricingError ? 'সার্ভারের সঙ্গে যোগাযোগ হচ্ছে না — উপরে আবার চেষ্টা করুন।' : 'দাম লোড হলে পেমেন্ট করা যাবে।'}
             </p>
           )}
           {uploadError && (

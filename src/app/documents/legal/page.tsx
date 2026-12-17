@@ -15,6 +15,7 @@ import TokenSuccessScreen from '@/components/TokenSuccessScreen';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { usePricing, formatBdt } from '@/lib/pricing';
 import PricingNotice from '@/components/PricingNotice';
+import Link from 'next/link';
 import { BackLink } from '@/components/ui';
 
 const DEED_TYPES = [
@@ -179,11 +180,17 @@ function LegalDeedContent() {
   return (
     <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 pb-28 text-text-dark">
       {/* Top Bar */}
-      <div className="max-w-5xl mx-auto flex items-center justify-between py-2 mb-6">
+      <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 py-2 mb-6">
         <BackLink href={`/${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`} />
         <span className="text-xs font-bold text-primary-dark bg-primary/10 border border-primary/30 px-3.5 py-1.5 rounded-full">
           ৩০০ টাকার স্ট্যাম্পের ফরম্যাটে সাজানো
         </span>
+        <Link
+          href={`/templates${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`}
+          className="flex min-h-12 items-center text-sm font-bold text-primary-dark underline-offset-4 hover:underline"
+        >
+          আবেদন / চিঠির টেমপ্লেট →
+        </Link>
       </div>
 
       <div className="max-w-5xl mx-auto text-center mb-6">
@@ -441,7 +448,7 @@ function LegalDeedContent() {
             <div className="flex justify-between items-center text-sm pt-3 border-t border-black/10">
               <span className="font-bold text-text-dark">সর্বমোট বিল (২ পাতা × {copyCount} কপি):</span>
               <span className="text-xl font-black text-accent-dark font-mono">
-                {calculateTotal() === null ? 'দাম লোড হচ্ছে…' : formatBdt(calculateTotal()!)}
+                {calculateTotal() === null ? (pricingError ? 'দাম জানা যাচ্ছে না' : 'দাম লোড হচ্ছে…') : formatBdt(calculateTotal()!)}
               </span>
             </div>
 

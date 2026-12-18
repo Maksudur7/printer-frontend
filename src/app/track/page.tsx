@@ -177,7 +177,7 @@ function TrackContent() {
           <AnimatePresence mode="wait">
             {isFailed ? (
               <motion.div key="failed" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center">
-                <div className="w-24 h-24 bg-red-100 rounded-3xl flex items-center justify-center mx-auto mb-8 shadow-inner">
+                <div className="w-24 h-24 bg-red-100 rounded-2xl flex items-center justify-center mx-auto mb-8 shadow-inner">
                   <XCircle size={56} className="text-red-600" />
                 </div>
                 <h2 className="page-title">প্রিন্ট হয়নি</h2>
@@ -195,7 +195,7 @@ function TrackContent() {
                 <motion.div
                   animate={{ y: [0, -10, 0] }}
                   transition={{ repeat: Infinity, duration: 3 }}
-                  className="w-40 h-40 bg-gradient-to-br from-primary to-primary-dark rounded-[3rem] flex items-center justify-center mx-auto mb-10 shadow-sm shadow-primary/30"
+                  className="w-40 h-40 bg-primary rounded-xl flex items-center justify-center mx-auto mb-10 shadow-sm "
                 >
                   <CheckCircle2 size={84} className="text-white drop-shadow-lg" />
                 </motion.div>
@@ -224,8 +224,8 @@ function TrackContent() {
                               boxShadow: ['0 0 0 0px var(--color-primary)', '0 0 0 12px rgba(70,132,50,0.1)', '0 0 0 0px var(--color-primary)']
                             } : {}}
                             transition={{ repeat: Infinity, duration: 2.5 }}
-                            className={`w-12 h-12 rounded-2xl flex items-center justify-center z-10 transition-all duration-700 shadow-xl ${isDone ? 'bg-primary text-white shadow-primary/20' :
-                                isActive ? 'bg-primary text-white shadow-primary/20' :
+                            className={`w-12 h-12 rounded-2xl flex items-center justify-center z-10 transition-all duration-700 shadow-lg ${isDone ? 'bg-primary text-white ' :
+                                isActive ? 'bg-primary text-white ' :
                                   'bg-white/80 text-text-dark/75'
                               }`}
                           >
@@ -277,7 +277,7 @@ function TrackContent() {
 
         {/* Polling Indicator */}
         {!isCompleted && !isFailed && (
-          <div className="flex items-center justify-center gap-3 py-4 glass-panel border-white/60">
+          <div className="flex items-center justify-center gap-3 py-4 glass-panel border-ink-100">
             <div className="flex items-center gap-1.5">
               <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
               <div className="w-2 h-2 rounded-full bg-primary animate-pulse delay-75" />

@@ -270,8 +270,7 @@ function UploadContent() {
     return (
       <div className="flex-1 flex items-center justify-center w-full px-6 py-16">
         <div className="glass-card p-10 text-center max-w-sm w-full relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-primary to-accent" />
-          <div className="w-24 h-24 rounded-[2rem] bg-accent/10 flex items-center justify-center mx-auto mb-6">
+          <div className="w-24 h-24 rounded-xl bg-accent/10 flex items-center justify-center mx-auto mb-6">
             <QrCode size={48} className="text-accent-dark" />
           </div>
           <h2 className="page-title">স্ক্যান আবশ্যক</h2>
@@ -308,7 +307,7 @@ function UploadContent() {
           className={`glass-card p-6 sm:p-8 border-2 border-dashed transition-all cursor-pointer flex flex-col items-center justify-center gap-4 ${
             dragging
               ? 'border-accent scale-[1.01] bg-white/60'
-              : 'border-white/60 hover:border-primary/50'
+              : 'border-ink-100 hover:border-primary/50'
           }`}
         >
           <input
@@ -467,7 +466,7 @@ function UploadContent() {
                 className={`min-h-12 px-4 rounded-2xl text-sm font-black transition-all flex items-center justify-center gap-1.5 border cursor-pointer active:scale-95 ${
                   fitMode === 'fit'
                     ? 'bg-primary text-white border-primary shadow-md'
-                    : 'bg-white/50 hover:bg-white/80 text-text-dark border-white/80'
+                    : 'bg-white/50 hover:bg-ink-50 text-text-dark border-white/80'
                 }`}
               >
                 <span>পুরো ফাইল দেখাবে</span>
@@ -480,7 +479,7 @@ function UploadContent() {
                 className={`min-h-12 px-4 rounded-2xl text-sm font-black transition-all flex items-center justify-center gap-1.5 border cursor-pointer active:scale-95 ${
                   fitMode === 'fill'
                     ? 'bg-primary text-white border-primary shadow-md'
-                    : 'bg-white/50 hover:bg-white/80 text-text-dark border-white/80'
+                    : 'bg-white/50 hover:bg-ink-50 text-text-dark border-white/80'
                 }`}
               >
                 <span>পুরো কাগজ ভরবে</span>
@@ -504,7 +503,7 @@ function UploadContent() {
               </span>
             </div>
 
-            <div className="bg-text-dark/5 rounded-3xl p-5 sm:p-6 flex flex-col items-center justify-center min-h-[240px] border border-white/60 overflow-hidden relative">
+            <div className="bg-text-dark/5 rounded-2xl p-5 sm:p-6 flex flex-col items-center justify-center min-h-[240px] border border-ink-100 overflow-hidden relative">
               {/* Virtual Sheet Container */}
               <div
                 style={{
@@ -512,7 +511,7 @@ function UploadContent() {
                   width: `min(100%, ${Math.round(340 * sheetAspectRatio)}px)`,
                   maxHeight: '340px',
                 }}
-                className="bg-white rounded-xl shadow-xl border border-ink-300 relative flex items-center justify-center p-3 overflow-hidden transition-all duration-300"
+                className="bg-white rounded-xl shadow-lg border border-ink-300 relative flex items-center justify-center p-3 overflow-hidden transition-all duration-300"
               >
                 {/* 5mm Safe Margin Line */}
                 <div className="absolute inset-2 border border-dashed border-primary/40 rounded pointer-events-none z-10 flex items-start justify-end p-1">
@@ -567,7 +566,7 @@ function UploadContent() {
             </div>
 
             {/* B&W vs Color Toggle */}
-            <div className="flex p-1 bg-white/40 rounded-2xl border border-white/60">
+            <div className="flex p-1 bg-white/40 rounded-2xl border border-ink-100">
               <button
                 type="button"
                 onClick={() => setIsColor(false)}
@@ -575,7 +574,7 @@ function UploadContent() {
                 className={`min-h-12 flex-1 text-sm font-black rounded-xl transition-all ${
                   !isColor
                     ? 'bg-primary text-white shadow-lg'
-                    : 'text-text-dark/75 hover:bg-white/40'
+                    : 'text-text-dark/75 hover:bg-ink-50'
                 }`}
               >
                 সাদা-কালো{bwRate === null ? '' : ` (${formatBdt(bwRate)}/পৃষ্ঠা)`}
@@ -587,7 +586,7 @@ function UploadContent() {
                 className={`min-h-12 flex-1 text-sm font-black rounded-xl transition-all ${
                   isColor
                     ? 'bg-accent text-text-dark shadow-lg'
-                    : 'text-text-dark/75 hover:bg-white/40'
+                    : 'text-text-dark/75 hover:bg-ink-50'
                 }`}
               >
                 রঙিন{colorRate === null ? '' : ` (${formatBdt(colorRate)}/পৃষ্ঠা)`}
@@ -674,7 +673,7 @@ function UploadContent() {
         </div>
 
         {/* ── Bill Summary & Checkout Action Bar ── */}
-        <div className="glass-card p-6 sm:p-8 bg-gradient-to-r from-white/70 to-white/40">
+        <div className="glass-card p-6 sm:p-8 ">
           <div className="flex flex-col md:flex-row items-center justify-between gap-6">
             <div>
               <p className="text-xs font-black uppercase opacity-70 mb-1">

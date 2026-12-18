@@ -225,7 +225,7 @@ function DesignGalleryContent() {
                 onClick={() => setSelectedCategory(c.id)}
                 className={`min-h-12 px-4 rounded-2xl text-sm font-bold flex items-center gap-1.5 transition-all whitespace-nowrap ${
                   selectedCategory === c.id
-                    ? 'bg-primary text-white shadow-md shadow-primary/10'
+                    ? 'bg-primary text-white shadow-md '
                     : 'bg-white/60 text-text-dark/70 hover:bg-white border border-white/70'
                 }`}
               >
@@ -264,7 +264,7 @@ function DesignGalleryContent() {
               <div>
                 {/* Visual Preview Box */}
                 <div className="w-full h-44 rounded-2xl bg-white/50 border border-white/80 p-4 flex flex-col items-center justify-center relative overflow-hidden mb-4 shadow-inner">
-                  <div className="w-36 h-24 rounded-xl bg-gradient-to-br from-primary to-primary-dark p-3 shadow-lg border border-white/30 flex flex-col justify-between text-left transform group-hover:scale-105 transition-transform duration-300 text-white">
+                  <div className="w-36 h-24 rounded-xl bg-primary p-3 shadow-lg border border-ink-100 flex flex-col justify-between text-left transform group-hover:scale-105 transition-transform duration-300 text-white">
                     <div className="w-6 h-6 rounded-md bg-white/20 flex items-center justify-center text-xs">
                       ✨
                     </div>
@@ -279,7 +279,7 @@ function DesignGalleryContent() {
                 </div>
 
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-black uppercase px-2.5 py-0.5 bg-secondary/30 text-text-dark rounded-full border border-white/60">
+                  <span className="text-xs font-black uppercase px-2.5 py-0.5 bg-secondary/30 text-text-dark rounded-full border border-ink-100">
                     {categories.find((c) => c.id === t.category)?.label || t.category}
                   </span>
                   <span className="text-xs font-mono font-black text-primary-dark">

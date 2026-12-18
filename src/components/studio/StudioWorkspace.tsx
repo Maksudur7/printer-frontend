@@ -445,9 +445,9 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
   return (
     <div className="flex w-full flex-col bg-white/40 font-sans text-text-dark lg:h-screen lg:flex-row lg:overflow-hidden">
       {/* ── LEFT PANEL: STUDIO CONTROLS ────────────────────────────── */}
-      <div className="flex w-full flex-col space-y-6 border-b border-white/60 bg-white/70 p-4 sm:p-5 lg:h-full lg:w-[500px] lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
+      <div className="flex w-full flex-col space-y-6 border-b border-ink-100 bg-white/70 p-4 sm:p-5 lg:h-full lg:w-[500px] lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/60 pb-4">
+        <div className="flex items-center justify-between border-b border-ink-100 pb-4">
           <div>
             <h1 className="text-xl font-bold tracking-tight text-text-dark flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-primary-dark" />
@@ -520,7 +520,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
         )}
 
         {/* 2. Photo Size Category Presets & Custom Size Engine */}
-        <div className="space-y-3 bg-white/40 p-4 rounded-xl border border-white/60">
+        <div className="space-y-3 bg-white/40 p-4 rounded-xl border border-ink-100">
           <div className="flex items-center justify-between">
             <p className="text-xs font-bold uppercase text-text-dark flex items-center gap-1.5">
               <Layers className="w-3.5 h-3.5 text-primary-dark" aria-hidden />
@@ -606,7 +606,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
         </div>
 
         {/* 3. Solid Studio Background Color */}
-        <div className="space-y-2.5 bg-white/40 p-4 rounded-xl border border-white/60">
+        <div className="space-y-2.5 bg-white/40 p-4 rounded-xl border border-ink-100">
           <p className="text-xs font-bold uppercase text-text-dark">
             ব্যাকগ্রাউন্ডের রঙ ও আলো
           </p>
@@ -635,7 +635,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/60">
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-ink-100">
             <button
               onClick={() => setBackdropStyle('studio_flash')}
               className={`py-1.5 px-2 rounded-lg text-xs font-semibold border transition ${backdropStyle === 'studio_flash'
@@ -659,7 +659,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
 
         {/* 3.1 পোশাক বদলান (admin suit switch on হলেই দেখা যাবে) */}
         {suitEnabled && (
-        <div className="space-y-2.5 bg-white/40 p-4 rounded-xl border border-white/60">
+        <div className="space-y-2.5 bg-white/40 p-4 rounded-xl border border-ink-100">
           <div className="flex items-center justify-between">
             <p className="text-xs font-bold uppercase text-text-dark flex items-center gap-1.5">
               <span aria-hidden>👔</span> পোশাক বদলান
@@ -691,7 +691,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
         )}
 
         {/* 4. Auto-Retouch & Print Optimization Sliders */}
-        <div className="space-y-3 bg-white/40 p-4 rounded-xl border border-white/60">
+        <div className="space-y-3 bg-white/40 p-4 rounded-xl border border-ink-100">
           <div className="flex items-center justify-between">
             <p className="text-xs font-bold uppercase text-text-dark flex items-center gap-1.5">
               <Sliders className="w-3.5 h-3.5 text-primary-dark" aria-hidden />
@@ -738,7 +738,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
         </div>
 
         {/* 5. Paper Presets, Copy Count & Auto-Fill */}
-        <div className="space-y-3 bg-white/40 p-4 rounded-xl border border-white/60">
+        <div className="space-y-3 bg-white/40 p-4 rounded-xl border border-ink-100">
           <p className="text-xs font-bold uppercase text-text-dark flex items-center gap-1.5">
             <Printer className="w-3.5 h-3.5 text-primary-dark" aria-hidden />
             কাগজ ও কপি
@@ -783,7 +783,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-xs pt-2 border-t border-white/60">
+          <div className="flex items-center justify-between text-xs pt-2 border-t border-ink-100">
             <label htmlFor="studio-border" className="flex items-center gap-2 cursor-pointer">
               <input
                 id="studio-border"
@@ -850,7 +850,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
               {debugOverlayUrl && (
                 <button
                   onClick={() => setShowDebugModal(true)}
-                  className="py-2 px-3 rounded-lg bg-white/80 hover:bg-white/80 border border-white/70 text-text-dark font-medium flex items-center gap-1 transition"
+                  className="py-2 px-3 rounded-lg bg-white/80 hover:bg-ink-50 border border-white/70 text-text-dark font-medium flex items-center gap-1 transition"
                 >
                   <Eye className="w-3.5 h-3.5" />
                   Inspect Mask
@@ -861,7 +861,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
         )}
 
         {/* Hardware & Microservice Status Indicators */}
-        <div className="space-y-2 p-3 rounded-xl bg-white/40 border border-white/60 text-xs">
+        <div className="space-y-2 p-3 rounded-xl bg-white/40 border border-ink-100 text-xs">
           {/* AI Vision Status */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -903,7 +903,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
       {/* ── RIGHT PANEL: LIVE 300 DPI INTERACTIVE SHEET PREVIEW ────── */}
       <div className="flex min-w-0 flex-1 flex-col bg-white/40 lg:h-full">
         {/* Top Control Bar */}
-        <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-white/60 bg-white/70 px-4 py-2 sm:px-6">
+        <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-ink-100 bg-white/70 px-4 py-2 sm:px-6">
           <div className="flex items-center gap-3 text-xs font-mono">
             <span className="px-3 py-1.5 rounded-lg bg-primary/10 text-primary-dark border border-primary/20 font-semibold">
               {layoutPlan.statusBadge}
@@ -917,7 +917,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                 className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition ${
                   needsReview
                     ? 'bg-amber-500 hover:bg-amber-400 text-text-dark border-amber-400 font-bold animate-pulse'
-                    : 'bg-white/80 hover:bg-white/80 text-text-dark border-white/70'
+                    : 'bg-white/80 hover:bg-ink-50 text-text-dark border-white/70'
                 }`}
               >
                 <Eraser className="w-3.5 h-3.5" />
@@ -945,7 +945,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
 
             <button
               onClick={handleDownloadSheet}
-              className="px-3.5 py-2 bg-white/80 hover:bg-white/80 border border-white/70 rounded-lg text-xs font-medium flex items-center gap-1.5 transition"
+              className="px-3.5 py-2 bg-white/80 hover:bg-ink-50 border border-white/70 rounded-lg text-xs font-medium flex items-center gap-1.5 transition"
             >
               <Download className="w-3.5 h-3.5" />
               ছবি ডাউনলোড করুন
@@ -974,12 +974,12 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
         </div>
 
         {printNotice && (
-          <p role="status" className="border-b border-white/60 bg-white/80 px-4 py-2 text-sm font-bold">
+          <p role="status" className="border-b border-ink-100 bg-white/80 px-4 py-2 text-sm font-bold">
             {printNotice}
           </p>
         )}
         {processingStatus && (
-          <p role="status" className="border-b border-white/60 bg-white/60 px-4 py-2 text-xs font-bold">
+          <p role="status" className="border-b border-ink-100 bg-white/60 px-4 py-2 text-xs font-bold">
             {processingStatus}
           </p>
         )}
@@ -992,7 +992,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
               height: `${(layoutPlan.paperHeightPx / 300) * 85 * zoomScale}px`,
               aspectRatio: `${layoutPlan.paperWidthPx} / ${layoutPlan.paperHeightPx}`,
             }}
-            className="relative bg-white shadow-2xl rounded-sm border-2 border-white/70 overflow-hidden transition-transform duration-200"
+            className="relative bg-white shadow-lg rounded-sm border-2 border-white/70 overflow-hidden transition-transform duration-200"
           >
             {/* Draw Placed Photo Slots */}
             {layoutPlan.slots.map((slot) => {
@@ -1064,8 +1064,8 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
       )}
 
       {showDebugModal && debugOverlayUrl && (
-        <div className="fixed inset-0 z-50 bg-white/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white/70 border border-white/70 rounded-2xl max-w-xl w-full p-4 space-y-3 shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-white flex items-center justify-center p-4">
+          <div className="bg-white/70 border border-white/70 rounded-2xl max-w-xl w-full p-4 space-y-3 shadow-lg">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-amber-900 flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4" />
@@ -1073,7 +1073,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
               </h3>
               <button
                 onClick={() => setShowDebugModal(false)}
-                className="p-1.5 rounded-lg opacity-80 hover:text-text-dark hover:bg-white/80"
+                className="p-1.5 rounded-lg opacity-80 hover:text-text-dark hover:bg-ink-50"
               >
                 <X className="w-4 h-4" />
               </button>

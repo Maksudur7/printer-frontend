@@ -29,7 +29,7 @@ export function PageHeader({
 }) {
   return (
     <div className="pt-2 pb-6 text-center">
-      <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-[2rem] bg-gradient-to-br from-primary to-primary-dark shadow-xl shadow-primary/20">
+      <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-xl bg-primary shadow-lg ">
         <Icon className="h-10 w-10 text-white" aria-hidden />
       </div>
       <h1 className="page-title mb-2">{title}</h1>

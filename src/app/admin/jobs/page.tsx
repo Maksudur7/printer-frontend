@@ -230,7 +230,7 @@ export default function AdminJobsPage() {
             <div className="glass-card overflow-x-auto p-5">
               <table className="w-full min-w-[760px] text-left">
                 <thead>
-                  <tr className="border-b border-white/60">
+                  <tr className="border-b border-ink-100">
                     {['টোকেন / ফাইল', 'সার্ভিস', 'অবস্থা', 'পেমেন্ট', 'দাম', 'মোবাইল', 'দোকান', 'তারিখ'].map((h) => (
                       <th key={h} className="pb-3 pr-3 text-sm font-black opacity-70">{h}</th>
                     ))}

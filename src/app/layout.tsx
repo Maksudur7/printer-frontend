@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Hind_Siliguri, Outfit } from 'next/font/google';
 import './globals.css';
 import { Providers } from '@/lib/providers';
@@ -19,10 +19,40 @@ const outfit = Outfit({
   variable: '--font-outfit',
 });
 
+// Only set metadataBase when the public URL is configured; a guessed
+// localhost base would poison OG/canonical URLs in production.
+const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, '');
+
 export const metadata: Metadata = {
-  title: 'SmartPrint — দোকানে সহজ প্রিন্ট',
+  ...(appUrl ? { metadataBase: new URL(appUrl) } : {}),
+  title: {
+    default: 'SmartPrint — দোকানে সহজ প্রিন্ট',
+    template: '%s — SmartPrint',
+  },
   description: 'QR স্ক্যান করুন, ছবি/ডকুমেন্ট দিন, পেমেন্ট করুন, দোকানেই প্রিন্ট নিন।',
   keywords: 'printing, kiosk, document, upload, bKash, Nagad, Bangladesh',
+  applicationName: 'SmartPrint',
+  openGraph: {
+    type: 'website',
+    locale: 'bn_BD',
+    siteName: 'SmartPrint',
+    title: 'SmartPrint — দোকানে সহজ প্রিন্ট',
+    description: 'QR স্ক্যান করুন, ছবি/ডকুমেন্ট দিন, পেমেন্ট করুন, দোকানেই প্রিন্ট নিন।',
+    ...(appUrl ? { url: appUrl } : {}),
+  },
+  twitter: {
+    card: 'summary',
+    title: 'SmartPrint — দোকানে সহজ প্রিন্ট',
+    description: 'QR স্ক্যান করুন, ছবি/ডকুমেন্ট দিন, পেমেন্ট করুন, দোকানেই প্রিন্ট নিন।',
+  },
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  // Never disable zoom: elderly/low-vision customers must be able to
+  // enlarge prices and tokens.
+  maximumScale: 5,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

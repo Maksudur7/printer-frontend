@@ -206,7 +206,7 @@ export default function AdminBackupPage() {
           <button
             onClick={fetchStats}
             disabled={loading}
-            className="p-3.5 glass-panel hover:bg-white/40 transition-all rounded-2xl flex items-center gap-2 text-xs font-black uppercase"
+            className="p-3.5 glass-panel hover:bg-ink-50 transition-all rounded-2xl flex items-center gap-2 text-xs font-black uppercase"
           >
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
             <span className="hidden sm:inline">হালনাগাদ করুন</span>
@@ -249,7 +249,7 @@ export default function AdminBackupPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <motion.div
           whileHover={{ y: -3 }}
-          className="glass-card p-6 rounded-3xl border border-white/60 bg-white/40 backdrop-blur-xl relative overflow-hidden"
+          className="glass-card p-6 rounded-2xl border border-ink-100 bg-white relative overflow-hidden"
         >
           <div className="flex items-center justify-between mb-4">
             <span className="text-[11px] font-black uppercase opacity-75">
@@ -269,7 +269,7 @@ export default function AdminBackupPage() {
 
         <motion.div
           whileHover={{ y: -3 }}
-          className="glass-card p-6 rounded-3xl border border-white/60 bg-white/40 backdrop-blur-xl relative overflow-hidden"
+          className="glass-card p-6 rounded-2xl border border-ink-100 bg-white relative overflow-hidden"
         >
           <div className="flex items-center justify-between mb-4">
             <span className="text-[11px] font-black uppercase opacity-75">
@@ -296,7 +296,7 @@ export default function AdminBackupPage() {
 
         <motion.div
           whileHover={{ y: -3 }}
-          className="glass-card p-6 rounded-3xl border border-white/60 bg-white/40 backdrop-blur-xl relative overflow-hidden"
+          className="glass-card p-6 rounded-2xl border border-ink-100 bg-white relative overflow-hidden"
         >
           <div className="flex items-center justify-between mb-4">
             <span className="text-[11px] font-black uppercase opacity-75">
@@ -316,7 +316,7 @@ export default function AdminBackupPage() {
 
         <motion.div
           whileHover={{ y: -3 }}
-          className="glass-card p-6 rounded-3xl border border-white/60 bg-white/40 backdrop-blur-xl relative overflow-hidden"
+          className="glass-card p-6 rounded-2xl border border-ink-100 bg-white relative overflow-hidden"
         >
           <div className="flex items-center justify-between mb-4">
             <span className="text-[11px] font-black uppercase opacity-75">
@@ -336,7 +336,7 @@ export default function AdminBackupPage() {
       </div>
 
       {/* Manual Actions Panel */}
-      <div className="glass-card p-8 rounded-3xl border border-white/60 bg-white/40 backdrop-blur-xl flex flex-col md:flex-row items-center justify-between gap-6">
+      <div className="glass-card p-8 rounded-2xl border border-ink-100 bg-white flex flex-col md:flex-row items-center justify-between gap-6">
         <div>
           <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
             <Layers className="text-primary-dark" size={20} />
@@ -351,7 +351,7 @@ export default function AdminBackupPage() {
           <button
             onClick={handleCreateBackup}
             disabled={actionLoading !== null}
-            className="flex-1 md:flex-initial px-6 py-3.5 bg-primary hover:opacity-90 text-white rounded-2xl font-black text-xs uppercase shadow-lg shadow-primary/10 flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+            className="flex-1 md:flex-initial px-6 py-3.5 bg-primary hover:opacity-90 text-white rounded-2xl font-black text-xs uppercase shadow-lg  flex items-center justify-center gap-2 transition-all disabled:opacity-50"
           >
             {actionLoading === 'backup' ? (
               <Loader2 className="animate-spin" size={16} />
@@ -398,28 +398,28 @@ export default function AdminBackupPage() {
       </div>
 
       {/* Retention Policy Matrix */}
-      <div className="glass-card p-6 rounded-3xl border border-white/60 bg-white/30 backdrop-blur-md">
+      <div className="glass-card p-6 rounded-2xl border border-ink-100 bg-white">
         <h3 className="text-xs font-black uppercase mb-4 flex items-center gap-2 text-ink-700">
           <Info size={16} className="text-primary-dark" />
           সিস্টেম রিটেনশন পলিসি বিবরণ (Retention Rules)
         </h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-          <div className="p-4 rounded-2xl bg-white/50 border border-white/60">
+          <div className="p-4 rounded-2xl bg-white/50 border border-ink-100">
             <span className="text-[11px] font-black text-red-600">Privacy (৭ দিন)</span>
             <p className="font-bold text-ink-900 mt-1">আসল ছবি</p>
             <p className="text-[11px] text-ink-500 mt-0.5">গ্রাহকের নিরাপত্তা নিশ্চিত করতে ৭ দিনে ডিলিট হয়।</p>
           </div>
-          <div className="p-4 rounded-2xl bg-white/50 border border-white/60">
+          <div className="p-4 rounded-2xl bg-white/50 border border-ink-100">
             <span className="text-[11px] font-black text-amber-600">Reprint (৩০ দিন)</span>
             <p className="font-bold text-ink-900 mt-1">Processed Photos & 4R</p>
             <p className="text-[11px] text-ink-500 mt-0.5">পুনরায় প্রিন্ট নেওয়ার জন্য ৩০ দিন পর্যন্ত রেডি থাকে।</p>
           </div>
-          <div className="p-4 rounded-2xl bg-white/50 border border-white/60">
+          <div className="p-4 rounded-2xl bg-white/50 border border-ink-100">
             <span className="text-[11px] font-black text-primary-dark">Design/Doc (৯০ দিন)</span>
             <p className="font-bold text-ink-900 mt-1">PDF & High-Res Prints</p>
             <p className="text-[11px] text-ink-500 mt-0.5">ডিজাইন ও ডকুমেন্ট প্রিন্ট ফাইল ৯০ দিন সংরক্ষিত থাকে।</p>
           </div>
-          <div className="p-4 rounded-2xl bg-white/50 border border-white/60">
+          <div className="p-4 rounded-2xl bg-white/50 border border-ink-100">
             <span className="text-[11px] font-black text-primary-dark">Permanent (আজীবন)</span>
             <p className="font-bold text-ink-900 mt-1">ডাটাবেসের রেকর্ড</p>
             <p className="text-[11px] text-ink-500 mt-0.5">সব অডিট লগ, আয় ও অর্ডার হিস্ট্রি স্থায়ীভাবে সুরক্ষিত।</p>
@@ -428,15 +428,15 @@ export default function AdminBackupPage() {
       </div>
 
       {/* Backup Archive List */}
-      <div className="glass-card rounded-3xl border border-white/60 bg-white/40 backdrop-blur-xl overflow-hidden">
-        <div className="p-6 border-b border-white/60 flex items-center justify-between">
+      <div className="glass-card rounded-2xl border border-ink-100 bg-white overflow-hidden">
+        <div className="p-6 border-b border-ink-100 flex items-center justify-between">
           <div>
             <h3 className="text-lg font-black tracking-tight">সংরক্ষিত ব্যাকআপ তালিকা</h3>
             <p className="text-[11px] font-black uppercase opacity-70">
               সর্বশেষ ব্যাকআপ ফাইলসমূহ ও রিস্টোর পয়েন্ট
             </p>
           </div>
-          <span className="px-3 py-1 bg-white/80 rounded-xl text-xs font-bold border border-white/60">
+          <span className="px-3 py-1 bg-white/80 rounded-xl text-xs font-bold border border-ink-100">
             মোট: {stats?.files?.length || 0}
           </span>
         </div>
@@ -460,7 +460,7 @@ export default function AdminBackupPage() {
                 className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-white/30 transition-all"
               >
                 <div className="flex items-center gap-4 min-w-0">
-                  <div className="w-12 h-12 rounded-2xl bg-white/80 flex items-center justify-center border border-white/60 shrink-0">
+                  <div className="w-12 h-12 rounded-2xl bg-white/80 flex items-center justify-center border border-ink-100 shrink-0">
                     <FileArchive size={22} className="text-primary-dark" />
                   </div>
                   <div className="min-w-0">
@@ -487,7 +487,7 @@ export default function AdminBackupPage() {
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     onClick={() => handleDownload(file.filename)}
-                    className="p-2.5 glass-panel hover:bg-white/80 text-ink-700 rounded-xl transition-all"
+                    className="p-2.5 glass-panel hover:bg-ink-50 text-ink-700 rounded-xl transition-all"
                     title="ডাউনলোড করুন"
                   >
                     <Download size={16} />
@@ -552,7 +552,7 @@ export default function AdminBackupPage() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="modal-restore-title"
-              className="bg-white rounded-3xl p-8 max-w-md w-full shadow-sm border border-red-200"
+              className="bg-white rounded-2xl p-8 max-w-md w-full shadow-sm border border-red-200"
             >
               <div className="w-14 h-14 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center mb-5">
                 <ShieldAlert size={32} />

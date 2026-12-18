@@ -225,7 +225,7 @@ function CvGeneratorContent() {
           }`}
         >
           {/* Personal Info */}
-          <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
+          <div className="glass-card p-6 rounded-2xl border-white/80 shadow-glass space-y-4">
             <h2 className="text-sm font-black text-primary-dark uppercase tracking-wide flex items-center gap-2">
               <User className="w-4 h-4" />
               <span>১. ব্যক্তিগত তথ্য</span>
@@ -283,7 +283,7 @@ function CvGeneratorContent() {
           </div>
 
           {/* Career Objective */}
-          <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-3">
+          <div className="glass-card p-6 rounded-2xl border-white/80 shadow-glass space-y-3">
             <h2 className="text-sm font-black text-primary-dark uppercase tracking-wide flex items-center gap-2">
               <Sparkles className="w-4 h-4" />
               <span>২. ক্যারিয়ারের লক্ষ্য</span>
@@ -299,7 +299,7 @@ function CvGeneratorContent() {
           </div>
 
           {/* Educations */}
-          <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
+          <div className="glass-card p-6 rounded-2xl border-white/80 shadow-glass space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-black text-primary-dark uppercase tracking-wide flex items-center gap-2">
                 <GraduationCap className="w-4 h-4" />
@@ -375,7 +375,7 @@ function CvGeneratorContent() {
           </div>
 
           {/* Skills & Experience */}
-          <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
+          <div className="glass-card p-6 rounded-2xl border-white/80 shadow-glass space-y-4">
             <h2 className="text-sm font-black text-primary-dark uppercase tracking-wide flex items-center gap-2">
               <Briefcase className="w-4 h-4" />
               <span>৪. অভিজ্ঞতা ও দক্ষতা</span>
@@ -410,7 +410,7 @@ function CvGeneratorContent() {
           }`}
         >
           {/* A4 Paper Simulated Container */}
-          <div className="bg-white text-ink-900 rounded-3xl p-6 shadow-glass border border-white min-h-[460px] text-left text-xs leading-relaxed font-sans break-words">
+          <div className="bg-white text-ink-900 rounded-2xl p-6 shadow-glass border border-white min-h-[460px] text-left text-xs leading-relaxed font-sans break-words">
             <div className="border-b-2 border-primary pb-3 mb-3">
               <h2 className="text-lg font-black text-primary-dark uppercase tracking-wide">
                 {personal.name || 'FULL NAME'}
@@ -459,7 +459,7 @@ function CvGeneratorContent() {
           </div>
 
           {/* Print Order Card */}
-          <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
+          <div className="glass-card p-6 rounded-2xl border-white/80 shadow-glass space-y-4">
             <h3 className="text-xs font-black text-primary-dark uppercase">
               প্রিন্ট
             </h3>

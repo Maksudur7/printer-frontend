@@ -101,10 +101,10 @@ export default function TokenSuccessScreen({
         >
           {/* Animated Celebration Icon */}
           <div className="relative mb-4">
-              <div className="w-20 h-20 rounded-[2rem] bg-gradient-to-br from-primary to-primary-dark flex items-center justify-center shadow-xl shadow-primary/20">
+              <div className="w-20 h-20 rounded-xl bg-primary flex items-center justify-center shadow-lg ">
                 <CheckCircle2 className="w-10 h-10 text-white" />
               </div>
-              <div className="absolute inset-0 rounded-[2rem] animate-ping bg-secondary/30 pointer-events-none" />
+              <div className="absolute inset-0 rounded-xl animate-ping bg-secondary/30 pointer-events-none" />
             </div>
 
               <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-primary-dark text-center">
@@ -115,7 +115,7 @@ export default function TokenSuccessScreen({
                 </p>
 
                 {/* Token Card */}
-                  <div className="w-full mt-6 bg-gradient-to-br from-primary via-primary-dark to-primary-dark rounded-3xl p-6 border border-white/30 shadow-2xl text-center relative overflow-hidden text-white">
+                  <div className="w-full mt-6 bg-primary rounded-2xl p-6 border border-ink-100 shadow-lg text-center relative overflow-hidden text-white">
                     <div className="absolute top-0 right-0 w-32 h-32 bg-secondary/20 rounded-full blur-2xl pointer-events-none" />
                     <div className="absolute bottom-0 left-0 w-32 h-32 bg-accent/20 rounded-full blur-2xl pointer-events-none" />
 
@@ -130,7 +130,7 @@ export default function TokenSuccessScreen({
                         <button
                           onClick={handleCopy}
                           title="টোকেন কপি করুন" aria-label="টোকেন কপি করুন"
-                          className="p-2.5 rounded-xl bg-white/20 hover:bg-white/30 active:scale-95 transition-all text-white border border-white/30"
+                          className="p-2.5 rounded-xl bg-white/20 hover:bg-white/30 active:scale-95 transition-all text-white border border-ink-100"
                         >
                           {copied ? (
                 <Check className="w-5 h-5 text-secondary" />

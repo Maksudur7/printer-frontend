@@ -274,7 +274,7 @@ export default function TemplateEditorPage({
 
             {/* Virtual Card Canvas */}
             <div
-              className="w-full max-w-md aspect-[1.75/1] rounded-3xl p-6 shadow-sm border-2 border-white/30 flex flex-col justify-between transition-colors duration-300 relative overflow-hidden"
+              className="w-full max-w-md aspect-[1.75/1] rounded-2xl p-6 shadow-sm border-2 border-ink-100 flex flex-col justify-between transition-colors duration-300 relative overflow-hidden"
               style={{ backgroundColor: selectedBg }}
             >
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
@@ -289,7 +289,7 @@ export default function TemplateEditorPage({
                     {formData.tagline || formData.department || ''}
                   </div>
                 </div>
-                <div className="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center text-sm font-bold border border-white/30">
+                <div className="w-8 h-8 rounded-xl bg-white flex items-center justify-center text-sm font-bold border border-ink-100">
                   ⚡
                 </div>
               </div>
@@ -475,7 +475,7 @@ export default function TemplateEditorPage({
             <button
               onClick={handleSubmit}
               disabled={submitting || calculateTotal() === null}
-              className="btn-primary w-full py-4 text-base shadow-xl"
+              className="btn-primary w-full py-4 text-base shadow-lg"
             >
               {submitting ? (
                 <>

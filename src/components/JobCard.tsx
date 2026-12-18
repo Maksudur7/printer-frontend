@@ -159,7 +159,7 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
     <div className="glass-card hover:bg-white/60 p-4 transition-all shadow-md">
       <div className="flex items-start gap-3.5">
         {/* Thumbnail or Fallback Icon */}
-        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/50 border border-white/60 flex-shrink-0 overflow-hidden flex items-center justify-center relative shadow-inner">
+        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/50 border border-ink-100 flex-shrink-0 overflow-hidden flex items-center justify-center relative shadow-inner">
           {thumbnailSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -212,7 +212,7 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
             <button
               onClick={handleCopy}
               aria-label="টোকেন কপি করুন"
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-primary-dark hover:bg-white/80 transition-colors"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-primary-dark hover:bg-ink-50 transition-colors"
               title="টোকেন কপি করুন"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-primary-dark" /> : <Copy className="w-3.5 h-3.5" />}
@@ -266,7 +266,7 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
         <motion.div
           initial={{ opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: 'auto' }}
-          className="mt-3 pt-3 border-t border-white/60 flex flex-wrap items-center justify-between gap-3 text-xs"
+          className="mt-3 pt-3 border-t border-ink-100 flex flex-wrap items-center justify-between gap-3 text-xs"
         >
           <div className="flex items-center gap-2 text-text-dark">
             <span className="font-bold">কপি:</span>

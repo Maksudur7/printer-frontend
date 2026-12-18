@@ -42,7 +42,7 @@ function AdminNav({ pathname, onNavigate, onLogout }: {
             onClick={() => onNavigate(item.href)}
             className={`flex min-h-12 w-full items-center gap-4 rounded-2xl px-5 py-3 text-base font-bold transition ${
               isActive
-                ? 'bg-primary text-white shadow-lg shadow-primary/20'
+                ? 'bg-primary text-white shadow-lg '
                 : 'text-text-dark hover:bg-white/50'
             }`}
           >
@@ -112,10 +112,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <div className="min-h-screen flex bg-background-soft/30">
       {/* Sidebar */}
-      <aside className="w-72 hidden lg:flex print:!hidden flex-col border-r border-white/60 glass-card !rounded-none !bg-white/20 backdrop-blur-2xl sticky top-0 h-screen">
-        <div className="p-8 border-b border-white/60">
+      <aside className="w-72 hidden lg:flex print:!hidden flex-col border-r border-ink-100 glass-card !rounded-none !bg-white sticky top-0 h-screen">
+        <div className="p-8 border-b border-ink-100">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center shadow-lg shadow-primary/20">
+            <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center shadow-lg ">
               <Printer className="text-white" size={24} />
             </div>
             <div>
@@ -135,7 +135,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <main className="flex-1 flex flex-col min-w-0">
         {/* Header */}
         {/* this is header function */}
-        <header className="min-h-20 print:hidden px-4 sm:px-8 py-3 flex items-center justify-between gap-3 border-b border-white/60 glass-card !rounded-none !bg-white/10 sticky top-0 z-40">
+        <header className="min-h-20 print:hidden px-4 sm:px-8 py-3 flex items-center justify-between gap-3 border-b border-ink-100 glass-card !rounded-none !bg-white/10 sticky top-0 z-40">
           <div className="flex items-center gap-4">
             <button
               type="button"
@@ -150,12 +150,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
           <div className="flex items-center gap-6">
 
-            <div className="flex items-center gap-4 pl-6 border-l border-white/60">
+            <div className="flex items-center gap-4 pl-6 border-l border-ink-100">
               <div className="text-right hidden sm:block">
                 <p className="text-xs font-extrabold tracking-tight leading-none mb-1">{user.name}</p>
                 <p className="text-[11px] font-black uppercase text-primary-dark opacity-60">{user.role}</p>
               </div>
-              <div className="w-12 h-12 bg-secondary/20 rounded-2xl flex items-center justify-center border border-white/60">
+              <div className="w-12 h-12 bg-secondary/20 rounded-2xl flex items-center justify-center border border-ink-100">
                 <UserIcon size={24} className="text-primary-dark" />
               </div>
             </div>
@@ -166,10 +166,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <div className="fixed inset-0 z-50 lg:hidden print:hidden" role="dialog" aria-modal="true" aria-label="অ্যাডমিন মেনু">
             <button type="button" aria-label="মেনু বন্ধ করুন" onClick={() => setMobileNavOpen(false)}
               className="absolute inset-0 h-full w-full cursor-default bg-black/40" />
-            <div className="absolute inset-y-0 left-0 flex w-[85vw] max-w-xs flex-col bg-[#fffdf0] shadow-2xl">
+            <div className="absolute inset-y-0 left-0 flex w-[85vw] max-w-xs flex-col bg-[#fffdf0] shadow-lg">
               <div className="flex items-center justify-between border-b border-primary/10 p-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary shadow-lg shadow-primary/20">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary shadow-lg ">
                     <Printer className="text-white" size={24} />
                   </div>
                   <div>

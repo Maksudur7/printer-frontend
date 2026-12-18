@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import LegalPage, { LegalSection, RetentionTable } from '@/components/LegalPage';
 
 export const metadata: Metadata = {
-  title: 'গোপনীয়তা নীতি — SmartPrint',
+  // Root layout template appends ' — SmartPrint'.
+  title: 'গোপনীয়তা নীতি',
   description: 'SmartPrint আপনার ছবি, ডকুমেন্ট ও মোবাইল নম্বর কীভাবে ব্যবহার ও কতদিন সংরক্ষণ করে।',
 };
 

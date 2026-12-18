@@ -177,7 +177,7 @@ export default function MonitoringPage() {
                 ))}
               </ul>
 
-              <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/60 pt-3 text-[11px] font-black opacity-75">
+              <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-ink-100 pt-3 text-[11px] font-black opacity-75">
                 <span className="flex items-center gap-1">
                   <Activity size={12} aria-hidden /> শেষ যোগাযোগ {formatWhen(shop.lastHeartbeat)}
                 </span>

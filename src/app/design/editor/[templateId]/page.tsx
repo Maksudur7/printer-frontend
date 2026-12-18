@@ -274,7 +274,7 @@ export default function TemplateEditorPage({
 
             {/* Virtual Card Canvas */}
             <div
-              className="w-full max-w-md aspect-[1.75/1] rounded-3xl p-6 shadow-2xl border-2 border-white/30 flex flex-col justify-between transition-colors duration-300 relative overflow-hidden"
+              className="w-full max-w-md aspect-[1.75/1] rounded-3xl p-6 shadow-sm border-2 border-white/30 flex flex-col justify-between transition-colors duration-300 relative overflow-hidden"
               style={{ backgroundColor: selectedBg }}
             >
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
@@ -392,7 +392,7 @@ export default function TemplateEditorPage({
             {/* Print Specs & Quantity */}
             <div className="pt-3 border-t border-primary/15 space-y-3">
               <h3 className="text-xs font-black text-primary-dark uppercase">
-                প্রিন্ট স্পেসিফিকেশন ও কপি সংখ্যা
+                প্রিন্ট স্পেসিফিকেশন ও কপি
               </h3>
 
               <div className="grid grid-cols-3 gap-2">
@@ -458,7 +458,7 @@ export default function TemplateEditorPage({
                 <span className="font-black text-text-dark">{template.serviceType === 'VISITING_CARD' ? paperType : template.dimensions}</span>
               </div>
               <div className="pt-2 border-t border-primary/15 flex justify-between items-center">
-                <span className="font-black text-text-dark">সর্বমোট বিল:</span>
+                <span className="font-black text-text-dark">মোট:</span>
                 <span className="text-2xl font-black text-primary-dark font-mono">
                   {calculateTotal() === null ? (pricingError ? 'দাম জানা যাচ্ছে না' : 'দাম লোড হচ্ছে…') : formatBdt(calculateTotal()!)}
                 </span>

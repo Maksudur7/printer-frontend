@@ -19,7 +19,7 @@ export default function NotFound() {
             href="/"
             className="btn-primary w-full"
           >
-            <Home size={18} aria-hidden /> হোমে ফিরুন
+            <Home size={18} aria-hidden /> হোম
           </Link>
         </div>
       </div>

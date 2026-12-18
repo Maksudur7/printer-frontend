@@ -186,11 +186,10 @@ function CvGeneratorContent() {
       </div>
 
       <div className="max-w-5xl mx-auto mb-6 text-center">
-        <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-text-dark flex items-center justify-center gap-2">
-          <span>সিভি ও বায়োডাটা তৈরি করুন</span>
+        <h1 className="page-title">
+          <span>সিভি তৈরি</span>
         </h1>
         <p className="text-text-dark/70 text-xs sm:text-sm mt-1">
-          ১. তথ্য দিন → ২. প্রিভিউ দেখুন → ৩. দাম দেখে প্রিন্ট করুন
         </p>
 
         {/* Tab switch on mobile */}
@@ -462,7 +461,7 @@ function CvGeneratorContent() {
           {/* Print Order Card */}
           <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
             <h3 className="text-xs font-black text-primary-dark uppercase">
-              প্রিন্ট সেটিংস ও অর্ডার
+              প্রিন্ট
             </h3>
 
             {/* Color toggle */}
@@ -496,7 +495,7 @@ function CvGeneratorContent() {
 
             {/* Copies */}
             <div className="flex items-center justify-between text-xs">
-              <span className="text-text-dark font-bold">কপি সংখ্যা:</span>
+              <span className="text-text-dark font-bold">কপি:</span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -523,7 +522,7 @@ function CvGeneratorContent() {
             {/* Phone */}
             <div>
               <label htmlFor="cv-order-phone" className="field-label">
-                টোকেন গ্রহণের মোবাইল নম্বর:
+                মোবাইল নম্বর *
               </label>
               <input
                 type="tel"
@@ -538,7 +537,7 @@ function CvGeneratorContent() {
 
             {/* Bill summary */}
             <div className="pt-3 border-t border-black/10 flex justify-between items-center text-sm">
-              <span className="font-bold text-text-dark">মোট বিল:</span>
+              <span className="font-bold text-text-dark">মোট:</span>
               <span className="text-xl font-black text-accent-dark font-mono">
                 {calculateTotal() === null ? (pricingError ? 'দাম জানা যাচ্ছে না' : 'দাম লোড হচ্ছে…') : formatBdt(calculateTotal()!)}
               </span>

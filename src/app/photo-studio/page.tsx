@@ -11,6 +11,8 @@ import StudioWorkspace from '@/components/studio/StudioWorkspace';
 import TouchUpModal from '@/components/studio/TouchUpModal';
 import { usePricing, formatBdt } from '@/lib/pricing';
 import PricingNotice from '@/components/PricingNotice';
+import TrustBadges from '@/components/TrustBadges';
+import { useSiteConfig } from '@/lib/siteConfig';
 import { BackLink } from '@/components/ui';
 import { useAuthStore } from '@/store/useAuthStore';
 import { ensureBrowserImage, isHeicFile, isPhotoFile, HEIC_ACCEPT } from '@/lib/heic';
@@ -95,6 +97,10 @@ function PhotoStudioContent() {
   const isFamily = type.photoType === 'family';
   // Displayed price = server price table (same preset price charged).
   const { pricing, loading: pricingLoading, error: pricingError, retry: retryPricing } = usePricing();
+  // Suit service is OFF by default (placeholder assets): hide the
+  // clothing choices entirely until an admin enables it in settings.
+  const { isEnabled } = useSiteConfig();
+  const suitEnabled = isEnabled('suit');
   const presetPrice = pricing?.photo.presets[type.preset]?.unitPrice ?? null;
   const photoTotal = presetPrice === null ? null : presetPrice * copies;
 
@@ -167,7 +173,7 @@ function PhotoStudioContent() {
       form.append('photo_type', type.photoType);
       form.append('backdrop_style', theme);
       form.append('bg_color_hex', bgColor);
-      form.append('suit_type', isFamily ? 'none' : suit);
+      form.append('suit_type', isFamily || !suitEnabled ? 'none' : suit);
       form.append('copies', String(copies));
       form.append('paper', 'auto');
       form.append('target_width_px', String(type.w));
@@ -207,7 +213,7 @@ function PhotoStudioContent() {
       form.append('photoType', type.photoType);
       form.append('bgColor', bgColor);
       form.append('backdropStyle', theme);
-      form.append('suitType', isFamily ? 'none' : suit);
+      form.append('suitType', isFamily || !suitEnabled ? 'none' : suit);
       form.append('copyCount', String(copies));
       form.append('paper', 'auto');
       const res = await apiClient.post('/v1/photo-studio/upload', form, {
@@ -244,8 +250,8 @@ function PhotoStudioContent() {
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-6">
       <BackLink href={kioskId ? `/?kiosk=${encodeURIComponent(kioskId)}` : '/'} />
-      <h1 className="mt-4 text-3xl font-black">ছবি <span className="text-accent-dark">তৈরি করুন</span></h1>
-      <p className="mt-1 font-medium">পাসপোর্ট, NID, ফ্যামিলি — ছবি দিন, বাকিটা আমরা করছি।</p>
+      <h1 className="page-title">ছবি প্রিন্ট</h1>
+      <TrustBadges sizeLabel={type.spec} showCash className="mt-3" />
       {!kioskId && <p className="mt-3 rounded-2xl bg-white/70 p-3 font-bold">দোকানের QR কোড স্ক্যান করে এলে প্রিন্ট সরাসরি সেই দোকানেই হবে।</p>}
       {error && <p role="alert" className="mt-3 rounded-2xl bg-red-100 p-3 font-bold text-red-800">{error}</p>}
 
@@ -294,7 +300,7 @@ function PhotoStudioContent() {
               className={`min-h-12 rounded-full border-2 px-3 font-bold ${theme === t.id ? 'border-primary bg-white' : 'border-transparent bg-white/50'}`}>{t.label}</button>
           ))}
         </div>
-        {!isFamily && (
+        {!isFamily && suitEnabled && (
           <>
             <h3 className="mt-4 font-black">পোশাক</h3>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -309,7 +315,7 @@ function PhotoStudioContent() {
           </>
         )}
         <div className="mt-4 flex items-center justify-between">
-          <span className="font-black">কয় কপি?</span>
+          <span className="font-black">কপি</span>
           <div className="flex items-center gap-3">
             <button type="button" aria-label="কপি কমান" disabled={copies <= 1} onClick={() => setCopies(Math.max(1, copies - 1))} className="flex h-12 w-12 items-center justify-center rounded-full bg-white font-black disabled:opacity-40"><Minus /></button>
             <span className="min-w-8 text-center text-xl font-black" aria-live="polite">{copies}</span>
@@ -321,17 +327,21 @@ function PhotoStudioContent() {
           <PricingNotice loading={pricingLoading} error={pricingError} retry={retryPricing} />
         </div>
         {photoTotal !== null && (
-          <p className="mt-2 text-lg font-black" aria-live="polite">
-            মোট দাম: <span className="text-accent-dark">{formatBdt(photoTotal)}</span>
-            <span className="ml-2 text-sm font-medium">({formatBdt(presetPrice!)} × {copies} কপি)</span>
+          <>
+          <p className="mt-3 font-black" aria-live="polite">
+            <span className="text-lg">মোট</span>{' '}
+            <span className="text-4xl font-black leading-none text-primary-dark">{formatBdt(photoTotal)}</span>
+            <span className="ml-2 text-sm font-medium">({formatBdt(presetPrice!)} × {copies} কপি · ঠিক মাপ {type.spec})</span>
           </p>
+          <p className="mt-1 font-bold text-primary-dark">মাপ বা প্রিন্ট ভুল হলে ফ্রি আবার প্রিন্ট।</p>
+          </>
         )}
         <button type="button" disabled={!file || processing} onClick={processPhoto}
           className="btn-accent mt-4 min-h-14 w-full">
           <Sparkles className="h-5 w-5" />
           {processing ? 'ব্যাকগ্রাউন্ড সরানো হচ্ছে, একটু অপেক্ষা করুন…' : 'ছবি তৈরি করুন'}
         </button>
-        {!file && <p className="mt-2 font-medium">আগে উপরে ছবি দিন।</p>}
+        {!file && <p className="mt-2 font-medium"></p>}
         {processing && (
           <div className="mt-3" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="ছবি তৈরির অগ্রগতি">
             <div className="h-3 overflow-hidden rounded-full bg-white/70"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${progress}%` }} /></div>

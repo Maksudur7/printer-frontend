@@ -138,7 +138,7 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
 
   const isCompleted = job.status === 'COMPLETED' || job.status === 'READY';
   const failed = isJobFailed(job.status);
-  const canReprint = Boolean(job.token) && job.type !== 'print';
+  const canReprint = Boolean(job.token);
 
   const dateStr = new Date(job.createdAt).toLocaleDateString('bn-BD', {
     day: 'numeric',
@@ -237,12 +237,22 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
         {/* Action Button */}
         {canReprint && (
         <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
+          {/* One click = repeat this exact order (same copies); the
+              copy changer below is only for changing the quantity. */}
+          <button
+            onClick={handleReprint}
+            disabled={reprinting}
+            className="btn-primary min-h-12 px-4 text-sm disabled:opacity-60"
+          >
+            <RefreshCw className={`w-4 h-4 ${reprinting ? 'animate-spin' : ''}`} />
+            <span>{reprinting ? 'পাঠানো হচ্ছে…' : 'এক ক্লিকে আবার প্রিন্ট'}</span>
+          </button>
           <button
             onClick={() => setShowConfig(!showConfig)}
-            className="btn-primary min-h-12 px-4 text-sm" aria-expanded={showConfig}
+            className="min-h-12 px-3 text-sm font-bold text-primary-dark underline underline-offset-2"
+            aria-expanded={showConfig}
           >
-            <Printer className="w-4 h-4" />
-            <span>আবার প্রিন্ট</span>
+            কপি বদলান
           </button>
         </div>
         )}
@@ -256,7 +266,7 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
           className="mt-3 pt-3 border-t border-white/60 flex flex-wrap items-center justify-between gap-3 text-xs"
         >
           <div className="flex items-center gap-2 text-text-dark">
-            <span className="font-bold">কপি সংখ্যা:</span>
+            <span className="font-bold">কপি:</span>
             <div className="flex items-center gap-1 bg-white/70 rounded-xl p-1 border border-white/80">
               <button
                 onClick={() => setReprintCopies(Math.max(1, reprintCopies - 1))}

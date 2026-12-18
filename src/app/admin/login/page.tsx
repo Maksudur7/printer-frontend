@@ -66,11 +66,11 @@ function AdminLoginContent() {
         className="w-full max-w-md relative z-10"
       >
         <div className="text-center mb-10">
-          <div className="w-20 h-20 bg-gradient-to-br from-primary to-secondary rounded-[2rem] flex items-center justify-center mx-auto mb-6 shadow-2xl shadow-primary/20">
+          <div className="w-20 h-20 bg-gradient-to-br from-primary to-secondary rounded-[2rem] flex items-center justify-center mx-auto mb-6 shadow-sm shadow-primary/20">
             <Shield size={40} className="text-white" />
           </div>
-          <h1 className="text-4xl font-black uppercase tracking-tighter mb-2">অ্যাডমিন <span className="text-primary-dark">লগইন</span></h1>
-          <p className="text-sm font-bold opacity-75 uppercase">শুধু অনুমোদিত অ্যাডমিনের জন্য</p>
+          <h1 className="page-title">অ্যাডমিন <span className="text-primary-dark">লগইন</span></h1>
+          <p className="text-sm font-bold opacity-75">শুধু অনুমোদিত অ্যাডমিনের জন্য</p>
         </div>
 
         <div className="glass-card p-10">
@@ -118,7 +118,7 @@ function AdminLoginContent() {
             <button
               type="submit"
               disabled={loading}
-              className="btn-primary w-full py-5 text-lg shadow-2xl shadow-primary/20"
+              className="btn-primary w-full py-5 text-lg shadow-sm shadow-primary/20"
             >
               {loading ? <Loader2 className="animate-spin" size={24} /> : <><Sparkles size={20} /> লগইন করুন <ArrowRight size={20} /></>}
             </button>

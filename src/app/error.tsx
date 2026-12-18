@@ -38,7 +38,7 @@ export default function GlobalError({
             href="/"
             className="btn-ghost flex-1"
           >
-            <Home size={18} aria-hidden /> হোমে ফিরুন
+            <Home size={18} aria-hidden /> হোম
           </Link>
         </div>
       </div>

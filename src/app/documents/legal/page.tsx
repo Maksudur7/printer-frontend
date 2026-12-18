@@ -194,11 +194,10 @@ function LegalDeedContent() {
       </div>
 
       <div className="max-w-5xl mx-auto text-center mb-6">
-        <h1 className="text-2xl sm:text-3xl font-black text-text-dark">
-          আইনি দলিল ও চুক্তিপত্র তৈরি করুন
+        <h1 className="page-title">
+          দলিল তৈরি
         </h1>
         <p className="text-text-dark/70 text-xs sm:text-sm mt-1 max-w-lg mx-auto">
-          ১. দলিলের ধরন বেছে নিন → ২. দুই পক্ষের তথ্য দিন → ৩. দাম দেখে প্রিন্ট করুন। ছাপার আগে নিজে পড়ে যাচাই করুন।
         </p>
       </div>
 
@@ -407,7 +406,7 @@ function LegalDeedContent() {
           {/* Print Order Card */}
           <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-text-dark font-bold">কপি সংখ্যা:</span>
+              <span className="text-text-dark font-bold">কপি:</span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -432,7 +431,7 @@ function LegalDeedContent() {
             </div>
             <div>
               <label htmlFor="legal-order-phone" className="field-label">
-                টোকেন ও রিপ্রিন্ট মোবাইল নম্বর:
+                মোবাইল নম্বর *
               </label>
               <input
                 type="tel"
@@ -446,7 +445,7 @@ function LegalDeedContent() {
             </div>
 
             <div className="flex justify-between items-center text-sm pt-3 border-t border-black/10">
-              <span className="font-bold text-text-dark">সর্বমোট বিল (২ পাতা × {copyCount} কপি):</span>
+              <span className="font-bold text-text-dark">মোট (২ পাতা × {copyCount} কপি):</span>
               <span className="text-xl font-black text-accent-dark font-mono">
                 {calculateTotal() === null ? (pricingError ? 'দাম জানা যাচ্ছে না' : 'দাম লোড হচ্ছে…') : formatBdt(calculateTotal()!)}
               </span>

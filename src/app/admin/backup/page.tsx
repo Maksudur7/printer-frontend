@@ -194,7 +194,7 @@ export default function AdminBackupPage() {
       {/* Page Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-black uppercase tracking-tighter">
+          <h1 className="page-title">
             ব্যাকআপ ও <span className="text-primary-dark">পুনরুদ্ধার</span>
           </h1>
           <p className="text-[11px] font-black uppercase tracking-[0.35em] opacity-70">
@@ -259,7 +259,7 @@ export default function AdminBackupPage() {
               <Database size={20} />
             </div>
           </div>
-          <div className="text-3xl font-black tracking-tight mb-1">
+          <div className="page-title">
             {loading ? '...' : stats?.count ?? 0}
           </div>
           <div className="text-[11px] font-bold text-ink-500">
@@ -306,7 +306,7 @@ export default function AdminBackupPage() {
               <HardDrive size={20} />
             </div>
           </div>
-          <div className="text-3xl font-black tracking-tight mb-1">
+          <div className="page-title">
             {loading ? '...' : stats?.latest ? `${stats.latest.sizeMb} MB` : '0 MB'}
           </div>
           <div className="text-[11px] font-bold text-amber-600">
@@ -405,22 +405,22 @@ export default function AdminBackupPage() {
         </h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
           <div className="p-4 rounded-2xl bg-white/50 border border-white/60">
-            <span className="text-[11px] font-black uppercase text-red-600">Privacy (৭ দিন)</span>
+            <span className="text-[11px] font-black text-red-600">Privacy (৭ দিন)</span>
             <p className="font-bold text-ink-900 mt-1">আসল ছবি</p>
             <p className="text-[11px] text-ink-500 mt-0.5">গ্রাহকের নিরাপত্তা নিশ্চিত করতে ৭ দিনে ডিলিট হয়।</p>
           </div>
           <div className="p-4 rounded-2xl bg-white/50 border border-white/60">
-            <span className="text-[11px] font-black uppercase text-amber-600">Reprint (৩০ দিন)</span>
+            <span className="text-[11px] font-black text-amber-600">Reprint (৩০ দিন)</span>
             <p className="font-bold text-ink-900 mt-1">Processed Photos & 4R</p>
             <p className="text-[11px] text-ink-500 mt-0.5">পুনরায় প্রিন্ট নেওয়ার জন্য ৩০ দিন পর্যন্ত রেডি থাকে।</p>
           </div>
           <div className="p-4 rounded-2xl bg-white/50 border border-white/60">
-            <span className="text-[11px] font-black uppercase text-primary-dark">Design/Doc (৯০ দিন)</span>
+            <span className="text-[11px] font-black text-primary-dark">Design/Doc (৯০ দিন)</span>
             <p className="font-bold text-ink-900 mt-1">PDF & High-Res Prints</p>
             <p className="text-[11px] text-ink-500 mt-0.5">ডিজাইন ও ডকুমেন্ট প্রিন্ট ফাইল ৯০ দিন সংরক্ষিত থাকে।</p>
           </div>
           <div className="p-4 rounded-2xl bg-white/50 border border-white/60">
-            <span className="text-[11px] font-black uppercase text-primary-dark">Permanent (আজীবন)</span>
+            <span className="text-[11px] font-black text-primary-dark">Permanent (আজীবন)</span>
             <p className="font-bold text-ink-900 mt-1">ডাটাবেসের রেকর্ড</p>
             <p className="text-[11px] text-ink-500 mt-0.5">সব অডিট লগ, আয় ও অর্ডার হিস্ট্রি স্থায়ীভাবে সুরক্ষিত।</p>
           </div>
@@ -431,7 +431,7 @@ export default function AdminBackupPage() {
       <div className="glass-card rounded-3xl border border-white/60 bg-white/40 backdrop-blur-xl overflow-hidden">
         <div className="p-6 border-b border-white/60 flex items-center justify-between">
           <div>
-            <h3 className="text-lg font-black uppercase tracking-tight">সংরক্ষিত ব্যাকআপ তালিকা</h3>
+            <h3 className="text-lg font-black tracking-tight">সংরক্ষিত ব্যাকআপ তালিকা</h3>
             <p className="text-[11px] font-black uppercase opacity-70">
               সর্বশেষ ব্যাকআপ ফাইলসমূহ ও রিস্টোর পয়েন্ট
             </p>
@@ -552,7 +552,7 @@ export default function AdminBackupPage() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="modal-restore-title"
-              className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl border border-red-200"
+              className="bg-white rounded-3xl p-8 max-w-md w-full shadow-sm border border-red-200"
             >
               <div className="w-14 h-14 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center mb-5">
                 <ShieldAlert size={32} />

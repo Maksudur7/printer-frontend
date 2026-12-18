@@ -10,6 +10,7 @@ import {
   LayoutTemplate,
   Loader2,
   Pencil,
+  Pin,
   Plus,
   Power,
   RefreshCw,
@@ -19,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import TemplatePreview from '@/components/TemplatePreview';
+import TemplateAssetUpload from '@/components/admin/TemplateAssetUpload';
 import TemplateThumbnail from '@/components/TemplateThumbnail';
 import {
   categoryLabel,
@@ -35,6 +37,7 @@ import {
   PAPER_OPTIONS,
   TEMPLATE_CATEGORIES,
   getTemplateById,
+  setTemplateFeatured,
   slugify,
   templateToInput,
   updateTemplate,
@@ -310,7 +313,7 @@ export default function AdminTemplatesPage() {
 
   /* ── Row actions ──────────────────────────────────────────────────── */
 
-  const act = async (t: Template, action: 'duplicate' | 'toggle' | 'delete') => {
+  const act = async (t: Template, action: 'duplicate' | 'toggle' | 'delete' | 'pin') => {
     if (busyId) return;
     setBusyId(t.id);
     setError('');
@@ -320,6 +323,13 @@ export default function AdminTemplatesPage() {
         const copy = await duplicateTemplate(t.id);
         setNotice(
           `"${t.title}"-এর কপি তৈরি হয়েছে${copy.slug ? ` (/${copy.slug})` : ''}। কপিটি বন্ধ (ড্রাফট) অবস্থায় এই তালিকাতেই আছে — সম্পাদনা করে চালু করুন।`,
+        );
+      } else if (action === 'pin') {
+        await setTemplateFeatured(t.id, !t.featured);
+        setNotice(
+          t.featured
+            ? `"${t.title}"-এর পিন সরানো হয়েছে।`
+            : `"${t.title}" পিন করা হয়েছে — কাস্টমারের তালিকায় সবার আগে দেখা যাবে।`,
         );
       } else if (action === 'toggle') {
         await updateTemplate(t.id, { active: !t.active });
@@ -410,7 +420,7 @@ export default function AdminTemplatesPage() {
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-black">
             <LayoutTemplate className="h-7 w-7 text-primary-dark" aria-hidden />
-            টেমপ্লেট লাইব্রেরি
+            টেমপ্লেট
           </h1>
           <p className="mt-1 font-medium opacity-70">
             আবেদন / চিঠি / দলিলের টেমপ্লেট তৈরি, সম্পাদনা ও চালু-বন্ধ করুন। চালু টেমপ্লেটই কাস্টমার দেখতে পায়।
@@ -479,6 +489,14 @@ export default function AdminTemplatesPage() {
           </button>
         </div>
       )}
+
+      <TemplateAssetUpload
+        onPublished={(text) => {
+          setNotice(text);
+          setError('');
+          refreshAll();
+        }}
+      />
 
       {/* ── Create / edit form ─────────────────────────────────────── */}
       {editing && (
@@ -960,6 +978,11 @@ export default function AdminTemplatesPage() {
                       >
                         {t.active ? 'চালু' : 'বন্ধ'}
                       </span>
+                      {t.featured && (
+                        <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-black text-text-dark">
+                          📌 পিন করা
+                        </span>
+                      )}
                     </h2>
                     <p className="mt-1 break-all text-sm font-medium opacity-70">
                       /templates/{t.slug} · {categoryLabel(t.category)}
@@ -978,6 +1001,18 @@ export default function AdminTemplatesPage() {
                     )}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      disabled={busyId === t.id}
+                      onClick={() => act(t, 'pin')}
+                      aria-pressed={Boolean(t.featured)}
+                      className={`flex min-h-12 items-center gap-1.5 rounded-2xl px-3 font-black disabled:opacity-50 ${
+                        t.featured ? 'bg-accent text-text-dark' : 'bg-white/70'
+                      }`}
+                    >
+                      <Pin className="h-4 w-4" aria-hidden />
+                      {t.featured ? 'পিন সরান' : 'পিন করুন'}
+                    </button>
                     <button
                       type="button"
                       onClick={() => togglePreview(t)}

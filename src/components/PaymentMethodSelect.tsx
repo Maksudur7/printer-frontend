@@ -3,11 +3,13 @@
 import { Banknote, CreditCard, Smartphone, Wallet } from 'lucide-react';
 import type { PaymentMethod } from '@/lib/types';
 
+// Cash FIRST: BD customers trust paying at the known shop; gateways
+// are the alternative, never the pushed default.
 const OPTIONS: { method: PaymentMethod; label: string; desc: string; Icon: typeof Wallet }[] = [
+  { method: 'CASH', label: 'দোকানে নগদ', desc: 'দোকানে টাকা দিয়ে নিশ্চিত করুন', Icon: Banknote },
   { method: 'BKASH', label: 'বিকাশ', desc: 'bKash মোবাইল ওয়ালেট', Icon: Smartphone },
   { method: 'NAGAD', label: 'নগদ', desc: 'Nagad মোবাইল ওয়ালেট', Icon: Wallet },
   { method: 'SSLCOMMERZ', label: 'কার্ড / ব্যাংক', desc: 'Visa, MasterCard, ব্যাংক', Icon: CreditCard },
-  { method: 'CASH', label: 'দোকানে নগদ', desc: 'দোকানে টাকা দিয়ে নিশ্চিত করুন', Icon: Banknote },
 ];
 
 export default function PaymentMethodSelect({

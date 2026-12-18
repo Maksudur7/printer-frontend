@@ -75,7 +75,11 @@ function TemplatesGalleryContent() {
       }),
     placeholderData: (prev) => prev,
   });
-  const templates = listQuery.data?.data ?? [];
+  // Featured (admin-pinned) templates first within the page; the
+  // backend may also sort them first globally when it supports it.
+  const templates = [...(listQuery.data?.data ?? [])].sort(
+    (a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)),
+  );
   const total = listQuery.data?.total ?? 0;
   const countsByCategory = listQuery.data?.countsByCategory ?? {};
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT));
@@ -110,8 +114,7 @@ function TemplatesGalleryContent() {
 
       <PageHeader
         icon={LayoutTemplate}
-        title={<>টেমপ্লেট <span className="text-accent-dark">লাইব্রেরি</span></>}
-        subtitle="১. আবেদন / চিঠি / দলিল / ডিজাইনের টেমপ্লেট বেছে নিন → ২. নিজের তথ্য লিখুন → ৩. প্রিভিউ দেখে প্রিন্ট করুন"
+        title={<>টেমপ্লেট</>}
       />
 
       {/* Search + filters */}
@@ -265,13 +268,16 @@ function TemplatesGalleryContent() {
               >
                 <Link
                   href={detailHref(t.slug)}
-                  aria-label={`${t.title} — তথ্য দিয়ে প্রিন্ট করুন`}
+                  aria-label={`${t.title} — প্রিন্ট করুন`}
                   className="block rounded-2xl"
                 >
                   <TemplateThumbnail template={t} />
                 </Link>
                 <div className="flex flex-1 flex-col px-1.5 pb-1.5 pt-3">
                   <div className="mb-1.5 flex flex-wrap gap-1.5">
+                    {t.featured && (
+                      <span className="badge !bg-accent font-black text-text-dark">📌 বিশেষ</span>
+                    )}
                     <span className="badge">{categoryLabel(t.category)}</span>
                     {t.subcategory && <span className="badge">{t.subcategory}</span>}
                     <span className="badge">{languageLabel(t.language)}</span>
@@ -285,7 +291,7 @@ function TemplatesGalleryContent() {
                     </p>
                   )}
                   <Link href={detailHref(t.slug)} className="btn-primary mt-4 w-full !min-h-12">
-                    <span>তথ্য দিয়ে প্রিন্ট করুন</span>
+                    <span>প্রিন্ট করুন</span>
                     <ArrowRight className="h-4 w-4" aria-hidden />
                   </Link>
                 </div>
@@ -329,7 +335,7 @@ function TemplatesGalleryContent() {
 
 export default function TemplatesPage() {
   return (
-    <Suspense fallback={<LoadingSpinner fullPage message="টেমপ্লেট লাইব্রেরি লোড হচ্ছে…" />}>
+    <Suspense fallback={<LoadingSpinner fullPage message="টেমপ্লেট লোড হচ্ছে…" />}>
       <TemplatesGalleryContent />
     </Suspense>
   );

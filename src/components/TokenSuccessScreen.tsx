@@ -163,7 +163,7 @@ export default function TokenSuccessScreen({
 
                             {totalAmount && (
                                 <div className="mt-4 pt-4 border-t border-white/20 flex justify-between items-center text-sm font-bold text-white px-2">
-                                  <span>মোট দাম:</span>
+                                  <span>মোট</span>
                                   <span className="text-secondary font-black text-xl font-mono">৳{totalAmount}</span>
                                 </div>
           )}

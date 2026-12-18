@@ -99,8 +99,7 @@ function SearchPageContent() {
       </div>
 
       {/* Hero Header */}
-      <PageHeader icon={Search} title={<>পুরনো কাজ <span className="text-accent-dark">খুঁজুন</span></>}
-        subtitle="টোকেন নম্বর অথবা আপনার ১১ ডিজিটের মোবাইল নম্বর দিন" />
+      <PageHeader icon={Search} title={<>পুরনো কাজ <span className="text-accent-dark">খুঁজুন</span></>} />
 
       {/* Search Input Box */}
       <div>
@@ -135,7 +134,7 @@ function SearchPageContent() {
             )}
           </button>
 
-          {!loading && !query.trim() && <DisabledHint>আগে টোকেন বা মোবাইল নম্বর লিখুন।</DisabledHint>}
+          
 
           {/* Quick Helper / Recents */}
           {recentTokens.length > 0 && (

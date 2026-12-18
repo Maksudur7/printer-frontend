@@ -255,7 +255,7 @@ function PhotoStudioContent() {
       {!kioskId && <p className="mt-3 rounded-2xl bg-white/70 p-3 font-bold">দোকানের QR কোড স্ক্যান করে এলে প্রিন্ট সরাসরি সেই দোকানেই হবে।</p>}
       {error && <p role="alert" className="mt-3 rounded-2xl bg-red-100 p-3 font-bold text-red-800">{error}</p>}
 
-      <section className="mt-5 rounded-3xl bg-white/60 p-4">
+      <section className="mt-5 rounded-2xl bg-white/60 p-4">
         <h2 className="text-lg font-black">১. ছবি দিন</h2>
         <input ref={fileRef} type="file" accept={`image/*,${HEIC_ACCEPT}`} className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
         <button type="button" disabled={converting} onClick={() => fileRef.current?.click()} className="btn-primary mt-3 min-h-14 w-full disabled:opacity-50">
@@ -269,7 +269,7 @@ function PhotoStudioContent() {
         )}
       </section>
 
-      <section className="mt-4 rounded-3xl bg-white/60 p-4">
+      <section className="mt-4 rounded-2xl bg-white/60 p-4">
         <h2 className="text-lg font-black">২. ছবির ধরন</h2>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {PHOTO_TYPES.map((t, i) => (
@@ -351,7 +351,7 @@ function PhotoStudioContent() {
       </section>
 
       {ai && (
-        <section className="mt-4 rounded-3xl bg-white/60 p-4">
+        <section className="mt-4 rounded-2xl bg-white/60 p-4">
           <h2 className="text-lg font-black">৩. তৈরি ছবি দেখুন</h2>
           <div className="relative mx-auto mt-3 w-fit max-w-full overflow-hidden rounded-2xl">
             {/* eslint-disable-next-line @next/next/no-img-element */}

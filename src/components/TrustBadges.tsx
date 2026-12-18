@@ -22,7 +22,7 @@ export default function TrustBadges({
   const { paymentMethods } = usePricing();
   const cashActive = !paymentMethods || paymentMethods.includes('CASH');
   const badge =
-    'inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-sm font-black text-primary-dark shadow-sm';
+    'inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-ink-100 bg-white px-3 py-1.5 text-sm font-bold text-primary-dark';
   return (
     <div className={`flex flex-wrap gap-2 ${className}`} aria-label="আমাদের প্রতিশ্রুতি">
       <span className={badge}>

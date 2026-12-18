@@ -102,7 +102,7 @@ function TemplatesGalleryContent() {
   const chipClass = (active: boolean) =>
     `min-h-12 rounded-2xl px-4 text-sm font-bold transition ${
       active
-        ? 'bg-primary text-white shadow-md shadow-primary/10'
+        ? 'bg-primary text-white shadow-md '
         : 'border border-white/70 bg-white/60 text-text-dark/70 hover:bg-white'
     }`;
 
@@ -264,7 +264,7 @@ function TemplatesGalleryContent() {
             {templates.map((t) => (
               <article
                 key={t.id || t.slug}
-                className="glass-card group flex flex-col p-3 shadow-glass transition hover:-translate-y-0.5 hover:shadow-xl"
+                className="glass-card group flex flex-col p-3 shadow-glass transition hover:-translate-y-0.5 hover:shadow-lg"
               >
                 <Link
                   href={detailHref(t.slug)}

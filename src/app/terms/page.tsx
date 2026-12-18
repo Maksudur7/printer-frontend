@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import LegalPage, { LegalSection, RetentionTable } from '@/components/LegalPage';
 
 export const metadata: Metadata = {
-  title: 'শর্তাবলি — SmartPrint',
+  // Root layout template appends ' — SmartPrint'.
+  title: 'শর্তাবলি',
   description: 'SmartPrint ব্যবহারের শর্তাবলি: অর্ডার, পেমেন্ট, প্রিন্ট ও ফাইল সংরক্ষণ।',
 };
 

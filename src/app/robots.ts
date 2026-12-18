@@ -8,7 +8,17 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/admin/', '/api/'],
+        // Transactional/private routes carry orderId/token/phone in
+        // the URL — keep them out of indexes entirely.
+        disallow: [
+          '/admin/',
+          '/api/',
+          '/checkout',
+          '/track',
+          '/payment/',
+          '/history',
+          '/search',
+        ],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,

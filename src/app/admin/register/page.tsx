@@ -43,7 +43,7 @@ export default function AdminRegisterPage() {
     return (
       <div className="min-h-screen flex items-center justify-center px-6">
         <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="glass-card p-12 text-center max-w-md w-full">
-          <div className="w-24 h-24 bg-secondary/30 rounded-3xl flex items-center justify-center mx-auto mb-8 shadow-inner">
+          <div className="w-24 h-24 bg-secondary/30 rounded-2xl flex items-center justify-center mx-auto mb-8 shadow-inner">
              <ShieldPlus size={56} className="text-primary-dark" />
           </div>
           <h2 className="page-title">আবেদন পাঠানো হয়েছে!</h2>
@@ -73,7 +73,7 @@ export default function AdminRegisterPage() {
         className="w-full max-w-md relative z-10"
       >
         <div className="text-center mb-10">
-          <div className="w-20 h-20 bg-gradient-to-br from-accent to-secondary rounded-[2rem] flex items-center justify-center mx-auto mb-6 shadow-sm shadow-accent/20">
+          <div className="w-20 h-20 bg-accent rounded-xl flex items-center justify-center mx-auto mb-6 shadow-sm ">
             <ShieldPlus size={40} className="text-white" />
           </div>
           <h1 className="page-title">অ্যাডমিন <span className="text-accent-dark">আবেদন</span></h1>
@@ -131,7 +131,7 @@ export default function AdminRegisterPage() {
               </div>
             </div>
 
-            <div className="bg-white/40 p-4 rounded-2xl border border-white/60 flex gap-3">
+            <div className="bg-white/40 p-4 rounded-2xl border border-ink-100 flex gap-3">
                <Info size={20} className="text-primary-dark shrink-0" />
                <p className="text-[11px] font-bold opacity-60 leading-relaxed uppercase tracking-tighter">
                  By registering, you request access to the management dashboard. Account approval takes 24-48 hours.
@@ -147,7 +147,7 @@ export default function AdminRegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="btn-primary w-full py-5 text-lg shadow-sm shadow-accent/20"
+              className="btn-primary w-full py-5 text-lg shadow-sm "
             >
               {loading ? <Loader2 className="animate-spin" size={24} /> : <><ShieldPlus size={20} /> আবেদন পাঠান <ArrowRight size={20} /></>}
             </button>

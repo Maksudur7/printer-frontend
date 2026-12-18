@@ -171,7 +171,7 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
       <div className="glass-card p-6 mb-5 border-white/80 relative overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-primary-dark flex items-center justify-center text-2xl font-black text-white shadow-lg shadow-primary/10">
+            <div className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center text-2xl font-black text-white shadow-lg ">
               {customer.name ? customer.name.charAt(0).toUpperCase() : <User className="w-7 h-7" />}
             </div>
             <div>
@@ -185,7 +185,7 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
             </div>
           </div>
 
-          <div className="flex items-center gap-2 bg-white/60 backdrop-blur-sm px-4 py-2 rounded-2xl border border-white/70 self-start sm:self-auto shadow-sm">
+          <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl border border-white/70 self-start sm:self-auto shadow-sm">
             <Layers className="w-4 h-4 text-primary-dark" />
             <div className="text-xs">
               <span className="text-text-dark font-bold text-text-dark/75">সর্বমোট কাজ: </span>
@@ -204,7 +204,7 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
             aria-pressed={activeFilter === 'all'}
             className={`flex min-h-12 items-center px-4 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${
               activeFilter === 'all'
-                ? 'bg-primary text-white shadow-md shadow-primary/10'
+                ? 'bg-primary text-white shadow-md '
                 : 'bg-white/60 text-text-dark/70 hover:bg-white border border-white/70'
             }`}
           >
@@ -215,7 +215,7 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
             aria-pressed={activeFilter === 'photo'}
             className={`flex min-h-12 items-center px-4 rounded-xl text-sm font-bold transition-all whitespace-nowrap flex items-center gap-1 ${
               activeFilter === 'photo'
-                ? 'bg-primary text-white shadow-md shadow-primary/10'
+                ? 'bg-primary text-white shadow-md '
                 : 'bg-white/60 text-text-dark/70 hover:bg-white border border-white/70'
             }`}
           >
@@ -227,7 +227,7 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
             aria-pressed={activeFilter === 'design'}
             className={`flex min-h-12 items-center px-4 rounded-xl text-sm font-bold transition-all whitespace-nowrap flex items-center gap-1 ${
               activeFilter === 'design'
-                ? 'bg-accent text-text-dark shadow-md shadow-accent/10'
+                ? 'bg-accent text-text-dark shadow-md '
                 : 'bg-white/60 text-text-dark/70 hover:bg-white border border-white/70'
             }`}
           >
@@ -239,7 +239,7 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
             aria-pressed={activeFilter === 'document'}
             className={`flex min-h-12 items-center px-4 rounded-xl text-sm font-bold transition-all whitespace-nowrap flex items-center gap-1 ${
               activeFilter === 'document'
-                ? 'bg-primary text-white shadow-md shadow-primary/10'
+                ? 'bg-primary text-white shadow-md '
                 : 'bg-white/60 text-text-dark/70 hover:bg-white border border-white/70'
             }`}
           >

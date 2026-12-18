@@ -48,14 +48,13 @@ export default function AdminPendingPage() {
         className="w-full max-w-md relative z-10"
       >
         <div className="glass-card p-12 text-center relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent" />
           
           <motion.div
             animate={{ rotate: [0, 360] }}
             transition={{ repeat: Infinity, duration: 20, ease: 'linear' }}
-            className="w-32 h-32 border-4 border-dashed border-primary/20 rounded-[3rem] flex items-center justify-center mx-auto mb-10 relative"
+            className="w-32 h-32 border-4 border-dashed border-primary/20 rounded-xl flex items-center justify-center mx-auto mb-10 relative"
           >
-            <div className="w-24 h-24 bg-white/60 rounded-[2rem] flex items-center justify-center shadow-inner">
+            <div className="w-24 h-24 bg-white/60 rounded-xl flex items-center justify-center shadow-inner">
                <Clock size={48} className="text-primary-dark animate-pulse" />
             </div>
             <div className="absolute -bottom-2 -right-2 w-10 h-10 bg-white rounded-2xl flex items-center justify-center shadow-lg border border-white">

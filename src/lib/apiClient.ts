@@ -29,10 +29,18 @@ apiClient.interceptors.response.use(
     }
 
     const raw = error.response?.data?.message;
+    const serverMessage = Array.isArray(raw) ? raw.join(' ') : raw;
+    // Bengali-first UI: never surface raw axios English ("Network
+    // Error", "timeout of 30000ms exceeded") to customers. Server
+    // messages pass through unchanged (callers pattern-match some,
+    // e.g. SMS-not-configured in OtpVerify).
     const message =
-      (Array.isArray(raw) ? raw.join(' ') : raw) ||
-      error.message ||
-      'An unexpected error occurred';
+      serverMessage ||
+      (error.code === 'ECONNABORTED'
+        ? 'সংযোগে বেশি সময় লাগছে। ইন্টারনেট দেখে আবার চেষ্টা করুন — টাকা দিয়ে থাকলে আবার দেবেন না।'
+        : !error.response
+          ? 'ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। সংযোগ দেখে আবার চেষ্টা করুন — টাকা দিয়ে থাকলে আবার দেবেন না।'
+          : 'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন, বা দোকানের সহায়তা নিন।');
     const err = new Error(message) as Error & { status?: number };
     err.status = error.response?.status;
     return Promise.reject(err);

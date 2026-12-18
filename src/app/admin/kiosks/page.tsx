@@ -200,7 +200,7 @@ export default function KiosksPage() {
            >
               <RefreshCw size={20} className={loading ? 'animate-spin' : ''} />
            </button>
-           <button onClick={() => setShowModal(true)} className="btn-primary px-8 py-4 flex items-center gap-2 shadow-xl shadow-primary/10">
+           <button onClick={() => setShowModal(true)} className="btn-primary px-8 py-4 flex items-center gap-2 shadow-lg ">
               <Plus size={20} /> Register New
            </button>
         </div>
@@ -243,7 +243,7 @@ export default function KiosksPage() {
             >
               <div className="flex items-start justify-between mb-8">
                  <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 bg-white rounded-2xl flex items-center justify-center shadow-sm border border-white/60">
+                    <div className="w-14 h-14 bg-white rounded-2xl flex items-center justify-center shadow-sm border border-ink-100">
                        <Printer size={28} className="text-primary-dark" />
                     </div>
                     <div>
@@ -269,7 +269,7 @@ export default function KiosksPage() {
               </div>
 
               {/* QR Code Section (Using Backend Data URL) */}
-              <div className="mb-8 flex items-center gap-6 p-4 bg-white/40 rounded-3xl border border-white/60 group-hover:bg-white/60 transition-colors">
+              <div className="mb-8 flex items-center gap-6 p-4 bg-white/40 rounded-2xl border border-ink-100 group-hover:bg-white/60 transition-colors">
                  <div className="bg-white p-2 rounded-xl shadow-inner shrink-0">
                     {kiosk.qrCodeUrl ? (
                       <img 
@@ -328,7 +328,7 @@ export default function KiosksPage() {
                  </div>
               </div>
 
-               <div className="mt-6 rounded-2xl border border-white/60 bg-white/40 p-4">
+               <div className="mt-6 rounded-2xl border border-ink-100 bg-white/40 p-4">
                   <label htmlFor={`commission-${kiosk.deviceId}`} className="text-sm font-black">
                     কমিশন (%)
                     {commissionOf(kiosk) === null && (
@@ -366,7 +366,7 @@ export default function KiosksPage() {
                  বিস্তারিত — প্রিন্টার, তালা, দাম ও পেমেন্ট
                </Link>
 
-               <div className="mt-8 pt-6 border-t border-white/60 flex items-center justify-between">
+               <div className="mt-8 pt-6 border-t border-ink-100 flex items-center justify-between">
                   <div className="flex items-center gap-2 text-[11px] font-black uppercase opacity-70">
                      <MapPin size={12} /> {kiosk.location || 'Unknown Location'}
                   </div>
@@ -424,14 +424,14 @@ export default function KiosksPage() {
                role="dialog"
                aria-modal="true"
                aria-labelledby="modal-kiosk-title"
-               className="relative bg-white/80 backdrop-blur-3xl rounded-[3rem] p-10 max-w-lg w-full shadow-sm border border-white"
+               className="relative bg-white rounded-xl p-10 max-w-lg w-full shadow-sm border border-white"
              >
                 <button onClick={() => setShowModal(false)} aria-label="Close modal" className="absolute top-8 right-8 p-3 hover:bg-black/5 rounded-2xl transition-colors">
                    <X size={24} />
                 </button>
 
                 <div className="mb-10">
-                   <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center mb-6 shadow-xl shadow-primary/20">
+                   <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center mb-6 shadow-lg ">
                       <Printer className="text-white" size={32} />
                    </div>
                    <h2 id="modal-kiosk-title" className="page-title">নতুন <span className="text-primary-dark">মেশিন</span></h2>
@@ -481,7 +481,7 @@ export default function KiosksPage() {
                    <button 
                      type="submit" 
                      disabled={regLoading}
-                     className="btn-primary w-full py-5 text-lg shadow-xl shadow-primary/10 flex items-center justify-center gap-3"
+                     className="btn-primary w-full py-5 text-lg shadow-lg  flex items-center justify-center gap-3"
                    >
                       {regLoading ? <Loader2 className="animate-spin" size={24} /> : <><Plus size={20} /> মেশিন যোগ করুন</>}
                    </button>

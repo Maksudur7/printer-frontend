@@ -36,3 +36,19 @@ Scripts: `npm run build`, `npm run typecheck`, `npm run lint`,
   `ws://localhost:9100` with its bridge token).
 - Phone-number history search is OTP-gated by the backend; token
   search is not.
+
+## Production env (required before launch)
+
+Set in the hosting env (Vercel) and redeploy — `NEXT_PUBLIC_*` is
+baked in at build time:
+
+| Variable | Required | If unset |
+| --- | --- | --- |
+| `NEXT_PUBLIC_API_URL` | deployed | same-origin `/api` proxy (needs `API_URL`); never localhost |
+| `NEXT_PUBLIC_APP_URL` | yes | sitemap/robots/OG/canonical URLs omitted (never localhost); build + console warn; admin settings shows a hint |
+| `NEXT_PUBLIC_SUPPORT_PHONE` | yes (real number) | support contact hidden in footer/contact/track; never a fake number |
+| `NEXT_PUBLIC_SUPPORT_EMAIL` | optional | hidden |
+| `NEXT_PUBLIC_ANALYTICS_ENDPOINT` | optional | funnel events (`qr_landing` → `service_select` → `order_created` → `payment_start/success/fail` → `print_track`) are a silent no-op; no phone/name/file/token is ever sent |
+| `NEXT_PUBLIC_ERROR_ENDPOINT` | optional | error-boundary/window error reporting is a silent no-op |
+
+See `.env.example` for the full list.

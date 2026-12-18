@@ -7,6 +7,7 @@ import { apiClient } from '@/lib/apiClient';
 import { interpretReprintResponse } from '@/lib/reprint';
 import { env } from '@/lib/env';
 import { jobStatusLabel } from '@/lib/jobStatus';
+import { idempotencyHeaders, useOrderAttempt } from '@/lib/idempotency';
 
 /** One card for photo + design job results (previously two ~240-line
  *  near-identical components). PhotoJobResult/DesignJobResult are thin
@@ -28,6 +29,7 @@ export default function JobResultCard({
   const router = useRouter();
   const [copied, setCopied] = useState(false);
   const [reprinting, setReprinting] = useState(false);
+  const attempt = useOrderAttempt();
   const [copyCount, setCopyCount] = useState<number>(job.copyCount || 1);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
@@ -40,14 +42,19 @@ export default function JobResultCard({
   };
 
   const handleReprint = async () => {
+    if (!attempt.lock()) return; // double-tap guard
     setReprinting(true);
     setFeedback(null);
     try {
+      const clientRequestId = attempt.keyFor(
+        `${job.token}:${kioskId || job.kioskId || ''}:${copyCount}`,
+      );
       const res = await apiClient.post('/v1/search/reprint', {
         token: job.token,
         kioskId: kioskId || job.kioskId || '',
         copyCount,
-      });
+        clientRequestId,
+      }, { headers: idempotencyHeaders(clientRequestId) });
       // Backend creates an unpaid reprint order: route to checkout
       // instead of claiming it queued (nothing prints before payment).
       const outcome = interpretReprintResponse(res.data, job.token);
@@ -59,6 +66,7 @@ export default function JobResultCard({
     } catch {
       setFeedback({ type: 'error', message: 'আবার প্রিন্ট করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।' });
     } finally {
+      attempt.unlock();
       setReprinting(false);
     }
   };

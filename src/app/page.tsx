@@ -19,6 +19,7 @@ import { SERVICES } from '@/lib/services';
 import { useSiteConfig, type ServiceKey } from '@/lib/siteConfig';
 import TrustBadges from '@/components/TrustBadges';
 import { usePricing, type ShopFeature } from '@/lib/pricing';
+import { trackEvent } from '@/lib/analytics';
 
 // Service list is shared with the drawer: src/lib/services.ts
 
@@ -68,6 +69,7 @@ function ServiceGrid({ deviceId }: { deviceId?: string | null }) {
         ) : (
           <Link
             key={s.id}
+            onClick={() => trackEvent('service_select', { service: s.id })}
             href={deviceId ? `${s.href}?kiosk=${encodeURIComponent(deviceId)}` : s.href}
             className={`${cardClass} hover:border-ink-200 hover:bg-ink-50 active:scale-[0.98]`}
           >
@@ -106,6 +108,8 @@ function LandingContent() {
 
   useEffect(() => {
     if (!deviceId) return;
+    // Funnel start: customer arrived via the shop QR code.
+    trackEvent('qr_landing');
     apiClient
       .get<Kiosk>(`/v1/kiosk/${encodeURIComponent(deviceId)}`)
       .then((res) => {

@@ -19,6 +19,7 @@ import { interpretReprintResponse } from '@/lib/reprint';
 import { env } from '@/lib/env';
 import { isJobFailed, jobStatusLabel } from '@/lib/jobStatus';
 import { usePricing } from '@/lib/pricing';
+import { idempotencyHeaders, useOrderAttempt } from '@/lib/idempotency';
 
 export interface UnifiedJobItem {
   id: string;
@@ -51,6 +52,7 @@ interface JobCardProps {
 export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps) {
   const router = useRouter();
   const [reprinting, setReprinting] = useState(false);
+  const attempt = useOrderAttempt();
   const [copied, setCopied] = useState(false);
   const [reprintCopies, setReprintCopies] = useState<number>(job.copyCount || 1);
   const [showConfig, setShowConfig] = useState(false);
@@ -106,15 +108,18 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
   };
 
   const handleReprint = async () => {
+    if (!attempt.lock()) return; // double-tap guard
     setReprinting(true);
     setFeedback(null);
     try {
       const activeKiosk = kioskId || job.kioskId || '';
+      const clientRequestId = attempt.keyFor(`${job.token}:${activeKiosk}:${reprintCopies}`);
       const res = await apiClient.post('/v1/search/reprint', {
         token: job.token,
         kioskId: activeKiosk,
         copyCount: reprintCopies,
-      });
+        clientRequestId,
+      }, { headers: idempotencyHeaders(clientRequestId) });
 
       // Backend creates an unpaid reprint order: route to checkout
       // instead of claiming it queued (nothing prints before payment).
@@ -134,6 +139,7 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
         message: (err instanceof Error ? err.message : '') || 'আবার প্রিন্ট করতে সমস্যা হয়েছে।',
       });
     } finally {
+      attempt.unlock();
       setReprinting(false);
       setShowConfig(false);
     }

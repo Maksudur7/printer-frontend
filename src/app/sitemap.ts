@@ -1,7 +1,12 @@
 import { MetadataRoute } from 'next';
+import { env } from '@/lib/env';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
+  // Unset/invalid/localhost-in-production: emit no URLs rather than
+  // a sitemap pointing at localhost. Set NEXT_PUBLIC_APP_URL in the
+  // hosting env and redeploy (env.ts warns at build time).
+  const baseUrl = env.APP_URL;
+  if (!baseUrl) return [];
 
   // Public service pages only. Transactional routes (checkout, track,
   // payment, history, search) carry orderId/token/phone in the URL and

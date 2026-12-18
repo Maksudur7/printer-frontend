@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { AlertCircle, RotateCcw, Home } from 'lucide-react';
+import { reportError } from '@/lib/analytics';
 
 export default function GlobalError({
   error,
@@ -13,6 +14,9 @@ export default function GlobalError({
 }) {
   useEffect(() => {
     console.error('Unhandled app error:', error);
+    // React error boundary reporting; no-op unless
+    // NEXT_PUBLIC_ERROR_ENDPOINT is set. Digest only, no PII.
+    reportError(error, error.digest ? `digest:${error.digest}` : 'error-boundary');
   }, [error]);
 
   return (

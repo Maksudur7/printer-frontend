@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
@@ -12,6 +12,7 @@ import type { Order, PrintStatus } from '@/lib/types';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { useOrderStore } from '@/store/useOrderStore';
 import { env } from '@/lib/env';
+import { trackEvent } from '@/lib/analytics';
 
 // ─── Step definitions ────────────────────────────────────
 interface Step {
@@ -65,6 +66,35 @@ function TrackContent() {
     enabled: !!orderId,
   });
 
+  const status = order?.printStatus ?? 'WAITING_FOR_PAYMENT';
+
+  // Exact queue contract: GET /v1/jobs/queue/:orderId
+  // -> { position, jobsAhead, estMinutes, queueLength, ... }
+  const { data: queue } = useQuery<{
+    position: number | null;
+    jobsAhead: number;
+    estMinutes: number;
+  }>({
+    queryKey: ['order-queue', orderId],
+    queryFn: async () => {
+      const res = await apiClient.get(`/v1/jobs/queue/${encodeURIComponent(orderId)}`);
+      return res.data;
+    },
+    refetchInterval: () =>
+      status === 'COMPLETED' || status === 'FAILED' ? false : 10000,
+    enabled: !!orderId && !!order && status !== 'WAITING_FOR_PAYMENT',
+    retry: false,
+  });
+
+  // Funnel: customer reached print tracking (once per order view).
+  const trackedOrderRef = useRef('');
+  useEffect(() => {
+    if (order && trackedOrderRef.current !== orderId) {
+      trackedOrderRef.current = orderId;
+      trackEvent('print_track', { status: order.printStatus ?? 'unknown' });
+    }
+  }, [order, orderId]);
+
   if (!orderId) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center w-full max-w-md mx-auto px-6 py-20">
@@ -97,25 +127,6 @@ function TrackContent() {
     );
   }
 
-  const status = order?.printStatus ?? 'WAITING_FOR_PAYMENT';
-
-  // Exact queue contract: GET /v1/jobs/queue/:orderId
-  // -> { position, jobsAhead, estMinutes, queueLength, ... }
-  const { data: queue } = useQuery<{
-    position: number | null;
-    jobsAhead: number;
-    estMinutes: number;
-  }>({
-    queryKey: ['order-queue', orderId],
-    queryFn: async () => {
-      const res = await apiClient.get(`/v1/jobs/queue/${encodeURIComponent(orderId)}`);
-      return res.data;
-    },
-    refetchInterval: () =>
-      status === 'COMPLETED' || status === 'FAILED' ? false : 10000,
-    enabled: !!orderId && status !== 'WAITING_FOR_PAYMENT',
-    retry: false,
-  });
 
   // Queue minute estimate: backend estMinutes wins; if the queue
   // endpoint is unreachable, a clearly labelled rough estimate from

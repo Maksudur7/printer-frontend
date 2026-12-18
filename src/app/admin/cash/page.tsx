@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Banknote, Check, Loader2, RefreshCw, Search, X } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import { formatBdt } from '@/lib/pricing';
+import { isBdPhone, normalizePhone, toLatinDigits } from '@/lib/phoneSearch';
 
 /**
  * Operator cash-confirm queue.
@@ -185,7 +186,9 @@ export default function AdminCashPage() {
     }
   };
 
-  const query = search.trim().toLowerCase();
+  const rawQuery = search.trim().toLowerCase();
+  // Operator may type +880 / spaces / Bengali digits for a phone.
+  const query = isBdPhone(rawQuery) ? normalizePhone(rawQuery) : toLatinDigits(rawQuery);
   const visible = orders.filter(
     (o) =>
       !query ||

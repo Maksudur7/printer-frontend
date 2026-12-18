@@ -6,9 +6,10 @@ import { motion } from 'framer-motion';
 import { Clock, ShieldCheck, LogOut, RefreshCw, Loader2, Sparkles } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import { useAuthStore } from '@/store/useAuthStore';
+import { logoutFromServer } from '@/lib/authActions';
 
 export default function AdminPendingPage() {
-  const { user, logout, setApproved } = useAuthStore();
+  const { user, setApproved } = useAuthStore();
   const [checking, setChecking] = useState(false);
   const [statusNote, setStatusNote] = useState('');
   const router = useRouter();
@@ -87,10 +88,10 @@ export default function AdminPendingPage() {
               <p role="status" className="text-xs font-bold text-text-dark opacity-60">{statusNote}</p>
             )}
             <button
-              onClick={() => { logout(); router.push('/admin/login'); }}
+              onClick={async () => { await logoutFromServer(); router.push('/admin/login'); }}
               className="btn-ghost w-full py-4 text-xs font-black uppercase text-red-600 hover:text-red-700"
             >
-              <LogOut size={18} /> Log Out Session
+              <LogOut size={18} /> লগ আউট
             </button>
           </div>
 

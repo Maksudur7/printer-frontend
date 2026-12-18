@@ -5,9 +5,10 @@ import { useRouter, usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Printer, Users, Settings, LogOut,
   Menu, X, User as UserIcon, Database, ShieldAlert, Banknote, LayoutTemplate,
-  History, Calculator, Activity
+  History, Calculator, Activity, ScrollText
 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
+import { logoutFromServer } from '@/lib/authActions';
 
 const MENU_ITEMS = [
   { icon: LayoutDashboard, label: 'সারসংক্ষেপ', href: '/admin/dashboard' },
@@ -19,15 +20,17 @@ const MENU_ITEMS = [
   { icon: Calculator, label: 'দিনের হিসাব', href: '/admin/reports' },
   { icon: LayoutTemplate, label: 'টেমপ্লেট', href: '/admin/templates' },
   { icon: Users, label: 'ব্যবহারকারী', href: '/admin/users' },
+  { icon: ScrollText, label: 'অডিট লগ', href: '/admin/audit-log' },
   { icon: Database, label: 'ব্যাকআপ', href: '/admin/backup' },
   { icon: Settings, label: 'সেটিংস', href: '/admin/settings' },
 ];
 
 
-function AdminNav({ pathname, onNavigate, onLogout }: {
+function AdminNav({ pathname, onNavigate, onLogout, loggingOut }: {
   pathname: string | null;
   onNavigate: (href: string) => void;
   onLogout: () => void;
+  loggingOut?: boolean;
 }) {
   return (
     <>
@@ -54,17 +57,19 @@ function AdminNav({ pathname, onNavigate, onLogout }: {
       <button
         type="button"
         onClick={onLogout}
-        className="flex min-h-12 w-full items-center gap-4 rounded-2xl px-5 py-3 text-base font-bold text-red-700 transition hover:bg-red-50"
+        disabled={loggingOut}
+        className="flex min-h-12 w-full items-center gap-4 rounded-2xl px-5 py-3 text-base font-bold text-red-700 transition hover:bg-red-50 disabled:opacity-50"
       >
         <LogOut size={20} aria-hidden />
-        লগ আউট
+        {loggingOut ? 'লগ আউট হচ্ছে…' : 'লগ আউট'}
       </button>
     </>
   );
 }
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { user, logout } = useAuthStore();
+  const { user } = useAuthStore();
+  const [loggingOut, setLoggingOut] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
@@ -88,7 +93,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
   }, [mobileNavOpen]);
 
-  const isAuthPage = pathname?.startsWith('/admin/login') || pathname?.startsWith('/admin/register') || pathname?.startsWith('/admin/pending');
+  const isAuthPage = pathname?.startsWith('/admin/login') || pathname?.startsWith('/admin/register') || pathname?.startsWith('/admin/pending') || pathname?.startsWith('/admin/reset-password');
+
+  // Server logout revokes all sessions, then local token is cleared.
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    setMobileNavOpen(false);
+    await logoutFromServer();
+    router.push('/admin/login');
+  };
 
   useEffect(() => {
     if (!mounted) return;
@@ -127,7 +141,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         <nav aria-label="অ্যাডমিন মেনু" className="flex-1 space-y-2 p-6">
           <AdminNav pathname={pathname} onNavigate={(href) => router.push(href)}
-            onLogout={() => { logout(); router.push('/admin/login'); }} />
+            onLogout={handleLogout} loggingOut={loggingOut} />
         </nav>
       </aside>
 
@@ -185,7 +199,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <nav aria-label="অ্যাডমিন মেনু" className="flex-1 space-y-1 overflow-y-auto p-3">
                 <AdminNav pathname={pathname}
                   onNavigate={(href) => { setMobileNavOpen(false); router.push(href); }}
-                  onLogout={() => { setMobileNavOpen(false); logout(); router.push('/admin/login'); }} />
+                  onLogout={handleLogout} loggingOut={loggingOut} />
               </nav>
             </div>
           </div>

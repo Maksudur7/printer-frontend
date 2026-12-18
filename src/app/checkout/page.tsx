@@ -5,9 +5,9 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { AlertTriangle, ArrowLeft, CheckCircle2, Loader2, Printer, Ticket } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import { startPayment } from '@/lib/payment';
-import { formatBdt } from '@/lib/pricing';
+import { formatBdt, usePricing } from '@/lib/pricing';
 import type { Order, PaymentMethod } from '@/lib/types';
-import PaymentMethodSelect from '@/components/PaymentMethodSelect';
+import PaymentMethodSelect, { toCheckoutMethod } from '@/components/PaymentMethodSelect';
 import { useOrderStore } from '@/store/useOrderStore';
 
 function Skeleton() {
@@ -35,6 +35,17 @@ function CheckoutContent() {
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState('');
   const [cashPending, setCashPending] = useState(false);
+  // Shop's active payment methods (cash first); null = show all.
+  // Pricing failure never blocks paying the server order total.
+  const { paymentMethods } = usePricing();
+
+  // If the shop turned the selected method off, fall to its first
+  // active method (cash first) instead of offering a dead option.
+  const allowedMethods = paymentMethods?.map(toCheckoutMethod) ?? null;
+  const effectiveSelected: PaymentMethod | null =
+    allowedMethods && allowedMethods.length > 0
+      ? (selected && allowedMethods.includes(selected) ? selected : allowedMethods[0])
+      : selected;
 
   useEffect(() => {
     if (!orderId) { router.replace('/'); return; }
@@ -55,7 +66,7 @@ function CheckoutContent() {
   const alreadyPaid = order?.paymentStatus === 'COMPLETED';
 
   const handlePay = async () => {
-    if (!selected || paying) return;
+    if (!effectiveSelected || paying) return;
     setPaying(true); setPayError('');
     try {
       // Re-fetch the server total right before paying: if it changed
@@ -75,7 +86,7 @@ function CheckoutContent() {
         setOrder(fresh);
         return;
       }
-      const result = await startPayment(orderId, selected);
+      const result = await startPayment(orderId, effectiveSelected);
       if (result.kind === 'redirect') { window.location.href = result.url; return; }
       if (result.kind === 'cash_pending') { setCashPending(true); return; }
       setPayError(result.message);
@@ -155,8 +166,8 @@ function CheckoutContent() {
       ) : (
         <section aria-label="পেমেন্ট মাধ্যম" className="glass-card mt-4 p-5">
           <h2 className="mb-4 text-lg font-black">কীভাবে টাকা দেবেন?</h2>
-          <PaymentMethodSelect selected={selected} onSelect={setSelected} disabled={paying} />
-          {selected === 'CASH' && <p className="mt-4 rounded-2xl bg-amber-100 p-3 font-bold text-amber-900">নিচের বোতাম চাপলে অর্ডার জমা থাকবে। দোকানে টাকা দিয়ে নিশ্চিত করলেই প্রিন্ট হবে।</p>}
+          <PaymentMethodSelect selected={effectiveSelected} onSelect={setSelected} disabled={paying} methods={paymentMethods} />
+          {effectiveSelected === 'CASH' && <p className="mt-4 rounded-2xl bg-amber-100 p-3 font-bold text-amber-900">নিচের বোতাম চাপলে অর্ডার জমা থাকবে। দোকানে টাকা দিয়ে নিশ্চিত করলেই প্রিন্ট হবে।</p>}
           {payError && <p role="alert" className="mt-4 rounded-2xl bg-red-100 p-3 font-bold text-red-800">{payError}</p>}
         </section>
       )}
@@ -164,9 +175,9 @@ function CheckoutContent() {
       {!alreadyPaid && (
         <div className="sticky-action-bar">
           <div className="mx-auto flex w-full max-w-2xl items-center gap-3">
-            <button type="button" onClick={handlePay} disabled={paying || !selected} className="btn-primary min-h-14 flex-1 text-lg">
+            <button type="button" onClick={handlePay} disabled={paying || !effectiveSelected} className="btn-primary min-h-14 flex-1 text-lg">
               {paying && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
-              {paying ? 'অপেক্ষা করুন…' : selected === 'CASH' ? 'নগদে অর্ডার রাখুন' : 'পেমেন্ট করে প্রিন্ট করুন'}
+              {paying ? 'অপেক্ষা করুন…' : effectiveSelected === 'CASH' ? 'নগদে অর্ডার রাখুন' : 'পেমেন্ট করে প্রিন্ট করুন'}
             </button>
           </div>
         </div>

@@ -5,7 +5,11 @@ import {
   CreditCard, Loader2, Megaphone, Power, RefreshCw, Save, Shield, ShieldAlert,
 } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
-import { fetchPricing, formatBdt, type PricingTable } from '@/lib/pricing';
+import {
+  DESIGN_PRICE_LABELS as DESIGN_LABELS,
+  DOCUMENT_PRICE_LABELS as DOCUMENT_LABELS,
+  fetchPricing, formatBdt, type PricingTable,
+} from '@/lib/pricing';
 import {
   EMPTY_BANNER,
   SERVICE_LABELS,
@@ -31,28 +35,6 @@ import {
  * and photo-preset prices are derived by the backend and shown
  * read-only so the admin sees the charged numbers too.
  */
-
-const DESIGN_LABELS: Record<string, string> = {
-  VISITING_CARD: 'ভিজিটিং কার্ড',
-  ID_CARD_STUDENT: 'ছাত্র আইডি কার্ড',
-  ID_CARD_OFFICE: 'অফিস আইডি কার্ড',
-  BANNER: 'ব্যানার',
-  POSTER: 'পোস্টার',
-  LEAFLET: 'লিফলেট',
-  WEDDING_CARD: 'বিয়ের কার্ড',
-  MILAD_CARD: 'মিলাদ কার্ড',
-  CASH_MEMO: 'ক্যাশ মেমো',
-  INVOICE: 'ইনভয়েস',
-};
-
-const DOCUMENT_LABELS: Record<string, string> = {
-  CV_RESUME: 'CV / রেজুমে',
-  BIODATA: 'বায়োডাটা',
-  LEGAL_DEED: 'দলিল',
-  AFFIDAVIT: 'হলফনামা',
-  GENERAL_TYPING: 'সাধারণ টাইপিং',
-  GOVT_FORM: 'সরকারি ফরম',
-};
 
 const PHOTO_LABELS: Record<string, string> = {
   passport: 'পাসপোর্ট',
@@ -187,7 +169,7 @@ export default function SettingsPage() {
       setLoadError((err instanceof Error ? err.message : '') || 'সেটিংস লোড করা যায়নি।');
     }
     try {
-      applyPricing(await fetchPricing(true));
+      applyPricing(await fetchPricing(true, null));
     } catch {
       setPricingError(true);
     } finally {

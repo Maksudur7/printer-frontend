@@ -15,8 +15,8 @@ function Skeleton() {
     <div className="mx-auto w-full max-w-2xl px-4 py-8" aria-busy="true" aria-label="অর্ডার লোড হচ্ছে">
       <div className="animate-pulse space-y-4">
         <div className="h-9 w-1/2 rounded-xl bg-white/60" />
-        <div className="h-44 rounded-3xl bg-white/50" />
-        <div className="h-36 rounded-3xl bg-white/50" />
+        <div className="h-44 rounded-2xl bg-white/50" />
+        <div className="h-36 rounded-2xl bg-white/50" />
       </div>
     </div>
   );
@@ -147,7 +147,7 @@ function CheckoutContent() {
           </div>
         </div>
         {token && <p className="mt-4 rounded-2xl bg-white/80 p-3 font-black">টোকেন: {token}</p>}
-        <div className="mt-5 flex items-end justify-between border-t border-white/60 pt-4">
+        <div className="mt-5 flex items-end justify-between border-t border-ink-100 pt-4">
           <span className="text-lg font-black">মোট</span>
           <span className="text-4xl font-black leading-none text-primary-dark sm:text-5xl" aria-label="মোট দাম">
             {order?.totalAmount !== undefined ? formatBdt(Number(order.totalAmount)) : '—'}

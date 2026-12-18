@@ -85,7 +85,7 @@ export default function JobResultCard({
 
   return (
     <div className="glass-card border-white/80 p-5 shadow-glass sm:p-6">
-      <div className="flex items-center justify-between gap-3 border-b border-white/60 pb-4">
+      <div className="flex items-center justify-between gap-3 border-b border-ink-100 pb-4">
         <div className="flex items-center gap-2">
           <Icon className="h-6 w-6 text-primary-dark" aria-hidden />
           <span className="text-base font-black text-text-dark">
@@ -118,7 +118,7 @@ export default function JobResultCard({
         </div>
 
         <div className="flex flex-col justify-between space-y-4 md:col-span-2">
-          <div className="rounded-2xl border border-white/30 bg-gradient-to-br from-primary to-primary-dark p-4 text-white shadow-md">
+          <div className="rounded-2xl border border-ink-100 bg-primary p-4 text-white shadow-md">
             <span className="mb-1 block text-sm font-bold text-white/90">টোকেন নম্বর</span>
             <div className="flex items-center justify-between gap-3">
               <span className="min-w-0 break-all font-mono text-2xl font-black select-all sm:text-3xl">
@@ -128,7 +128,7 @@ export default function JobResultCard({
                 type="button"
                 onClick={handleCopy}
                 aria-label="টোকেন কপি করুন"
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/30 bg-white/20 text-white hover:bg-white/30 active:scale-95"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-ink-100 bg-white/20 text-white hover:bg-white/30 active:scale-95"
               >
                 {copied ? <Check className="h-5 w-5 text-secondary" aria-hidden /> : <Copy className="h-5 w-5" aria-hidden />}
               </button>
@@ -138,7 +138,7 @@ export default function JobResultCard({
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {specs.map(([label, value]) => (
-              <div key={label} className="rounded-xl border border-white/60 bg-white/50 p-3">
+              <div key={label} className="rounded-xl border border-ink-100 bg-white/50 p-3">
                 <span className="block text-xs font-bold text-text-dark/75">{label}</span>
                 <span className="mt-0.5 block truncate text-sm font-black text-text-dark">{value}</span>
               </div>
@@ -146,7 +146,7 @@ export default function JobResultCard({
           </div>
 
           {customer && (
-            <div className="flex items-center gap-2 rounded-xl border border-white/60 bg-white/50 px-3 py-2 text-sm text-text-dark">
+            <div className="flex items-center gap-2 rounded-xl border border-ink-100 bg-white/50 px-3 py-2 text-sm text-text-dark">
               <User className="h-4 w-4 text-accent-dark" aria-hidden />
               <span className="font-bold">{customer.name || 'কাস্টমার'}:</span>
               <span className="font-mono font-bold text-primary-dark">

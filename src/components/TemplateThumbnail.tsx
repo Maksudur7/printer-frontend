@@ -70,11 +70,11 @@ export default function TemplateThumbnail({ template }: { template: Template }) 
   return (
     <div
       ref={ref}
-      className="relative flex aspect-[4/3] items-start justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-secondary/40 via-white/60 to-accent/25 p-3"
+      className="relative flex aspect-[4/3] items-start justify-center overflow-hidden rounded-2xl bg-ink-50 p-3"
     >
       {full ? (
         <div
-          className={`shadow-xl ring-1 ring-black/10 transition-transform duration-300 group-hover:scale-[1.02] ${
+          className={`shadow-lg ring-1 ring-black/10 transition-transform duration-300 group-hover:scale-[1.02] ${
             isLandscape ? 'w-full self-center' : 'w-[62%]'
           }`}
         >

@@ -240,7 +240,7 @@ export default function DayEndReportPage() {
                 <h2 className="mb-4 text-lg font-black">দোকান অনুযায়ী</h2>
                 <table className="w-full min-w-[640px] text-left">
                   <thead>
-                    <tr className="border-b border-white/60 print:border-gray-300">
+                    <tr className="border-b border-ink-100 print:border-gray-300">
                       {['দোকান', 'অর্ডার', 'নগদ', 'গেটওয়ে', 'মোট', 'কমিশন', 'দোকান দেবে'].map((h) => (
                         <th key={h} className="pb-3 pr-3 text-sm font-black opacity-70">{h}</th>
                       ))}

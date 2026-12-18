@@ -79,7 +79,7 @@ export default function SidebarDrawer() {
           animate={{ x: 0 }}
           exit={{ x: '-100%' }}
           transition={{ type: 'spring', damping: 26, stiffness: 240 }}
-          className="fixed top-0 left-0 bottom-0 z-[100] w-80 sm:w-96 max-w-[85vw] flex flex-col shadow-2xl border-r border-white/60 bg-gradient-to-b from-white via-background-soft to-secondary-soft text-text-dark"
+          className="fixed top-0 left-0 bottom-0 z-[100] w-80 sm:w-96 max-w-[85vw] flex flex-col shadow-lg border-r border-ink-100 bg-white text-text-dark"
           role="dialog" aria-modal="true" aria-label="সার্ভিস মেনু"
         >
           {/* Drawer Header */}
@@ -146,7 +146,7 @@ export default function SidebarDrawer() {
                   aria-current={isActive ? 'page' : undefined}
                   className={`w-full text-left p-3.5 rounded-2xl border transition-all duration-200 flex items-start gap-3.5 group relative cursor-pointer ${
                     isActive
-                      ? 'bg-primary text-white border-primary shadow-lg shadow-primary/20 scale-[1.01]'
+                      ? 'bg-primary text-white border-primary shadow-lg  scale-[1.01]'
                       : 'bg-white/60 hover:bg-white text-text-dark border-white/80 hover:border-primary/30 shadow-sm'
                   }`}
                 >

@@ -25,7 +25,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
 
   if (isAdmin) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-background to-background-soft">
+      <div className="min-h-screen bg-background">
         <OfflineBanner />
         {children}
       </div>
@@ -34,7 +34,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
 
   if (isProStudio) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-background to-secondary-soft">
+      <div className="min-h-screen bg-background">
         <OfflineBanner />
         <main id="main" className="min-w-0">{children}</main>
       </div>
@@ -42,7 +42,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-background to-secondary-soft">
+    <div className="min-h-screen flex flex-col bg-background">
       <OfflineBanner />
       <Navbar />
       <ShopLockBanner />

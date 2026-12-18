@@ -77,7 +77,7 @@ export default function AdminUsersPage() {
    if (currentUser?.role !== 'SUPER_ADMIN') {
       return (
          <div className="flex-1 flex flex-col items-center justify-center p-12 text-center">
-            <div className="w-24 h-24 bg-red-100 rounded-3xl flex items-center justify-center mb-8 shadow-inner">
+            <div className="w-24 h-24 bg-red-100 rounded-2xl flex items-center justify-center mb-8 shadow-inner">
                <ShieldAlert size={56} className="text-red-500" />
             </div>
             <h1 className="page-title">এই পেজে ঢোকার অনুমতি নেই</h1>
@@ -138,10 +138,10 @@ export default function AdminUsersPage() {
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: idx * 0.05 }}
-                        className="glass-card p-6 flex flex-col md:flex-row items-center justify-between gap-6 hover:bg-white/40 transition-colors group"
+                        className="glass-card p-6 flex flex-col md:flex-row items-center justify-between gap-6 hover:bg-ink-50 transition-colors group"
                      >
                         <div className="flex items-center gap-5 flex-1">
-                           <div className={`w-16 h-16 rounded-2xl flex items-center justify-center shadow-sm border border-white/60 shrink-0 ${u.isApproved ? 'bg-secondary/30' : 'bg-accent/15'}`}>
+                           <div className={`w-16 h-16 rounded-2xl flex items-center justify-center shadow-sm border border-ink-100 shrink-0 ${u.isApproved ? 'bg-secondary/30' : 'bg-accent/15'}`}>
                               {u.isApproved ? <ShieldCheck className="text-primary-dark" size={28} /> : <ShieldAlert className="text-accent-dark" size={28} />}
                            </div>
                            <div className="min-w-0">
@@ -167,7 +167,7 @@ export default function AdminUsersPage() {
                               <button
                                  onClick={() => handleApprove(u.id)}
                                  disabled={!!actionLoading}
-                                 className="flex-1 md:flex-none px-6 py-4 rounded-2xl bg-primary text-white font-black uppercase text-[11px] hover:scale-105 transition-all shadow-lg shadow-primary/10 flex items-center justify-center gap-2"
+                                 className="flex-1 md:flex-none px-6 py-4 rounded-2xl bg-primary text-white font-black uppercase text-[11px] hover:scale-105 transition-all shadow-lg  flex items-center justify-center gap-2"
                               >
                                  {actionLoading === u.id ? <Loader2 size={16} className="animate-spin" /> : <><CheckCircle size={16} /> অনুমোদন দিন</>}
                               </button>

@@ -106,7 +106,7 @@ export default function AdminDashboardPage() {
         </div>
         <button 
           onClick={fetchDashboardData}
-          className="p-3 glass-panel hover:bg-white/40 transition-all flex items-center gap-2 text-[11px] font-black uppercase"
+          className="p-3 glass-panel hover:bg-ink-50 transition-all flex items-center gap-2 text-[11px] font-black uppercase"
         >
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           {loading ? 'হালনাগাদ হচ্ছে…' : 'এখনই হালনাগাদ'}
@@ -160,7 +160,7 @@ export default function AdminDashboardPage() {
             </div>
             <Link 
               href="/admin/kiosks"
-              className="px-4 py-2 bg-white/40 border border-white/60 rounded-xl text-[11px] font-black uppercase hover:bg-white/60 transition-colors inline-block"
+              className="px-4 py-2 bg-white/40 border border-ink-100 rounded-xl text-[11px] font-black uppercase hover:bg-white/60 transition-colors inline-block"
             >
               মেশিন দেখুন
             </Link>
@@ -215,7 +215,7 @@ export default function AdminDashboardPage() {
         <div className="glass-card p-8">
            <h2 className="text-2xl font-extrabold tracking-tight leading-none mb-8">সিস্টেমের অবস্থা</h2>
            <div className="space-y-6">
-              <div className="p-4 bg-white/40 rounded-2xl border border-white/60">
+              <div className="p-4 bg-white/40 rounded-2xl border border-ink-100">
                  <div className="flex items-center justify-between mb-4">
                     <Activity className="text-primary-dark" size={20} />
                     <span className={`text-[11px] font-black ${error ? 'text-red-600' : 'text-primary-dark'}`}>{error ? 'সংযোগ নেই' : 'সংযুক্ত'}</span>
@@ -224,7 +224,7 @@ export default function AdminDashboardPage() {
                  <p className="text-[11px] opacity-70 font-bold mt-1">{error ? 'উপরে আবার চেষ্টা করুন' : 'প্রতি ৩০ সেকেন্ডে হালনাগাদ হয়'}</p>
               </div>
 
-              <div className="p-4 bg-white/40 rounded-2xl border border-white/60">
+              <div className="p-4 bg-white/40 rounded-2xl border border-ink-100">
                  <div className="flex items-center justify-between mb-4">
                     <Database size={20} className="text-primary-dark" />
                     <span className="text-[11px] font-black text-primary-dark">{data ? 'তথ্য পাওয়া গেছে' : 'তথ্য নেই'}</span>

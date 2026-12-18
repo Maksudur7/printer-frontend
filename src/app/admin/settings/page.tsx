@@ -20,6 +20,7 @@ import {
   type ServiceToggles,
 } from '@/lib/siteConfig';
 import { env } from '@/lib/env';
+import ChangePasswordPanel from '@/components/admin/ChangePasswordPanel';
 
 /**
  * ALL prices on one page (print / photo / design / document) plus
@@ -355,6 +356,8 @@ export default function SettingsPage() {
             {message.text}
           </div>
         )}
+
+        <ChangePasswordPanel />
 
         <section aria-label="প্রিন্টের দাম" className="glass-card space-y-6 p-8">
           <h2 className={sectionTitle}>

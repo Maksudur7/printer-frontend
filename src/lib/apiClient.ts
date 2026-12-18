@@ -17,15 +17,41 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+// One redirect per page load: parallel requests failing with 401
+// after a revocation must not stack navigations.
+let redirectingToLogin = false;
+
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     // Only an authenticated request failing with 401 means the admin
-    // session expired. Public endpoints also return 401 (e.g. phone
-    // search without OTP) and must not log an admin out.
+    // session expired / was revoked. Public endpoints also return 401
+    // (e.g. phone search without OTP) and must not log an admin out.
+    // Auth endpoints are excluded: a wrong current password on
+    // change-password (or a stale token riding along on login) is not
+    // a session revocation and must not kick the admin out mid-form.
     const hadAuth = Boolean(error.config?.headers?.Authorization);
-    if (error.response?.status === 401 && hadAuth) {
+    const url = String(error.config?.url ?? '');
+    const isAuthEndpoint =
+      /\/v1\/auth\/(login|logout|change-password|forgot-password|reset-password)/.test(url);
+    if (error.response?.status === 401 && hadAuth && !isAuthEndpoint) {
       useAuthStore.getState().logout();
+      // Clean redirect to login from admin pages (keeping the target
+      // so login returns here); customer pages just drop the stale
+      // admin token silently.
+      if (typeof window !== 'undefined' && !redirectingToLogin) {
+        const { pathname, search } = window.location;
+        const onAuthPage =
+          pathname.startsWith('/admin/login') ||
+          pathname.startsWith('/admin/register') ||
+          pathname.startsWith('/admin/reset-password');
+        if (pathname.startsWith('/admin') && !onAuthPage) {
+          redirectingToLogin = true;
+          window.location.replace(
+            `/admin/login?redirect=${encodeURIComponent(pathname + search)}`,
+          );
+        }
+      }
     }
 
     const raw = error.response?.data?.message;

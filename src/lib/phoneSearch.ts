@@ -8,16 +8,44 @@ import { apiClient } from './apiClient';
  */
 const KEY = 'sp_search_token';
 
-export function isBdPhone(q: string): boolean {
-  const digits = q.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d))).replace(/[\s-]/g, '');
-  return /^(\+?880|0)1[3-9]\d{8}$/.test(digits);
+/** Bengali digits (০-৯) -> Latin. Customers type both. */
+export function toLatinDigits(q: string): string {
+  return q.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
 }
 
+/**
+ * Canonical BD mobile: 01XXXXXXXXX. Accepts what customers actually
+ * type — +880 / 880 / 00880 prefix, spaces, dashes, parentheses,
+ * dots, Bengali digits, or the bare 1XXXXXXXXX — and always returns
+ * the 11-digit local form the backend stores. EVERY phone form
+ * (order/checkout/upload/photo/design/document/template/search)
+ * validates with isBdPhone and sends normalizePhone(phone); never
+ * hand-roll /^01.../ again, it rejects valid numbers.
+ */
 export function normalizePhone(q: string): string {
-  const digits = q.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d))).replace(/[\s-]/g, '');
+  const digits = toLatinDigits(q).replace(/[\s\-().]/g, '');
   if (digits.startsWith('+880')) return `0${digits.slice(4)}`;
+  if (digits.startsWith('00880')) return `0${digits.slice(5)}`;
   if (digits.startsWith('880')) return `0${digits.slice(3)}`;
+  if (/^1[3-9]\d{8}$/.test(digits)) return `0${digits}`;
   return digits;
+}
+
+export function isBdPhone(q: string): boolean {
+  return /^01[3-9]\d{8}$/.test(normalizePhone(q));
+}
+
+/**
+ * Order-token input, any length: tokens are getting longer for
+ * entropy (old PH-YYYYMMDD-XXXX, new longer suffix), so NOTHING may
+ * cap token length or assume a fixed shape. Normalise only what a
+ * customer typing from paper gets wrong: surrounding/internal
+ * spaces, Bengali digits, and case (printed tokens are uppercase
+ * alphanumeric + dashes). Anything else passes through untouched.
+ */
+export function normalizeTokenInput(q: string): string {
+  const cleaned = toLatinDigits(q).trim().replace(/\s+/g, '');
+  return /^[A-Za-z0-9-]+$/.test(cleaned) ? cleaned.toUpperCase() : cleaned;
 }
 
 interface StoredToken { phone: string; token: string; exp: number }
@@ -39,7 +67,7 @@ export async function requestSearchOtp(phone: string): Promise<void> {
 export async function verifySearchOtp(phone: string, code: string): Promise<string> {
   const res = await apiClient.post<{ searchToken: string; expiresInSeconds?: number }>(
     '/v1/search/otp/verify',
-    { phone: normalizePhone(phone), code: code.trim() },
+    { phone: normalizePhone(phone), code: toLatinDigits(code).replace(/\s/g, '') },
   );
   const token = res.data.searchToken;
   try {
@@ -76,7 +104,10 @@ export interface SearchResult {
 /** GET /v1/search with the OTP token header when we have one. */
 export async function searchJobs(q: string, token?: string | null) {
   const t = token ?? (isBdPhone(q) ? storedSearchToken(q) : null);
-  return apiClient.get<SearchResult>(`/v1/search?q=${encodeURIComponent(q)}`, {
+  // Backend always sees the canonical form: 01XXXXXXXXX for a phone,
+  // space/case/Bengali-digit-normalised token otherwise.
+  const query = isBdPhone(q) ? normalizePhone(q) : normalizeTokenInput(q);
+  return apiClient.get<SearchResult>(`/v1/search?q=${encodeURIComponent(query)}`, {
     headers: t ? { 'x-search-token': t } : undefined,
   });
 }

@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { CheckCircle2, Clock, XCircle } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import type { Order } from '@/lib/types';
+import { trackEvent } from '@/lib/analytics';
 
 type State = 'checking' | 'paid' | 'pending' | 'failed';
 
@@ -22,8 +23,14 @@ function SuccessContent() {
       try {
         const res = await apiClient.get<Order>(`/v1/order/${encodeURIComponent(orderId)}`);
         if (!alive) return;
-        if (res.data.paymentStatus === 'COMPLETED') { setState('paid'); return; }
-        if (res.data.paymentStatus === 'FAILED') { setState('failed'); return; }
+        if (res.data.paymentStatus === 'COMPLETED') {
+          if (alive) trackEvent('payment_success');
+          setState('paid'); return;
+        }
+        if (res.data.paymentStatus === 'FAILED') {
+          if (alive) trackEvent('payment_fail', { reason: 'gateway' });
+          setState('failed'); return;
+        }
       } catch { /* keep polling briefly */ }
       tries += 1;
       if (alive && tries < 10) setTimeout(check, 3000);

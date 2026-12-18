@@ -21,6 +21,7 @@ import {
 import { apiClient } from '@/lib/apiClient';
 import { interpretReprintResponse } from '@/lib/reprint';
 import { env } from '@/lib/env';
+import { idempotencyHeaders, useOrderAttempt } from '@/lib/idempotency';
 
 interface TokenSuccessScreenProps {
   token: string;
@@ -47,6 +48,7 @@ export default function TokenSuccessScreen({
   const router = useRouter();
   const [copied, setCopied] = useState(false);
   const [reprinting, setReprinting] = useState(false);
+  const attempt = useOrderAttempt();
   const [reprintMessage, setReprintMessage] = useState<string | null>(null);
 
   const apiBase = env.API_URL;
@@ -64,14 +66,17 @@ export default function TokenSuccessScreen({
       return;
     }
     if (!token) return;
+    if (!attempt.lock()) return; // double-tap guard
     setReprinting(true);
     setReprintMessage(null);
     try {
+      const clientRequestId = attempt.keyFor(`${token}:${kioskId || ''}:1`);
       const res = await apiClient.post('/v1/search/reprint', {
         token,
         kioskId: kioskId || '',
         copyCount: 1,
-      });
+        clientRequestId,
+      }, { headers: idempotencyHeaders(clientRequestId) });
       // Backend creates an unpaid reprint order: route to checkout
       // instead of claiming it queued (nothing prints before payment).
       const outcome = interpretReprintResponse(res.data, token);
@@ -85,6 +90,7 @@ export default function TokenSuccessScreen({
         (err instanceof Error ? err.message : '') || '❌ রিব্রিন্ট করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।'
       );
     } finally {
+      attempt.unlock();
       setReprinting(false);
     }
   };

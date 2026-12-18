@@ -3,6 +3,7 @@ import { Hind_Siliguri, Outfit } from 'next/font/google';
 import './globals.css';
 import { Providers } from '@/lib/providers';
 import AppShell from '@/components/AppShell';
+import { env } from '@/lib/env';
 
 /* Bengali-first: Hind Siliguri covers bengali+latin. Outfit (latin-only)
    stays as a display fallback for latin brand text, never for Bengali. */
@@ -21,7 +22,9 @@ const outfit = Outfit({
 
 // Only set metadataBase when the public URL is configured; a guessed
 // localhost base would poison OG/canonical URLs in production.
-const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, '');
+// env.APP_URL is '' when unset/invalid/localhost-in-production, and
+// env.ts warns at build time in production when it is missing.
+const appUrl = env.APP_URL;
 
 export const metadata: Metadata = {
   ...(appUrl ? { metadataBase: new URL(appUrl) } : {}),

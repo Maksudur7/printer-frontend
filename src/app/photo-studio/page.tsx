@@ -16,6 +16,9 @@ import { useSiteConfig } from '@/lib/siteConfig';
 import { BackLink } from '@/components/ui';
 import { useAuthStore } from '@/store/useAuthStore';
 import { ensureBrowserImage, isHeicFile, isPhotoFile, HEIC_ACCEPT } from '@/lib/heic';
+import { isBdPhone, normalizePhone } from '@/lib/phoneSearch';
+import { idempotencyHeaders, useOrderAttempt } from '@/lib/idempotency';
+import { trackEvent } from '@/lib/analytics';
 
 const PHOTO_TYPES = [
   { preset: 'passport', label: 'পাসপোর্ট', spec: '৩৫×৪৫ মিমি', w: 413, h: 531, photoType: 'single' },
@@ -90,6 +93,7 @@ function PhotoStudioContent() {
   const [progress, setProgress] = useState(0);
   const [compare, setCompare] = useState(50);
   const [submitting, setSubmitting] = useState(false);
+  const attempt = useOrderAttempt();
   const [error, setError] = useState('');
   const [completed, setCompleted] = useState<{ token: string; jobId: string; totalAmount?: number } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -201,13 +205,26 @@ function PhotoStudioContent() {
       setError('দোকানের QR কোড স্ক্যান করে আসুন — কোন দোকানে প্রিন্ট হবে তা জানা দরকার।');
       return;
     }
+    if (!isBdPhone(phone)) {
+      setError('সঠিক মোবাইল নম্বর দিন (01 দিয়ে শুরু, +880-ও চলবে)।');
+      return;
+    }
+    if (!attempt.lock()) return; // double-tap guard
+    const normalizedPhone = normalizePhone(phone);
     setSubmitting(true);
     setError('');
     try {
+      const clientRequestId = attempt.keyFor(JSON.stringify({
+        kioskId, phone: normalizedPhone, name: name.trim(), preset: type.preset,
+        photoType: type.photoType, bgColor, theme, suit, copies,
+        fileName: file.name, fileSize: file.size, fileModified: file.lastModified,
+        edited: editedBlob ? editedBlob.size : 0,
+      }));
       const form = new FormData();
       form.append('image', editedBlob ? new File([editedBlob], 'photo.jpg', { type: 'image/jpeg' }) : file);
       if (kioskId) form.append('kioskId', kioskId);
-      form.append('phone', phone.trim());
+      form.append('phone', normalizedPhone);
+      form.append('clientRequestId', clientRequestId);
       if (name.trim()) form.append('name', name.trim());
       form.append('preset', type.preset);
       form.append('photoType', type.photoType);
@@ -217,11 +234,13 @@ function PhotoStudioContent() {
       form.append('copyCount', String(copies));
       form.append('paper', 'auto');
       const res = await apiClient.post('/v1/photo-studio/upload', form, {
-        headers: { 'Content-Type': 'multipart/form-data' },
+        headers: { 'Content-Type': 'multipart/form-data', ...idempotencyHeaders(clientRequestId) },
       });
       const data = res.data;
       if (!data?.token) throw new Error('no token');
-      setCustomerPhone(phone.trim());
+      attempt.rotate();
+      trackEvent('order_created', { service: 'photo' });
+      setCustomerPhone(normalizedPhone);
       setCurrentJob(data.token, data.jobId);
       if (data.orderId) {
         router.push(`/checkout?orderId=${encodeURIComponent(data.orderId)}&token=${encodeURIComponent(data.token)}`);
@@ -232,20 +251,21 @@ function PhotoStudioContent() {
     } catch {
       setError('অর্ডার জমা দিতে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
     } finally {
+      attempt.unlock();
       setSubmitting(false);
     }
   };
 
   if (completed) {
     return (
-      <TokenSuccessScreen token={completed.token} phone={phone} kioskId={kioskId}
+      <TokenSuccessScreen token={completed.token} phone={normalizePhone(phone)} kioskId={kioskId}
         title="ছবির অর্ডার নিশ্চিত হয়েছে!" subtitle="আপনার ছবি প্রিন্টের জন্য তৈরি হচ্ছে"
         totalAmount={completed.totalAmount} jobType="photo" />
     );
   }
 
-  const phoneOk = /^01[3-9]\d{8}$/.test(phone.trim());
-  const orderDisabledReason = !phoneOk ? 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন' : '';
+  const phoneOk = isBdPhone(phone);
+  const orderDisabledReason = !phoneOk ? 'সঠিক মোবাইল নম্বর দিন (01 দিয়ে শুরু, +880-ও চলবে)' : '';
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-6">

@@ -1,10 +1,18 @@
 'use client';
-import { Suspense } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
+import { trackEvent } from '@/lib/analytics';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { XCircle } from 'lucide-react';
 function Fail() {
   const p = useSearchParams(); const router = useRouter();
   const orderId = p.get('orderId') ?? p.get('order_id') ?? '';
+  const tracked = useRef(false);
+  useEffect(() => {
+    if (!tracked.current) {
+      tracked.current = true;
+      trackEvent('payment_fail', { reason: 'gateway_return' });
+    }
+  }, []);
   return (
     <div className="mx-auto w-full max-w-md px-4 py-10 text-center">
       <div className="glass-card p-8">

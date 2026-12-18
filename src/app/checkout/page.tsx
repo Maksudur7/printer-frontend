@@ -9,6 +9,7 @@ import { formatBdt, usePricing } from '@/lib/pricing';
 import type { Order, PaymentMethod } from '@/lib/types';
 import PaymentMethodSelect, { toCheckoutMethod } from '@/components/PaymentMethodSelect';
 import { useOrderStore } from '@/store/useOrderStore';
+import { useOrderAttempt } from '@/lib/idempotency';
 
 function Skeleton() {
   return (
@@ -35,6 +36,9 @@ function CheckoutContent() {
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState('');
   const [cashPending, setCashPending] = useState(false);
+  // One idempotency key per (order, method) payment attempt: retry
+  // reuses it, switching method is a new attempt with a fresh key.
+  const attempt = useOrderAttempt();
   // Shop's active payment methods (cash first); null = show all.
   // Pricing failure never blocks paying the server order total.
   const { paymentMethods } = usePricing();
@@ -67,6 +71,7 @@ function CheckoutContent() {
 
   const handlePay = async () => {
     if (!effectiveSelected || paying) return;
+    if (!attempt.lock()) return; // double-tap guard (state lags a tick)
     setPaying(true); setPayError('');
     try {
       // Re-fetch the server total right before paying: if it changed
@@ -86,13 +91,18 @@ function CheckoutContent() {
         setOrder(fresh);
         return;
       }
-      const result = await startPayment(orderId, effectiveSelected);
-      if (result.kind === 'redirect') { window.location.href = result.url; return; }
-      if (result.kind === 'cash_pending') { setCashPending(true); return; }
+      const result = await startPayment(
+        orderId,
+        effectiveSelected,
+        // Amount in the signature: a changed total is a new attempt.
+        attempt.keyFor(`${orderId}:${effectiveSelected}:${Number(fresh.totalAmount)}`),
+      );
+      if (result.kind === 'redirect') { attempt.rotate(); window.location.href = result.url; return; }
+      if (result.kind === 'cash_pending') { attempt.rotate(); setCashPending(true); return; }
       setPayError(result.message);
     } catch {
       setPayError('পেমেন্ট শুরু করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
-    } finally { setPaying(false); }
+    } finally { attempt.unlock(); setPaying(false); }
   };
 
   if (loading) return <Skeleton />;

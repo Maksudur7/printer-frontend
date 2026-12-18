@@ -310,7 +310,7 @@ export default function SettingsPage() {
           type="button"
           aria-label="সেটিংস আবার লোড করুন"
           onClick={fetchAll}
-          className="glass-panel p-4 transition-all hover:bg-white/40"
+          className="glass-panel p-4 transition-all hover:bg-ink-50"
         >
           <RefreshCw size={20} aria-hidden />
         </button>
@@ -499,7 +499,7 @@ export default function SettingsPage() {
             </div>
           </div>
           {banner.enabled && banner.title.trim() && (
-            <div aria-label="ব্যানারের প্রিভিউ" className="rounded-3xl bg-gradient-to-r from-primary to-primary-dark p-5 text-white">
+            <div aria-label="ব্যানারের প্রিভিউ" className="rounded-2xl bg-primary p-5 text-white">
               <p className="text-xl font-black">{banner.title}</p>
               {banner.subtitle && <p className="mt-1 font-medium">{banner.subtitle}</p>}
             </div>
@@ -532,7 +532,7 @@ export default function SettingsPage() {
           type="button"
           onClick={handleSave}
           disabled={saving || !!loadError || !services}
-          className="btn-primary flex w-full items-center justify-center gap-3 py-5 shadow-xl shadow-primary/10 disabled:opacity-50"
+          className="btn-primary flex w-full items-center justify-center gap-3 py-5 shadow-lg  disabled:opacity-50"
         >
           {saving ? <RefreshCw className="animate-spin" aria-hidden /> : <Save size={20} aria-hidden />}
           {saving ? 'সংরক্ষণ হচ্ছে…' : 'সব সেটিংস সংরক্ষণ করুন'}

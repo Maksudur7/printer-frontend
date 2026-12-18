@@ -73,9 +73,13 @@ export default function OtpVerify({
           <label className="block font-black" htmlFor="otp-code">৬ ডিজিটের কোড</label>
           <input
             id="otp-code"
+            type="text"
             inputMode="numeric"
+            pattern="[0-9]*"
             autoComplete="one-time-code"
             maxLength={6}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'otp-error' : undefined}
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
             onKeyDown={(e) => e.key === 'Enter' && code.length === 6 && verify()}
@@ -97,7 +101,7 @@ export default function OtpVerify({
         </div>
       )}
       {error && (
-        <p role="alert" className="mt-3 rounded-2xl bg-red-100 p-3 text-sm font-bold text-red-800">
+        <p id="otp-error" role="alert" className="mt-3 rounded-2xl bg-red-100 p-3 text-sm font-bold text-red-800">
           {error}
         </p>
       )}

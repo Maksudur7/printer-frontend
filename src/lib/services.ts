@@ -26,7 +26,7 @@ export interface ServiceItem {
   title: string;
   subtitle: string;
   badge: string;
-  /** Home-grid gradient classes. */
+  /** Home-grid icon-chip tint classes (soft tint, no gradient fill). */
   color: string;
   shadow: string;
   textClass?: string;
@@ -46,7 +46,7 @@ export const SERVICES: ServiceItem[] = [
     title: 'AI ফটো স্টুডিও',
     subtitle: 'পাসপোর্ট · NID',
     badge: 'AI দিয়ে তৈরি',
-    color: 'from-primary via-primary-dark to-primary-dark',
+    color: 'bg-primary/10 text-primary-dark',
     shadow: 'shadow-primary/25',
     accent: 'orange',
     drawerOrder: 2,
@@ -58,7 +58,7 @@ export const SERVICES: ServiceItem[] = [
     title: 'ডিজাইন স্টুডিও',
     subtitle: 'কার্ড · ব্যানার · আইডি',
     badge: 'ডিজাইন',
-    color: 'from-accent via-accent to-accent',
+    color: 'bg-accent/15 text-accent-dark',
     shadow: 'shadow-accent/25',
     textClass: 'text-text-dark',
     accent: 'primary',
@@ -71,7 +71,7 @@ export const SERVICES: ServiceItem[] = [
     title: 'ডকুমেন্ট সার্ভিস',
     subtitle: 'CV · দলিল',
     badge: 'CV ও দলিল',
-    color: 'from-primary via-primary to-primary-dark',
+    color: 'bg-primary/10 text-primary-dark',
     shadow: 'shadow-primary/25',
     accent: 'primary',
     drawerOrder: 4,
@@ -83,7 +83,7 @@ export const SERVICES: ServiceItem[] = [
     title: 'ফাইল প্রিন্ট',
     subtitle: 'PDF · ছবি',
     badge: 'সরাসরি আপলোড',
-    color: 'from-text-dark via-primary-dark to-primary-dark',
+    color: 'bg-ink-100 text-ink-800',
     shadow: 'shadow-text-dark/25',
     accent: 'primary',
     drawerOrder: 1,
@@ -95,7 +95,7 @@ export const SERVICES: ServiceItem[] = [
     title: 'টেমপ্লেট',
     subtitle: 'আবেদন · চিঠি · দলিল',
     badge: 'তথ্য বসালেই তৈরি',
-    color: 'from-accent via-accent to-secondary',
+    color: 'bg-accent/15 text-accent-dark',
     shadow: 'shadow-accent/25',
     textClass: 'text-text-dark',
     accent: 'primary',
@@ -109,7 +109,7 @@ export const SERVICES: ServiceItem[] = [
     title: 'পুরনো কাজ খোঁজুন',
     subtitle: 'টোকেন / মোবাইল',
     badge: 'আবার প্রিন্ট',
-    color: 'from-primary-dark via-primary to-primary',
+    color: 'bg-primary/10 text-primary-dark',
     shadow: 'shadow-primary/25',
     accent: 'orange',
     drawerOrder: 6,
@@ -121,7 +121,7 @@ export const SERVICES: ServiceItem[] = [
     title: 'অর্ডার দেখুন',
     subtitle: 'প্রিন্টের অবস্থা',
     badge: 'অবস্থা দেখুন',
-    color: 'from-primary-dark via-primary to-primary',
+    color: 'bg-primary/10 text-primary-dark',
     shadow: 'shadow-accent/25',
     accent: 'primary',
     drawerOrder: 7,

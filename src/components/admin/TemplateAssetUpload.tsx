@@ -188,7 +188,7 @@ export default function TemplateAssetUpload({
       <button
         type="button"
         onClick={() => fileRef.current?.click()}
-        className="flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-3xl border-2 border-dashed border-primary/40 bg-white/60 p-4 font-black text-primary-dark transition hover:bg-white"
+        className="flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-primary/40 bg-white/60 p-4 font-black text-primary-dark transition hover:bg-white"
       >
         <UploadCloud className="h-8 w-8" aria-hidden />
         {file ? file.name : 'PNG / JPG / PDF / SVG / HTML / JSON ফাইল বেছে নিন'}
@@ -200,7 +200,7 @@ export default function TemplateAssetUpload({
       </button>
 
       {file && previewUrl && (
-        <div aria-label="ফাইলের প্রিভিউ" className="overflow-hidden rounded-3xl border border-white/70 bg-white">
+        <div aria-label="ফাইলের প্রিভিউ" className="overflow-hidden rounded-2xl border border-white/70 bg-white">
           {(kind === 'image' || kind === 'svg') && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={previewUrl} alt="আপলোড করা ডিজাইনের প্রিভিউ" className="mx-auto max-h-96 object-contain" />

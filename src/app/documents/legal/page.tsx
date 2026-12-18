@@ -229,7 +229,7 @@ function LegalDeedContent() {
         {/* Left Inputs Column */}
         <div className="lg:col-span-7 space-y-4">
           {/* 1st Party */}
-          <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
+          <div className="glass-card p-6 rounded-2xl border-white/80 shadow-glass space-y-4">
             <h2 className="text-sm font-black text-primary-dark uppercase tracking-wide flex items-center gap-1.5">
               <User className="w-4 h-4" />
               <span>১ম পক্ষ ({selectedType === 'MONEY_LOAN' ? 'পাওনাদার' : 'মালিক'}):</span>
@@ -275,7 +275,7 @@ function LegalDeedContent() {
           </div>
 
           {/* 2nd Party */}
-          <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
+          <div className="glass-card p-6 rounded-2xl border-white/80 shadow-glass space-y-4">
             <h2 className="text-sm font-black text-primary-dark uppercase tracking-wide flex items-center gap-1.5">
               <User className="w-4 h-4" />
               <span>২য় পক্ষ ({selectedType === 'MONEY_LOAN' ? 'দেনাদার' : 'ভাড়াটিয়া'}):</span>
@@ -321,7 +321,7 @@ function LegalDeedContent() {
           </div>
 
           {/* Financial Terms */}
-          <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
+          <div className="glass-card p-6 rounded-2xl border-white/80 shadow-glass space-y-4">
             <h2 className="text-sm font-black text-primary-dark uppercase tracking-wide flex items-center gap-1.5">
               <Scale className="w-4 h-4" />
               <span>শর্ত ও আর্থিক বিবরণ:</span>
@@ -360,7 +360,7 @@ function LegalDeedContent() {
 
         {/* Right Column: Simulated Stamp Deed Paper Preview & Print Submit */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="bg-amber-50/90 text-ink-900 rounded-3xl p-6 shadow-glass border-2 border-amber-200/80 min-h-[460px] text-xs font-serif leading-relaxed">
+          <div className="bg-amber-50/90 text-ink-900 rounded-2xl p-6 shadow-glass border-2 border-amber-200/80 min-h-[460px] text-xs font-serif leading-relaxed">
             {/* Top Space for 300 Tk Govt Stamp */}
             <div className="w-full h-24 border-2 border-dashed border-amber-400 bg-amber-100/60 rounded-2xl flex flex-col items-center justify-center text-center p-2 mb-4">
               <Stamp className="w-6 h-6 text-amber-700 mb-1" />
@@ -404,7 +404,7 @@ function LegalDeedContent() {
           </div>
 
           {/* Print Order Card */}
-          <div className="glass-card p-6 rounded-3xl border-white/80 shadow-glass space-y-4">
+          <div className="glass-card p-6 rounded-2xl border-white/80 shadow-glass space-y-4">
             <div className="flex items-center justify-between text-xs">
               <span className="text-text-dark font-bold">কপি:</span>
               <div className="flex items-center gap-2">

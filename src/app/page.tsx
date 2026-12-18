@@ -44,13 +44,13 @@ function ServiceGrid({ deviceId }: { deviceId?: string | null }) {
     <div className="grid grid-cols-2 gap-3 text-left">
       {visible.map((s) => {
         const Icon = s.icon;
-        const textClass = s.textClass ?? 'text-white';
+        
         const feature = SERVICE_FEATURE[s.id];
         const locked = shopLocked || (feature ? lockedFeatures.includes(feature) : false);
-        const cardClass = `flex min-h-28 flex-col justify-between rounded-2xl bg-gradient-to-br p-4 shadow-sm transition ${s.spanHome ? 'col-span-2' : ''} ${s.color} ${textClass}`;
+        const cardClass = `flex min-h-28 flex-col justify-between rounded-xl border border-ink-100 bg-white p-4 shadow-sm transition ${s.spanHome ? 'col-span-2' : ''}`;
         const inner = (
           <>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20">
+            <span className={`flex h-10 w-10 items-center justify-center rounded-lg ${s.color}`}>
               <Icon className="h-5 w-5" aria-hidden />
             </span>
             <div>
@@ -69,7 +69,7 @@ function ServiceGrid({ deviceId }: { deviceId?: string | null }) {
           <Link
             key={s.id}
             href={deviceId ? `${s.href}?kiosk=${encodeURIComponent(deviceId)}` : s.href}
-            className={`${cardClass} hover:brightness-[1.03] active:scale-[0.98]`}
+            className={`${cardClass} hover:border-ink-200 hover:bg-ink-50 active:scale-[0.98]`}
           >
             {inner}
           </Link>
@@ -86,7 +86,7 @@ function HomeBanner() {
   return (
     <section
       aria-label="বিশেষ অফার"
-      className="mb-5 rounded-3xl bg-gradient-to-r from-primary via-primary-dark to-primary-dark p-5 text-left text-white shadow-sm"
+      className="mb-5 rounded-xl bg-primary p-5 text-left text-white shadow-sm"
     >
       <p className="text-xl font-black leading-tight">{banner.title}</p>
       {banner.subtitle && <p className="mt-1 font-medium">{banner.subtitle}</p>}
@@ -153,7 +153,7 @@ function LandingContent() {
         animate={{ opacity: 1, scale: 1 }}
         className="w-full max-w-md mx-auto px-6 py-12"
       >
-        <div className="glass-card p-10 text-center border-red-200/60 shadow-red-500/10">
+        <div className="glass-card p-10 text-center border-red-200/60 ">
           <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
             <AlertTriangle size={40} className="text-red-600" />
           </div>
@@ -182,11 +182,11 @@ function LandingContent() {
       className="w-full max-w-xl mx-auto px-4 py-6 sm:py-10"
     >
       <div className="glass-card overflow-hidden p-5 sm:p-8">
-        <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-primary via-secondary to-primary" />
+        
 
         <div className="flex items-center justify-between mb-4">
           <StatusBadge status={kiosk?.status ?? 'OFFLINE'} />
-          <span className="text-xs font-mono font-bold bg-white/60 px-3 py-1 rounded-full text-ink-700 border border-ink-300">
+          <span className="text-xs font-mono font-bold bg-white px-3 py-1 rounded-md text-ink-700 border border-ink-300">
             ID: {deviceId}
           </span>
         </div>
@@ -195,7 +195,7 @@ function LandingContent() {
         <h1 className="mb-4 text-2xl font-extrabold tracking-tight sm:text-3xl">প্রিন্টের জন্য প্রস্তুত</h1>
 
         {kiosk && (
-          <div className="mb-5 flex items-center justify-between rounded-2xl bg-white/60 px-4 py-3 text-left">
+          <div className="mb-5 flex items-center justify-between rounded-lg bg-ink-50 px-4 py-3 text-left">
             <p className="text-base font-extrabold text-text-dark">
               {kiosk.name}
             </p>

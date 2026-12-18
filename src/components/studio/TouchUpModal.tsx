@@ -372,7 +372,7 @@ export default function TouchUpModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/90 p-2 backdrop-blur-sm sm:p-4" role="dialog" aria-modal="true" aria-label="ছবির কিনারা ঠিক করুন">
-      <div className="bg-ink-900 border border-ink-700 rounded-2xl w-full max-w-5xl max-h-[94vh] flex flex-col overflow-hidden shadow-2xl">
+      <div className="bg-ink-900 border border-ink-700 rounded-2xl w-full max-w-5xl max-h-[94vh] flex flex-col overflow-hidden shadow-lg">
         {/* Header */}
         <div className="px-5 py-3.5 border-b border-ink-800 flex items-center justify-between bg-ink-900/95">
           <div className="flex items-center gap-3">
@@ -539,7 +539,7 @@ export default function TouchUpModal({
 
         {/* Canvas Workspace */}
         <div className="flex-1 overflow-auto bg-ink-950 p-6 flex items-center justify-center gap-6">
-          <div className="relative inline-block shadow-2xl border border-ink-700 rounded-lg overflow-hidden select-none">
+          <div className="relative inline-block shadow-lg border border-ink-700 rounded-lg overflow-hidden select-none">
             <canvas
               ref={displayCanvasRef}
               width={width}

@@ -4,14 +4,14 @@
   --color-primary: #468432; /* Forest Green — white text on it: 4.56:1 */
   --color-primary-dark: #2f5d21; /* hover / small green text on yellow: 6.65:1 */
   --color-secondary: #9ad872; /* Lime Green — dark text on it: 8.64:1 */
-  --color-secondary-soft: #d4f0a0;
-  --color-background: #ffef91; /* Pastel Yellow */
-  --color-background-soft: #fdf6b2;
+  --color-secondary-soft: #e3f2d8;
+  --color-background: #f6f7f4; /* flat neutral page bg (design system: no coloured section bg) */
+  --color-background-soft: #eef2ea;
   --color-accent: #ffa02e; /* Vibrant Orange — dark text on it: 7.16:1 (never white: 2.03:1) */
   --color-accent-dark: #9a5700; /* orange text on light bg: 5.62:1 on white */
   --color-text-dark: #1a2e0d; /* Near-black green */
   --color-white: #ffffff;
-  --color-surface: rgba(255, 255, 255, 0.4);
+  --color-surface: #ffffff;
   /* Green-tinted neutral scale (replaces slate/gray/zinc off-brand grays,
      same lightness steps so contrast is preserved). */
   --color-ink-50: #f4f7f0;
@@ -26,7 +26,18 @@
   --color-ink-900: #1e2b1d;
   --color-ink-950: #121d11;
 
-  --shadow-glass: 0 1px 2px rgba(26,46,13,.06), 0 8px 24px -12px rgba(70,132,50,.25);
+  --shadow-glass: 0 1px 2px rgba(26,46,13,.05);
+  /* Radius scale (DESIGN_SYSTEM.md): small, place-dependent.
+     Overrides Tailwind defaults so every rounded-* shrinks consistently:
+     buttons/inputs lg=8, cards xl=10, large/modal 2xl=12, pill only full. */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+  --radius-3xl: 12px;
+  --radius-4xl: 12px;
   --font-sans: var(--font-hind), var(--font-outfit), -apple-system, BlinkMacSystemFont,
     "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
@@ -41,7 +52,7 @@ body {
 }
 
 body {
-  background: linear-gradient(180deg, #fff8c9 0%, var(--color-background-soft) 320px, #fdfbe8 100%);
+  background: var(--color-background);
   color: var(--color-text-dark);
   /* Hind Siliguri first: proper Bengali glyphs + conjuncts; Outfit is latin-only. */
   font-family: var(--font-sans);
@@ -64,11 +75,11 @@ h1, h2, h3, h4, h5, h6 {
   /* ── Shared surfaces ─────────────────────────────────────────────── */
   .card,
   .glass-card {
-    @apply bg-white/70 border border-white/80 rounded-2xl shadow-glass;
+    @apply bg-white border border-ink-100 rounded-xl shadow-glass;
   }
 
   .glass-panel {
-    @apply bg-white/50 border border-white/70 rounded-2xl;
+    @apply bg-white border border-ink-100 rounded-xl;
   }
 
   .page-title {
@@ -80,16 +91,16 @@ h1, h2, h3, h4, h5, h6 {
   }
 
   .badge {
-    @apply inline-flex items-center gap-1.5 rounded-full bg-[var(--color-secondary)]/30 border border-white/60 px-3 py-1 text-xs font-bold text-[var(--color-text-dark)];
+    @apply inline-flex items-center gap-1.5 rounded-md bg-[var(--color-secondary)]/25 border border-ink-100 px-2.5 py-1 text-xs font-bold text-[var(--color-text-dark)];
   }
 
   .empty-state {
-    @apply bg-white/70 border border-white/80 rounded-2xl shadow-glass p-8 text-center;
+    @apply bg-white border border-ink-100 rounded-xl shadow-glass p-8 text-center;
   }
 
   /* Bottom action bar (checkout etc.): always clear of the home indicator. */
   .sticky-action-bar {
-    @apply fixed inset-x-0 bottom-0 z-40 border-t border-white/60 bg-[var(--color-background)]/95 px-4 pt-3 backdrop-blur;
+    @apply fixed inset-x-0 bottom-0 z-40 border-t border-ink-100 bg-white px-4 pt-3;
     padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
   }
 
@@ -100,29 +111,29 @@ h1, h2, h3, h4, h5, h6 {
 
   /* ── Buttons: ≥48px touch, no uppercase/tracking (Bengali), AA contrast ── */
   .btn-primary {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 text-[15px] font-bold text-white shadow-sm transition hover:bg-[var(--color-primary-dark)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[var(--color-primary)] px-5 text-[15px] font-bold text-white shadow-sm transition hover:bg-[var(--color-primary-dark)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none;
   }
 
   .btn-accent {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--color-accent)] px-5 text-[15px] font-bold text-[var(--color-text-dark)] shadow-sm transition hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[var(--color-accent)] px-5 text-[15px] font-bold text-[var(--color-text-dark)] shadow-sm transition hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none;
   }
 
   .btn-secondary {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--color-secondary)] px-5 text-[15px] font-bold text-[var(--color-text-dark)] transition hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[var(--color-secondary)] px-5 text-[15px] font-bold text-[var(--color-text-dark)] transition hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .btn-ghost {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/80 bg-white/70 px-5 text-[15px] font-bold text-[var(--color-text-dark)] transition hover:bg-white/80 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-ink-200 bg-white px-5 text-[15px] font-bold text-[var(--color-text-dark)] transition hover:bg-ink-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .btn-lg { @apply min-h-14 text-base; }
-  .chip { @apply inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/80 bg-white/70 px-4 text-sm font-bold text-[var(--color-text-dark)] transition active:scale-[0.98]; }
+  .chip { @apply inline-flex min-h-11 items-center gap-1.5 rounded-full border border-ink-200 bg-white px-4 text-sm font-bold text-[var(--color-text-dark)] transition active:scale-[0.98]; }
   .chip-active { @apply border-transparent bg-[var(--color-primary)] text-white; }
 
   /* ── Forms ───────────────────────────────────────────────────────── */
   /* 16px font stops iOS Safari auto-zoom on focus; 48px min height = touch. */
   .input-field {
-    @apply min-h-12 w-full rounded-xl border border-ink-200 bg-white px-4 py-3 text-base font-medium text-[var(--color-text-dark)] outline-none transition focus:border-[var(--color-primary)] focus:bg-white/90;
+    @apply min-h-12 w-full rounded-lg border border-ink-200 bg-white px-4 py-3 text-base font-medium text-[var(--color-text-dark)] outline-none transition focus:border-[var(--color-primary)] ;
   }
 
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
@@ -148,7 +159,7 @@ h1, h2, h3, h4, h5, h6 {
 /* Scrollbar */
 ::-webkit-scrollbar { width: 10px; }
 ::-webkit-scrollbar-track { background: var(--color-background); }
-::-webkit-scrollbar-thumb { background: var(--color-primary); border-radius: 10px; border: 3px solid var(--color-background); }
+::-webkit-scrollbar-thumb { background: var(--color-primary); border-radius: 6px; border: 3px solid var(--color-background); }
 
 /* Selection */
 ::selection { background: var(--color-primary); color: white; }

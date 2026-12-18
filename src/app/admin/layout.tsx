@@ -78,6 +78,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     setMobileNavOpen(false);
   }, [pathname]);
 
+  // Mobile drawer: lock page scroll + close on Escape while open.
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMobileNavOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
+  }, [mobileNavOpen]);
+
   const isAuthPage = pathname?.startsWith('/admin/login') || pathname?.startsWith('/admin/register') || pathname?.startsWith('/admin/pending');
 
   useEffect(() => {
@@ -153,10 +163,32 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </header>
 
         {mobileNavOpen && (
-          <nav aria-label="অ্যাডমিন মেনু" className="space-y-2 border-b border-white/60 bg-white/60 p-4 backdrop-blur-2xl lg:hidden">
-            <AdminNav pathname={pathname} onNavigate={(href) => router.push(href)}
-              onLogout={() => { logout(); router.push('/admin/login'); }} />
-          </nav>
+          <div className="fixed inset-0 z-50 lg:hidden print:hidden" role="dialog" aria-modal="true" aria-label="অ্যাডমিন মেনু">
+            <button type="button" aria-label="মেনু বন্ধ করুন" onClick={() => setMobileNavOpen(false)}
+              className="absolute inset-0 h-full w-full cursor-default bg-black/40" />
+            <div className="absolute inset-y-0 left-0 flex w-[85vw] max-w-xs flex-col bg-[#fffdf0] shadow-2xl">
+              <div className="flex items-center justify-between border-b border-primary/10 p-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary shadow-lg shadow-primary/20">
+                    <Printer className="text-white" size={24} />
+                  </div>
+                  <div>
+                    <p className="text-lg font-extrabold leading-none tracking-tight">Smart<span className="text-primary-dark">Print</span></p>
+                    <p className="text-[11px] font-black opacity-70">অ্যাডমিন প্যানেল</p>
+                  </div>
+                </div>
+                <button type="button" aria-label="মেনু বন্ধ করুন" onClick={() => setMobileNavOpen(false)}
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-white/70">
+                  <X size={20} />
+                </button>
+              </div>
+              <nav aria-label="অ্যাডমিন মেনু" className="flex-1 space-y-1 overflow-y-auto p-3">
+                <AdminNav pathname={pathname}
+                  onNavigate={(href) => { setMobileNavOpen(false); router.push(href); }}
+                  onLogout={() => { setMobileNavOpen(false); logout(); router.push('/admin/login'); }} />
+              </nav>
+            </div>
+          </div>
         )}
 
         <div className="p-4 sm:p-8 min-w-0">

@@ -2,26 +2,40 @@
 
 import { Banknote, CreditCard, Smartphone, Wallet } from 'lucide-react';
 import type { PaymentMethod } from '@/lib/types';
+import type { ShopPaymentMethod } from '@/lib/pricing';
 
 // Cash FIRST: BD customers trust paying at the known shop; gateways
 // are the alternative, never the pushed default.
-const OPTIONS: { method: PaymentMethod; label: string; desc: string; Icon: typeof Wallet }[] = [
-  { method: 'CASH', label: 'দোকানে নগদ', desc: 'দোকানে টাকা দিয়ে নিশ্চিত করুন', Icon: Banknote },
-  { method: 'BKASH', label: 'বিকাশ', desc: 'bKash মোবাইল ওয়ালেট', Icon: Smartphone },
-  { method: 'NAGAD', label: 'নগদ', desc: 'Nagad মোবাইল ওয়ালেট', Icon: Wallet },
-  { method: 'SSLCOMMERZ', label: 'কার্ড / ব্যাংক', desc: 'Visa, MasterCard, ব্যাংক', Icon: CreditCard },
+const OPTIONS: {
+  method: PaymentMethod; shopMethod: ShopPaymentMethod;
+  label: string; desc: string; Icon: typeof Wallet;
+}[] = [
+  { method: 'CASH', shopMethod: 'CASH', label: 'দোকানে নগদ', desc: 'দোকানে টাকা দিয়ে নিশ্চিত করুন', Icon: Banknote },
+  { method: 'BKASH', shopMethod: 'BKASH', label: 'বিকাশ', desc: 'bKash মোবাইল ওয়ালেট', Icon: Smartphone },
+  { method: 'NAGAD', shopMethod: 'NAGAD', label: 'নগদ', desc: 'Nagad মোবাইল ওয়ালেট', Icon: Wallet },
+  { method: 'SSLCOMMERZ', shopMethod: 'CARD', label: 'কার্ড / ব্যাংক', desc: 'Visa, MasterCard, ব্যাংক', Icon: CreditCard },
 ];
 
+/** Checkout method for a shop method (CARD = gateway card/bank). */
+export const toCheckoutMethod = (m: ShopPaymentMethod): PaymentMethod =>
+  OPTIONS.find((o) => o.shopMethod === m)?.method ?? 'CASH';
+
 export default function PaymentMethodSelect({
-  selected, onSelect, disabled,
+  selected, onSelect, disabled, methods,
 }: {
   selected: PaymentMethod | null;
   onSelect: (m: PaymentMethod) => void;
   disabled?: boolean;
+  /** Shop's active methods (cash first). null/undefined/empty =
+   *  backend did not say -> show all, never block payment. */
+  methods?: ShopPaymentMethod[] | null;
 }) {
+  const options = methods && methods.length > 0
+    ? OPTIONS.filter((o) => methods.includes(o.shopMethod))
+    : OPTIONS;
   return (
     <div role="radiogroup" aria-label="পেমেন্ট মাধ্যম বেছে নিন" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      {OPTIONS.map(({ method, label, desc, Icon }) => (
+      {options.map(({ method, label, desc, Icon }) => (
         <button
           key={method} type="button" role="radio" aria-checked={selected === method}
           disabled={disabled} onClick={() => onSelect(method)}

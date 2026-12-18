@@ -7,6 +7,7 @@ import { X, Printer, ChevronRight, ShieldCheck } from 'lucide-react';
 import { useDrawerStore } from '@/store/useDrawerStore';
 import { useOrderStore } from '@/store/useOrderStore';
 import { DRAWER_SERVICES } from '@/lib/services';
+import { useSiteConfig, type ServiceKey } from '@/lib/siteConfig';
 
 export default function SidebarDrawer() {
   const isOpen = useDrawerStore((s) => s.isOpen);
@@ -43,8 +44,12 @@ export default function SidebarDrawer() {
     };
   }, [isOpen]);
 
-  // Same service list as the home grid: src/lib/services.ts
-  const navItems = DRAWER_SERVICES;
+  // Same service list as the home grid: src/lib/services.ts.
+  // Admin-disabled services are hidden here too (home always shows).
+  const { isEnabled } = useSiteConfig();
+  const navItems = DRAWER_SERVICES.filter(
+    (item) => item.id === 'home' || isEnabled(item.id as ServiceKey),
+  );
 
   const handleNavigate = (path: string) => {
     closeDrawer();

@@ -62,6 +62,8 @@ export interface Template {
   margins?: TemplateMargins;
   font?: string | null;
   active: boolean;
+  /** Pinned/featured in the customer gallery (admin toggle). */
+  featured?: boolean;
   version?: number;
   source?: string | null;
 }
@@ -170,6 +172,7 @@ export function normalizeTemplate(raw: unknown): Template {
     margins: (t.margins as TemplateMargins) ?? null,
     font: t.font != null ? String(t.font) : null,
     active: t.active === undefined ? true : Boolean(t.active),
+    featured: Boolean(t.featured ?? t.pinned ?? t.isFeatured),
     version: typeof t.version === 'number' ? t.version : undefined,
     source: t.source != null ? String(t.source) : null,
   };
@@ -382,6 +385,66 @@ export async function duplicateTemplate(id: string): Promise<Template> {
   const res = await apiClient.post(
     `/v1/templates/${encodeURIComponent(id)}/duplicate`,
   );
+  const raw = (res.data ?? {}) as Record<string, unknown>;
+  return normalizeTemplate(raw.data ?? raw.template ?? raw);
+}
+
+/**
+ * Pin/unpin a template as featured (featured templates list first
+ * in the customer gallery).
+ */
+export async function setTemplateFeatured(
+  id: string,
+  featured: boolean,
+): Promise<void> {
+  // Exact contract: PATCH /v1/templates/:id/featured { featured }
+  await apiClient.patch(`/v1/templates/${encodeURIComponent(id)}/featured`, {
+    featured,
+  });
+}
+
+export interface TemplateAssetUpload {
+  file: File;
+  title: string;
+  slug: string;
+  category: string;
+  subcategory: string;
+  language: string;
+  description: string;
+  paper: string;
+  orientation: string;
+  fields: TemplateField[];
+  active: boolean;
+  featured: boolean;
+}
+
+/**
+ * Upload a design asset (PNG/JPG/PDF/SVG/HTML/JSON exported from
+ * Figma/Canva) as a template: POST /v1/templates/upload multipart
+ * (file + title + category + paper + fields + ...).
+ */
+export async function uploadTemplateAsset(
+  input: TemplateAssetUpload,
+): Promise<Template> {
+  const form = new FormData();
+  form.append('file', input.file);
+  form.append('title', input.title);
+  form.append('slug', input.slug);
+  form.append('category', input.category);
+  form.append('subcategory', input.subcategory);
+  form.append('language', input.language);
+  form.append('description', input.description);
+  form.append('paper', input.paper);
+  form.append('orientation', input.orientation);
+  form.append('fields', JSON.stringify(input.fields));
+  form.append('active', String(input.active));
+  form.append('featured', String(input.featured));
+
+  // Exact contract: POST /v1/templates/upload (multipart)
+  const res = await apiClient.post('/v1/templates/upload', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 120_000,
+  });
   const raw = (res.data ?? {}) as Record<string, unknown>;
   return normalizeTemplate(raw.data ?? raw.template ?? raw);
 }

@@ -257,7 +257,7 @@ function UploadContent() {
           <div className="w-24 h-24 rounded-[2rem] bg-accent/10 flex items-center justify-center mx-auto mb-6">
             <QrCode size={48} className="text-accent-dark" />
           </div>
-          <h2 className="text-3xl font-black uppercase mb-3">স্ক্যান আবশ্যক</h2>
+          <h2 className="page-title">স্ক্যান আবশ্যক</h2>
           <p className="text-sm opacity-70 mb-8 font-bold leading-relaxed">
             প্রিন্ট শুরু করতে অনুগ্রহ করে কিয়স্কে প্রদর্শিত QR কোডটি স্ক্যান করুন।
           </p>
@@ -273,11 +273,11 @@ function UploadContent() {
     <div className="w-full max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
       {/* ── Page Header ── */}
       <div className="text-center mb-8">
-        <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tighter mb-2">
-          ডকুমেন্ট আপলোড ও <span className="text-accent-dark">প্রিন্ট</span>
+        <h1 className="page-title">
+          ফাইল প্রিন্ট
         </h1>
         <p className="text-sm font-bold text-text-dark/75">
-          ১. ফাইল দিন → ২. কাগজ ও রঙ বেছে নিন → ৩. দাম দেখে পেমেন্ট করুন
+          
         </p>
       </div>
 
@@ -369,9 +369,6 @@ function UploadContent() {
               <div className="w-16 h-16 sm:w-20 sm:h-20 bg-white/70 rounded-full flex items-center justify-center mx-auto mb-4 shadow-md text-primary-dark">
                 <UploadCloud size={38} />
               </div>
-              <p className="text-lg sm:text-xl font-black text-text-dark mb-1">
-                ফাইল বেছে নিন
-              </p>
               <p className="text-sm font-bold text-text-dark/75">
                 PDF, JPG, PNG, WEBP, iPhone HEIC (সর্বোচ্চ 50MB)
               </p>
@@ -657,16 +654,17 @@ function UploadContent() {
           <div className="flex flex-col md:flex-row items-center justify-between gap-6">
             <div>
               <p className="text-xs font-black uppercase opacity-70 mb-1">
-                মোট প্রদেয় বিল
+                মোট
               </p>
               <div className="flex items-baseline gap-2">
-                <span className="text-4xl sm:text-5xl font-black text-primary-dark tracking-tighter">
+                <span className="text-4xl font-black leading-none text-primary-dark sm:text-5xl">
                   {total === null ? (pricingError ? 'দাম জানা যাচ্ছে না' : 'দাম লোড হচ্ছে…') : formatBdt(total)}
                 </span>
               </div>
               <p className="text-xs font-bold text-text-dark/75 mt-1">
                 কাগজ: {selectedPaper.name} • {orientation === 'PORTRAIT' ? 'লম্বালম্বি' : 'আড়াআড়ি'} • {copyCount} কপি • {pageCount} পৃষ্ঠা
               </p>
+              <p className="mt-1 font-bold text-primary-dark">ভুল প্রিন্ট হলে ফ্রি আবার প্রিন্ট। দোকানে নগদেও দেওয়া যাবে।</p>
             </div>
 
             <div className="mb-4">
@@ -686,7 +684,7 @@ function UploadContent() {
               ) : (
                 <span className="flex items-center gap-2">
                   <Printer size={24} />
-                  <span>পেমেন্ট ও প্রিন্ট করুন</span>
+                  <span>পেমেন্ট করুন</span>
                   <ArrowRight size={24} />
                 </span>
               )}

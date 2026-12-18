@@ -231,7 +231,7 @@ function TemplateUseContent() {
   if (notFound) {
     return (
       <div className="mx-auto w-full max-w-2xl px-4 py-10">
-        <BackLink href={galleryHref} label="টেমপ্লেট লাইব্রেরিতে ফিরুন" />
+        <BackLink href={galleryHref} label="টেমপ্লেটতে ফিরুন" />
         <div className="mt-6">
           <EmptyState
             title="এই টেমপ্লেটটি পাওয়া যায়নি"
@@ -249,7 +249,7 @@ function TemplateUseContent() {
   if (loadError || !template) {
     return (
       <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-10">
-        <BackLink href={galleryHref} label="টেমপ্লেট লাইব্রেরিতে ফিরুন" />
+        <BackLink href={galleryHref} label="টেমপ্লেটতে ফিরুন" />
         <ErrorNotice>{loadError || 'টেমপ্লেট লোড করা যাচ্ছে না।'}</ErrorNotice>
         <div className="text-center">
           <button
@@ -331,7 +331,7 @@ function TemplateUseContent() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-40 pt-6 sm:px-6 sm:pt-10">
-      <BackLink href={galleryHref} label="টেমপ্লেট লাইব্রেরিতে ফিরুন" />
+      <BackLink href={galleryHref} label="টেমপ্লেটতে ফিরুন" />
 
       <div className="mb-6 mt-4 text-center">
         <div className="mb-2 flex flex-wrap justify-center gap-1.5">
@@ -350,7 +350,6 @@ function TemplateUseContent() {
           </p>
         )}
         <p className="mt-2 text-sm font-bold text-text-dark/75">
-          ১. তথ্য লিখুন → ২. প্রিভিউ দেখুন → ৩. দোকানে অর্ডার করুন বা সরাসরি প্রিন্ট করুন
         </p>
       </div>
 
@@ -366,10 +365,10 @@ function TemplateUseContent() {
           )}
 
           <div className="border-t border-white/60 pt-4">
-            <h2 className="section-title mb-3">প্রিন্টের সেটিংস</h2>
+            <h2 className="section-title mb-3">প্রিন্ট</h2>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="template-copies" className="field-label">কপি সংখ্যা</label>
+                <label htmlFor="template-copies" className="field-label">কপি</label>
                 <input
                   id="template-copies"
                   type="number"
@@ -408,7 +407,7 @@ function TemplateUseContent() {
             </div>
             <div className="mt-3">
               <label htmlFor="template-phone" className="field-label">
-                মোবাইল নম্বর (টোকেনের জন্য)
+                মোবাইল নম্বর *
               </label>
               <input
                 id="template-phone"
@@ -443,7 +442,7 @@ function TemplateUseContent() {
       <div className="sticky-action-bar">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-3">
           <div className="min-w-28">
-            <p className="text-xs font-bold text-text-dark/75">মোট দাম (দোকানে)</p>
+            <p className="text-xs font-bold text-text-dark/75">মোট</p>
             <p className="text-xl font-black text-text-dark">
               {totalPrice !== null
                 ? formatBdt(totalPrice)

@@ -52,7 +52,7 @@ export default function AdminDashboardPage() {
       });
     } catch (err) {
       console.error('Dashboard Fetch Error:', err);
-      setError('Failed to load dashboard statistics.');
+      setError('সারসংক্ষেপের তথ্য লোড করা যায়নি।');
     } finally {
       setLoading(false);
     }
@@ -68,30 +68,30 @@ export default function AdminDashboardPage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
         <Loader2 size={48} className="text-primary-dark animate-spin" />
-        <p className="text-sm font-black uppercase opacity-70">Connecting to Global Fleet...</p>
+        <p className="text-sm font-black uppercase opacity-70">তথ্য লোড হচ্ছে…</p>
       </div>
     );
   }
 
   const statCards = [
     { 
-      label: 'Total Revenue', 
+      label: 'মোট আয়', 
       value: `৳${data?.stats?.totalRevenue?.toLocaleString() || '0'}`, 
-      trend: 'Lifetime', 
+      trend: 'সব সময়ের', 
       isUp: true, 
       icon: CreditCard, color: 'bg-accent' 
     },
     { 
-      label: 'Fleet Status', 
+      label: 'মেশিনের অবস্থা', 
       value: `${data?.stats?.onlineCount || 0}/${data?.stats?.totalDevices || 0}`, 
-      trend: (data?.stats?.totalDevices || 0) === 0 ? 'No Devices' : 'Devices Online', 
+      trend: (data?.stats?.totalDevices || 0) === 0 ? 'মেশিন নেই' : 'মেশিন চালু আছে', 
       isUp: (data?.stats?.totalDevices || 0) > 0 && data?.stats?.onlineCount === data?.stats?.totalDevices, 
       icon: Printer, color: 'bg-primary' 
     },
     { 
-      label: 'System Alerts', 
+      label: 'সতর্কতা', 
       value: data?.stats?.errorCount || '0', 
-      trend: data?.stats?.errorCount === 0 ? 'Healthy' : 'Needs Attention', 
+      trend: data?.stats?.errorCount === 0 ? 'সব ঠিক আছে' : 'দেখা দরকার', 
       isUp: data?.stats?.errorCount === 0, 
       icon: ShieldAlert, color: 'bg-accent' 
     },
@@ -101,23 +101,23 @@ export default function AdminDashboardPage() {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-black uppercase tracking-tighter">অ্যাডমিন <span className="text-primary-dark">সারসংক্ষেপ</span></h1>
-          <p className="text-[11px] font-black uppercase opacity-70">Full Real-Time Synchronization</p>
+          <h1 className="page-title">অ্যাডমিন <span className="text-primary-dark">সারসংক্ষেপ</span></h1>
+          <p className="text-[11px] font-black uppercase opacity-70">সরাসরি হালনাগাদ তথ্য</p>
         </div>
         <button 
           onClick={fetchDashboardData}
           className="p-3 glass-panel hover:bg-white/40 transition-all flex items-center gap-2 text-[11px] font-black uppercase"
         >
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-          {loading ? 'Refreshing...' : 'Live Sync'}
+          {loading ? 'হালনাগাদ হচ্ছে…' : 'এখনই হালনাগাদ'}
         </button>
       </div>
 
       {error && (
         <div role="alert" className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold flex items-center justify-between gap-3">
-          <span>{error} Showing last known data, if any.</span>
+          <span>{error} আগের তথ্য থাকলে সেটাই দেখানো হচ্ছে।</span>
           <button type="button" onClick={fetchDashboardData} className="min-h-12 shrink-0 px-3 font-bold underline underline-offset-2">
-            Retry
+            আবার চেষ্টা করুন
           </button>
         </div>
       )}
@@ -145,7 +145,7 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
               <p className="text-[11px] font-black uppercase opacity-70 mb-1">{stat.label}</p>
-              <h3 className="text-3xl font-black tracking-tighter leading-none">{stat.value}</h3>
+              <h3 className="page-title">{stat.value}</h3>
             </motion.div>
           );
         })}
@@ -155,14 +155,14 @@ export default function AdminDashboardPage() {
         <div className="lg:col-span-2 glass-card p-8">
           <div className="flex items-center justify-between mb-8">
             <div>
-               <h2 className="text-2xl font-black uppercase tracking-tighter leading-none mb-1">দোকানগুলোর অবস্থা</h2>
-               <p className="text-[11px] font-black uppercase opacity-70">সরাসরি অবস্থা</p>
+               <h2 className="text-2xl font-extrabold tracking-tight leading-none mb-1">দোকানগুলোর অবস্থা</h2>
+               <p className="text-[11px] font-black opacity-70">সরাসরি অবস্থা</p>
             </div>
             <Link 
               href="/admin/kiosks"
               className="px-4 py-2 bg-white/40 border border-white/60 rounded-xl text-[11px] font-black uppercase hover:bg-white/60 transition-colors inline-block"
             >
-              Manage Fleet
+              মেশিন দেখুন
             </Link>
           </div>
 
@@ -170,17 +170,17 @@ export default function AdminDashboardPage() {
             <table className="w-full text-left">
               <thead>
                 <tr className="border-b border-white/40">
-                  <th className="pb-4 text-[11px] font-black uppercase opacity-70">মেশিন</th>
-                  <th className="pb-4 text-[11px] font-black uppercase opacity-70">কাগজ</th>
-                  <th className="pb-4 text-[11px] font-black uppercase opacity-70">Ink</th>
-                  <th className="pb-4 text-[11px] font-black uppercase opacity-70">অবস্থা</th>
+                  <th className="pb-4 text-[11px] font-black opacity-70">মেশিন</th>
+                  <th className="pb-4 text-[11px] font-black opacity-70">কাগজ</th>
+                  <th className="pb-4 text-[11px] font-black uppercase opacity-70">কালি</th>
+                  <th className="pb-4 text-[11px] font-black opacity-70">অবস্থা</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/20">
                 {(data?.kioskFleet || []).length === 0 && (
                   <tr>
                     <td colSpan={4} className="py-8 text-center text-[11px] font-black uppercase opacity-70">
-                      No kiosks registered yet
+                      এখনো কোনো মেশিন যোগ হয়নি
                     </td>
                   </tr>
                 )}
@@ -201,9 +201,9 @@ export default function AdminDashboardPage() {
                        </div>
                     </td>
                     <td className="py-5">
-                       <span className={`px-2 py-1 rounded-md text-[11px] font-black uppercase ${
+                       <span className={`px-2 py-1 rounded-md text-[11px] font-black ${
                          kiosk.status === 'ONLINE' ? 'bg-secondary/30 text-primary-dark' : 'bg-red-100 text-red-700'
-                       }`}>{kiosk.status}</span>
+                       }`}>{({ ONLINE: 'চালু', OFFLINE: 'বন্ধ', MAINTENANCE: 'মেরামত চলছে', OUT_OF_PAPER: 'কাগজ নেই', OUT_OF_INK: 'কালি নেই', SYSTEM_ERROR: 'সমস্যা আছে' } as Record<string, string>)[kiosk.status] ?? kiosk.status}</span>
                     </td>
                   </tr>
                 ))}
@@ -213,28 +213,28 @@ export default function AdminDashboardPage() {
         </div>
 
         <div className="glass-card p-8">
-           <h2 className="text-2xl font-black uppercase tracking-tighter leading-none mb-8">সিস্টেমের অবস্থা</h2>
+           <h2 className="text-2xl font-extrabold tracking-tight leading-none mb-8">সিস্টেমের অবস্থা</h2>
            <div className="space-y-6">
               <div className="p-4 bg-white/40 rounded-2xl border border-white/60">
                  <div className="flex items-center justify-between mb-4">
                     <Activity className="text-primary-dark" size={20} />
-                    <span className={`text-[11px] font-black uppercase ${error ? 'text-red-600' : 'text-primary-dark'}`}>{error ? 'সংযোগ নেই' : 'সংযুক্ত'}</span>
+                    <span className={`text-[11px] font-black ${error ? 'text-red-600' : 'text-primary-dark'}`}>{error ? 'সংযোগ নেই' : 'সংযুক্ত'}</span>
                  </div>
-                 <p className="text-xs font-black uppercase tracking-tight">সার্ভারের সংযোগ</p>
-                 <p className="text-[11px] opacity-70 font-bold uppercase mt-1">{error ? 'উপরে আবার চেষ্টা করুন' : 'প্রতি ৩০ সেকেন্ডে হালনাগাদ হয়'}</p>
+                 <p className="text-xs font-black tracking-tight">সার্ভারের সংযোগ</p>
+                 <p className="text-[11px] opacity-70 font-bold mt-1">{error ? 'উপরে আবার চেষ্টা করুন' : 'প্রতি ৩০ সেকেন্ডে হালনাগাদ হয়'}</p>
               </div>
 
               <div className="p-4 bg-white/40 rounded-2xl border border-white/60">
                  <div className="flex items-center justify-between mb-4">
                     <Database size={20} className="text-primary-dark" />
-                    <span className="text-[11px] font-black uppercase text-primary-dark">{data ? 'তথ্য পাওয়া গেছে' : 'তথ্য নেই'}</span>
+                    <span className="text-[11px] font-black text-primary-dark">{data ? 'তথ্য পাওয়া গেছে' : 'তথ্য নেই'}</span>
                  </div>
-                 <p className="text-xs font-black uppercase tracking-tight">ডাটাবেস সংযুক্ত</p>
-                 <p className="text-[11px] opacity-70 font-bold uppercase mt-1">মোট {data?.stats?.totalDevices || 0}টি মেশিন</p>
+                 <p className="text-xs font-black tracking-tight">ডাটাবেস সংযুক্ত</p>
+                 <p className="text-[11px] opacity-70 font-bold mt-1">মোট {data?.stats?.totalDevices || 0}টি মেশিন</p>
               </div>
 
               <div className="pt-4">
-                 <p className="text-[11px] font-black uppercase opacity-70 mb-4">মেশিনগুলোর অবস্থা</p>
+                 <p className="text-[11px] font-black opacity-70 mb-4">মেশিনগুলোর অবস্থা</p>
                  <div className="flex gap-1 h-3 rounded-full overflow-hidden">
                     <div className="bg-secondary h-full" style={{ width: `${(data?.stats?.onlineCount || 0) / (data?.stats?.totalDevices || 1) * 100}%` }} />
                     <div className="bg-accent h-full" style={{ width: `${(data?.stats?.errorCount || 0) / (data?.stats?.totalDevices || 1) * 100}%` }} />

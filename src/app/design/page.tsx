@@ -186,17 +186,16 @@ function DesignGalleryContent() {
       </div>
 
       {/* Header */}
-      <PageHeader icon={Palette} title={<>রেডিমেড <span className="text-accent-dark">ডিজাইন</span></>}
-        subtitle="১. পছন্দের ডিজাইন বেছে নিন → ২. নিজের তথ্য লিখুন → ৩. দাম দেখে প্রিন্ট করুন" />
+      <PageHeader icon={Palette} title="ডিজাইন" />
 
       {/* Document templates live in their own library */}
       <Link
         href={`/templates${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`}
         className="glass-card mb-6 flex min-h-12 items-center justify-between gap-3 p-4 font-bold text-text-dark"
       >
-        <span>আবেদন / চিঠি / দলিলের লেখা টেমপ্লেট খুঁজছেন?</span>
+        <span>লেখা টেমপ্লেট</span>
         <span className="flex items-center gap-1 text-primary-dark">
-          টেমপ্লেট লাইব্রেরি <ArrowRight className="h-4 w-4" aria-hidden />
+          টেমপ্লেট <ArrowRight className="h-4 w-4" aria-hidden />
         </span>
       </Link>
 
@@ -302,7 +301,7 @@ function DesignGalleryContent() {
                 href={`/design/editor/${encodeURIComponent(t.id)}${kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : ''}`}
                 className="btn-primary mt-5 w-full"
               >
-                <span>তথ্য দিয়ে প্রিন্ট করুন</span>
+                <span>প্রিন্ট করুন</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </motion.div>

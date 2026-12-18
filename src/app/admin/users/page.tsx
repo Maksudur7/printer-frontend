@@ -77,10 +77,10 @@ export default function AdminUsersPage() {
    if (currentUser?.role !== 'SUPER_ADMIN') {
       return (
          <div className="flex-1 flex flex-col items-center justify-center p-12 text-center">
-            <div className="w-24 h-24 bg-red-100 rounded-[2.5rem] flex items-center justify-center mb-8 shadow-inner">
+            <div className="w-24 h-24 bg-red-100 rounded-3xl flex items-center justify-center mb-8 shadow-inner">
                <ShieldAlert size={56} className="text-red-500" />
             </div>
-            <h1 className="text-4xl font-black uppercase tracking-tighter mb-4 text-red-700">এই পেজে ঢোকার অনুমতি নেই</h1>
+            <h1 className="page-title">এই পেজে ঢোকার অনুমতি নেই</h1>
             <p className="text-sm font-bold opacity-60 max-w-sm mx-auto leading-relaxed uppercase">
                This sector is reserved for Super Administrators only. Please return to the main dashboard.
             </p>
@@ -92,8 +92,8 @@ export default function AdminUsersPage() {
       <div className="space-y-8">
          <div className="flex flex-col md:flex-row items-center justify-between gap-8">
             <div>
-               <h1 className="text-4xl font-black uppercase tracking-tighter mb-2">ব্যবহারকারী <span className="text-primary-dark">ব্যবস্থাপনা</span></h1>
-               <p className="text-[11px] font-black uppercase opacity-70">কে অ্যাডমিন হতে পারবেন, ঠিক করুন</p>
+               <h1 className="page-title">ব্যবহারকারী <span className="text-primary-dark">ব্যবস্থাপনা</span></h1>
+               <p className="text-[11px] font-black opacity-70">কে অ্যাডমিন হতে পারবেন, ঠিক করুন</p>
             </div>
             <div className="flex items-center gap-4">
                <div className="relative w-full max-w-md">
@@ -129,7 +129,7 @@ export default function AdminUsersPage() {
                ) : filteredUsers.length === 0 ? (
                   <div className="glass-card p-20 text-center opacity-70">
                      <Users size={48} className="mx-auto mb-4" />
-                     <p className="text-xs font-black uppercase">কোনো ব্যবহারকারী পাওয়া যায়নি</p>
+                     <p className="text-xs font-black">কোনো ব্যবহারকারী পাওয়া যায়নি</p>
                   </div>
                ) : (
                   filteredUsers.map((u, idx) => (

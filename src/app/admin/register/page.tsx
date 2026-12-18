@@ -43,10 +43,10 @@ export default function AdminRegisterPage() {
     return (
       <div className="min-h-screen flex items-center justify-center px-6">
         <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="glass-card p-12 text-center max-w-md w-full">
-          <div className="w-24 h-24 bg-secondary/30 rounded-[2.5rem] flex items-center justify-center mx-auto mb-8 shadow-inner">
+          <div className="w-24 h-24 bg-secondary/30 rounded-3xl flex items-center justify-center mx-auto mb-8 shadow-inner">
              <ShieldPlus size={56} className="text-primary-dark" />
           </div>
-          <h2 className="text-3xl font-black uppercase tracking-tighter mb-4 text-primary-dark">আবেদন পাঠানো হয়েছে!</h2>
+          <h2 className="page-title">আবেদন পাঠানো হয়েছে!</h2>
           <p className="text-sm font-bold opacity-70 mb-10 leading-relaxed">
             Your administrative access request has been received. <br/>
             <strong>Note:</strong> A Super Admin must approve your account before you can log in.
@@ -73,11 +73,11 @@ export default function AdminRegisterPage() {
         className="w-full max-w-md relative z-10"
       >
         <div className="text-center mb-10">
-          <div className="w-20 h-20 bg-gradient-to-br from-accent to-secondary rounded-[2rem] flex items-center justify-center mx-auto mb-6 shadow-2xl shadow-accent/20">
+          <div className="w-20 h-20 bg-gradient-to-br from-accent to-secondary rounded-[2rem] flex items-center justify-center mx-auto mb-6 shadow-sm shadow-accent/20">
             <ShieldPlus size={40} className="text-white" />
           </div>
-          <h1 className="text-4xl font-black uppercase tracking-tighter mb-2">অ্যাডমিন <span className="text-accent-dark">আবেদন</span></h1>
-          <p className="text-sm font-bold opacity-75 uppercase">নতুন অ্যাডমিনের আবেদন</p>
+          <h1 className="page-title">অ্যাডমিন <span className="text-accent-dark">আবেদন</span></h1>
+          <p className="text-sm font-bold opacity-75">নতুন অ্যাডমিনের আবেদন</p>
         </div>
 
         <div className="glass-card p-10">
@@ -147,7 +147,7 @@ export default function AdminRegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="btn-primary w-full py-5 text-lg shadow-2xl shadow-accent/20"
+              className="btn-primary w-full py-5 text-lg shadow-sm shadow-accent/20"
             >
               {loading ? <Loader2 className="animate-spin" size={24} /> : <><ShieldPlus size={20} /> আবেদন পাঠান <ArrowRight size={20} /></>}
             </button>

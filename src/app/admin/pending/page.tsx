@@ -63,7 +63,7 @@ export default function AdminPendingPage() {
             </div>
           </motion.div>
 
-          <h1 className="text-4xl font-black uppercase tracking-tighter mb-4">অনুমোদনের <span className="text-primary-dark">অপেক্ষায়</span></h1>
+          <h1 className="page-title">অনুমোদনের <span className="text-primary-dark">অপেক্ষায়</span></h1>
           
           <div className="space-y-4 mb-10">
             <p className="text-sm font-bold text-text-dark opacity-70 leading-relaxed">

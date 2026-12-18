@@ -63,6 +63,11 @@ export interface Order {
   paidAmount?: number;
   paymentStatus: PaymentStatus;
   printStatus: PrintStatus;
+  /** Queue info when the backend provides it (tolerant/optional). */
+  queuePosition?: number | null;
+  jobsAhead?: number | null;
+  estimatedMinutes?: number | null;
+  etaMinutes?: number | null;
   createdAt: string;
   updatedAt: string;
 }

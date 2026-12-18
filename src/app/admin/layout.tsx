@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Printer, Users, Settings, LogOut,
-  Menu, X, User as UserIcon, Database, ShieldAlert, Banknote, LayoutTemplate
+  Menu, X, User as UserIcon, Database, ShieldAlert, Banknote, LayoutTemplate,
+  History, Calculator
 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 
@@ -13,6 +14,8 @@ const MENU_ITEMS = [
   { icon: Printer, label: 'দোকান / মেশিন', href: '/admin/kiosks' },
   { icon: ShieldAlert, label: 'ছবি যাচাই', href: '/admin/review' },
   { icon: Banknote, label: 'নগদ পেমেন্ট', href: '/admin/cash' },
+  { icon: History, label: 'কাজের ইতিহাস', href: '/admin/jobs' },
+  { icon: Calculator, label: 'দিনের হিসাব', href: '/admin/reports' },
   { icon: LayoutTemplate, label: 'টেমপ্লেট', href: '/admin/templates' },
   { icon: Users, label: 'ব্যবহারকারী', href: '/admin/users' },
   { icon: Database, label: 'ব্যাকআপ', href: '/admin/backup' },
@@ -98,15 +101,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <div className="min-h-screen flex bg-background-soft/30">
       {/* Sidebar */}
-      <aside className="w-72 hidden lg:flex flex-col border-r border-white/60 glass-card !rounded-none !bg-white/20 backdrop-blur-2xl sticky top-0 h-screen">
+      <aside className="w-72 hidden lg:flex print:!hidden flex-col border-r border-white/60 glass-card !rounded-none !bg-white/20 backdrop-blur-2xl sticky top-0 h-screen">
         <div className="p-8 border-b border-white/60">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-primary rounded-2xl flex items-center justify-center shadow-lg shadow-primary/20">
               <Printer className="text-white" size={24} />
             </div>
             <div>
-              <h2 className="text-xl font-black uppercase tracking-tighter leading-none">Smart<span className="text-primary-dark">Print</span></h2>
-              <p className="text-[11px] font-black uppercase opacity-70">অ্যাডমিন প্যানেল</p>
+              <h2 className="text-xl font-extrabold tracking-tight leading-none">Smart<span className="text-primary-dark">Print</span></h2>
+              <p className="text-[11px] font-black opacity-70">অ্যাডমিন প্যানেল</p>
             </div>
           </div>
         </div>
@@ -121,7 +124,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <main className="flex-1 flex flex-col min-w-0">
         {/* Header */}
         {/* this is header function */}
-        <header className="min-h-20 px-4 sm:px-8 py-3 flex items-center justify-between gap-3 border-b border-white/60 glass-card !rounded-none !bg-white/10 sticky top-0 z-40">
+        <header className="min-h-20 print:hidden px-4 sm:px-8 py-3 flex items-center justify-between gap-3 border-b border-white/60 glass-card !rounded-none !bg-white/10 sticky top-0 z-40">
           <div className="flex items-center gap-4">
             <button
               type="button"
@@ -138,7 +141,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
             <div className="flex items-center gap-4 pl-6 border-l border-white/60">
               <div className="text-right hidden sm:block">
-                <p className="text-xs font-black uppercase tracking-tighter leading-none mb-1">{user.name}</p>
+                <p className="text-xs font-extrabold tracking-tight leading-none mb-1">{user.name}</p>
                 <p className="text-[11px] font-black uppercase text-primary-dark opacity-60">{user.role}</p>
               </div>
               <div className="w-12 h-12 bg-secondary/20 rounded-2xl flex items-center justify-center border border-white/60">

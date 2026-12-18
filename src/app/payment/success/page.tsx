@@ -45,12 +45,12 @@ function SuccessContent() {
     <div className="mx-auto w-full max-w-md px-4 py-10 text-center">
       <div className="glass-card p-8">
         <Icon className={`mx-auto h-16 w-16 ${view.color} ${state === 'checking' ? 'animate-pulse' : ''}`} aria-hidden />
-        <h1 className="mt-4 text-3xl font-black" aria-live="polite">{view.title}</h1>
+        <h1 className="page-title" aria-live="polite">{view.title}</h1>
         <p className="mt-2 font-medium">{view.body}</p>
         {state !== 'checking' && (
           <button type="button" onClick={() => router.push(state === 'failed' ? `/checkout?orderId=${encodeURIComponent(orderId)}` : `/track?orderId=${encodeURIComponent(orderId)}`)}
             className="btn-primary mt-6 min-h-14 w-full">
-            {state === 'failed' ? 'আবার পেমেন্ট করুন' : 'অর্ডার ট্র্যাক করুন'}
+            {state === 'failed' ? 'আবার পেমেন্ট করুন' : 'অর্ডার দেখুন'}
           </button>
         )}
       </div>

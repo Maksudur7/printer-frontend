@@ -21,7 +21,7 @@ export default function PricingNotice({
   if (error) {
     return (
       <div role="alert" className="rounded-2xl bg-red-100 p-3 text-sm font-bold text-red-800">
-        দাম জানা যাচ্ছে না। ভুল দাম দেখানোর চেয়ে অপেক্ষা করা ভালো — ইন্টারনেট দেখে আবার চেষ্টা করুন।
+        দাম পাওয়া যায়নি
         <button
           type="button"
           onClick={retry}

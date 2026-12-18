@@ -77,7 +77,7 @@ export default function JobResultCard({
       ? ['ছবির ধরন', job.photoType || '—']
       : ['ডিজাইনের ধরন', job.serviceType || job.templateId || '—'],
     ['কাগজ', job.paperType || '—'],
-    ['মোট দাম', job.totalAmount != null ? `৳${job.totalAmount}` : '—'],
+    ['মোট', job.totalAmount != null ? `৳${job.totalAmount}` : '—'],
     ['তারিখ', job.createdAt ? new Date(job.createdAt).toLocaleDateString('bn-BD') : '—'],
     ['আগে আবার প্রিন্ট', `${job.reprintCount || 0} বার`],
     ['দোকান', job.kioskId || kioskId || '—'],

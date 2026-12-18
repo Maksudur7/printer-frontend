@@ -16,6 +16,8 @@ interface Kiosk {
   inkLevel: number;
   lastHeartbeat: string;
   qrCodeUrl: string; // Backend generated QR code
+  commissionRate?: number | null;
+  commissionPercent?: number | null;
   connectionType?: string;
   wifiSsid?: string;
   localIp?: string;
@@ -35,6 +37,12 @@ export default function KiosksPage() {
   const [regLoading, setRegLoading] = useState(false);
   const [regError, setRegError] = useState('');
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  // Commission % per kiosk (shop's platform commission). Drafts keyed
+  // by deviceId; absent backend value shows the 15% pilot default as
+  // placeholder only — never presented as already saved.
+  const [commissionDrafts, setCommissionDrafts] = useState<Record<string, string>>({});
+  const [commissionBusyId, setCommissionBusyId] = useState<string | null>(null);
+  const [commissionNotice, setCommissionNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const fetchKiosks = async () => {
     setLoading(true);
@@ -85,6 +93,49 @@ export default function KiosksPage() {
     }
   };
 
+  const commissionOf = (k: Kiosk): number | null => {
+    const v = k.commissionRate ?? k.commissionPercent;
+    return typeof v === 'number' && Number.isFinite(v) ? v : null;
+  };
+
+  const handleSaveCommission = async (kiosk: Kiosk) => {
+    const raw = commissionDrafts[kiosk.deviceId] ?? String(commissionOf(kiosk) ?? '');
+    const rate = Number(raw);
+    if (!Number.isFinite(rate) || rate < 0 || rate > 100) {
+      setCommissionNotice({ type: 'error', text: 'কমিশন ০–১০০%-এর মধ্যে হতে হবে।' });
+      return;
+    }
+    setCommissionBusyId(kiosk.deviceId);
+    setCommissionNotice(null);
+    // Exact contract: PATCH /v1/kiosk/admin/commission/:deviceId
+    // { commissionRate }. Verified by re-reading stats.
+    let lastError: unknown = null;
+    {
+      try {
+        await apiClient.patch(
+          `/v1/kiosk/admin/commission/${encodeURIComponent(kiosk.deviceId)}`,
+          { commissionRate: rate },
+        );
+        const res = await apiClient.get('/v1/kiosk/admin/stats');
+        const devices: Kiosk[] = res.data.devices || res.data.kioskFleet || [];
+        setKiosks(devices);
+        const saved = devices.find((d) => d.deviceId === kiosk.deviceId);
+        if (saved && commissionOf(saved) === rate) {
+          setCommissionNotice({ type: 'success', text: `${kiosk.name}-এর কমিশন ${rate}% সংরক্ষণ হয়েছে।` });
+          setCommissionBusyId(null);
+          return;
+        }
+      } catch (err) {
+        lastError = err;
+      }
+    }
+    setCommissionNotice({
+      type: 'error',
+      text: `কমিশন এখনো সার্ভারে সেভ হচ্ছে না${lastError instanceof Error && lastError.message ? ` (${lastError.message})` : ''}। ব্যাকএন্ডে commissionRate ফিল্ড চালু হলে এখান থেকেই বসানো যাবে।`,
+    });
+    setCommissionBusyId(null);
+  };
+
   const downloadQR = async (qrDataUrl: string, deviceId: string) => {
     if (!qrDataUrl) return;
     try {
@@ -124,8 +175,8 @@ export default function KiosksPage() {
       {/* Header Actions */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-           <h1 className="text-4xl font-black uppercase tracking-tighter">দোকান / <span className="text-primary-dark">মেশিন</span></h1>
-           <p className="text-[11px] font-black uppercase opacity-70">মেশিন যোগ ও অবস্থা দেখুন</p>
+           <h1 className="page-title">দোকান / <span className="text-primary-dark">মেশিন</span></h1>
+           <p className="text-[11px] font-black opacity-70">মেশিন যোগ ও অবস্থা দেখুন</p>
         </div>
         
         <div className="flex items-center gap-4">
@@ -161,6 +212,12 @@ export default function KiosksPage() {
         </div>
       )}
 
+      {commissionNotice && (
+        <div role={commissionNotice.type === 'error' ? 'alert' : 'status'} className={`rounded-2xl border p-4 text-sm font-bold ${commissionNotice.type === 'success' ? 'border-secondary/60 bg-secondary/30 text-primary-dark' : 'border-red-200 bg-red-50 text-red-700'}`}>
+          {commissionNotice.text}
+        </div>
+      )}
+
       {/* Kiosk Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {loading ? (
@@ -189,7 +246,7 @@ export default function KiosksPage() {
                        <Printer size={28} className="text-primary-dark" />
                     </div>
                     <div>
-                       <h3 className="text-xl font-black uppercase tracking-tighter leading-none mb-1">{kiosk.name || 'Device'}</h3>
+                       <h3 className="text-xl font-extrabold tracking-tight leading-none mb-1">{kiosk.name || 'Device'}</h3>
                        <div className="flex items-center gap-2">
                           <p className="text-[11px] font-black uppercase opacity-70">{kiosk.deviceId}</p>
                           {kiosk.wifiSsid ? (
@@ -226,7 +283,7 @@ export default function KiosksPage() {
                     )}
                  </div>
                  <div className="flex-1">
-                    <p className="text-[11px] font-black uppercase opacity-70 mb-2">দোকানের QR কোড</p>
+                    <p className="text-[11px] font-black opacity-70 mb-2">দোকানের QR কোড</p>
                     <button
                       type="button"
                       disabled={!kiosk.qrCodeUrl}
@@ -269,6 +326,37 @@ export default function KiosksPage() {
                     </div>
                  </div>
               </div>
+
+               <div className="mt-6 rounded-2xl border border-white/60 bg-white/40 p-4">
+                  <label htmlFor={`commission-${kiosk.deviceId}`} className="text-sm font-black">
+                    কমিশন (%)
+                    {commissionOf(kiosk) === null && (
+                      <span className="ml-2 text-xs font-bold opacity-70">এখনো বসানো হয়নি — পাইলটে ১৫% প্রস্তাবিত</span>
+                    )}
+                  </label>
+                  <div className="mt-2 flex items-center gap-2">
+                    <input
+                      id={`commission-${kiosk.deviceId}`}
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.5"
+                      inputMode="decimal"
+                      placeholder="15"
+                      value={commissionDrafts[kiosk.deviceId] ?? (commissionOf(kiosk) !== null ? String(commissionOf(kiosk)) : '')}
+                      onChange={(e) => setCommissionDrafts({ ...commissionDrafts, [kiosk.deviceId]: e.target.value })}
+                      className="input-field !w-28 text-center font-black"
+                    />
+                    <button
+                      type="button"
+                      disabled={commissionBusyId === kiosk.deviceId}
+                      onClick={() => handleSaveCommission(kiosk)}
+                      className="btn-primary min-h-12 px-4 text-sm disabled:opacity-60"
+                    >
+                      {commissionBusyId === kiosk.deviceId ? 'সংরক্ষণ হচ্ছে…' : 'কমিশন সংরক্ষণ'}
+                    </button>
+                  </div>
+               </div>
 
                <div className="mt-8 pt-6 border-t border-white/60 flex items-center justify-between">
                   <div className="flex items-center gap-2 text-[11px] font-black uppercase opacity-70">
@@ -328,7 +416,7 @@ export default function KiosksPage() {
                role="dialog"
                aria-modal="true"
                aria-labelledby="modal-kiosk-title"
-               className="relative bg-white/80 backdrop-blur-3xl rounded-[3rem] p-10 max-w-lg w-full shadow-2xl border border-white"
+               className="relative bg-white/80 backdrop-blur-3xl rounded-[3rem] p-10 max-w-lg w-full shadow-sm border border-white"
              >
                 <button onClick={() => setShowModal(false)} aria-label="Close modal" className="absolute top-8 right-8 p-3 hover:bg-black/5 rounded-2xl transition-colors">
                    <X size={24} />
@@ -338,8 +426,8 @@ export default function KiosksPage() {
                    <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center mb-6 shadow-xl shadow-primary/20">
                       <Printer className="text-white" size={32} />
                    </div>
-                   <h2 id="modal-kiosk-title" className="text-3xl font-black uppercase tracking-tighter mb-2">নতুন <span className="text-primary-dark">মেশিন</span></h2>
-                   <p className="text-[11px] font-black uppercase opacity-70">নতুন দোকানের মেশিন যোগ করুন</p>
+                   <h2 id="modal-kiosk-title" className="page-title">নতুন <span className="text-primary-dark">মেশিন</span></h2>
+                   <p className="text-[11px] font-black opacity-70">নতুন দোকানের মেশিন যোগ করুন</p>
                 </div>
 
                 <form onSubmit={handleRegister} className="space-y-6">

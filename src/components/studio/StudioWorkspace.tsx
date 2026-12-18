@@ -16,6 +16,7 @@ import {
 } from '@/lib/layoutEngine';
 import { env } from '@/lib/env';
 import { ensureBrowserImage, isHeicFile, isPhotoFile, HEIC_ACCEPT } from '@/lib/heic';
+import { useSiteConfig } from '@/lib/siteConfig';
 
 interface StudioWorkspaceProps {
   initialKioskId?: string;
@@ -63,6 +64,10 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
   const [bgColor, setBgColor] = useState<string>('#FFFFFF');
   const [backdropStyle, setBackdropStyle] = useState<'studio_flash' | 'flat'>('flat');
   const [suitType, setSuitType] = useState<string>('none');
+  // Suit service OFF by default (placeholder assets) — operator UI
+  // follows the same admin switch as the customer page.
+  const { isEnabled } = useSiteConfig();
+  const suitEnabled = isEnabled('suit');
   const [autoRetouch, setAutoRetouch] = useState<boolean>(true);
   const [brightness, setBrightness] = useState<number>(2);
   const [contrast, setContrast] = useState<number>(0);
@@ -268,7 +273,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
         fd.append('file', selectedFile);
         fd.append('bg_color_hex', bgColor);
         fd.append('backdrop_style', backdropStyle);
-        fd.append('suit_type', suitType);
+        fd.append('suit_type', suitEnabled ? suitType : 'none');
         fd.append('target_width_px', photoWidthPx.toString());
         fd.append('target_height_px', photoHeightPx.toString());
         fd.append('auto_retouch', autoRetouch.toString());
@@ -556,7 +561,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
             <div className="space-y-2">
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label htmlFor="studio-custom-width" className="text-xs opacity-80 uppercase">চওড়া</label>
+                  <label htmlFor="studio-custom-width" className="text-xs opacity-80">চওড়া</label>
                   <input
                     id="studio-custom-width"
                     type="number"
@@ -568,7 +573,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                   />
                 </div>
                 <div>
-                  <label htmlFor="studio-custom-height" className="text-xs opacity-80 uppercase">লম্বা</label>
+                  <label htmlFor="studio-custom-height" className="text-xs opacity-80">লম্বা</label>
                   <input
                     id="studio-custom-height"
                     type="number"
@@ -580,7 +585,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                   />
                 </div>
                 <div>
-                  <label htmlFor="studio-custom-unit" className="text-xs opacity-80 uppercase">একক</label>
+                  <label htmlFor="studio-custom-unit" className="text-xs opacity-80">একক</label>
                   <select
                     id="studio-custom-unit"
                     value={customUnit}
@@ -652,7 +657,8 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
           </div>
         </div>
 
-        {/* 3.1 পোশাক বদলান */}
+        {/* 3.1 পোশাক বদলান (admin suit switch on হলেই দেখা যাবে) */}
+        {suitEnabled && (
         <div className="space-y-2.5 bg-white/40 p-4 rounded-xl border border-white/60">
           <div className="flex items-center justify-between">
             <p className="text-xs font-bold uppercase text-text-dark flex items-center gap-1.5">
@@ -682,6 +688,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
             ))}
           </div>
         </div>
+        )}
 
         {/* 4. Auto-Retouch & Print Optimization Sliders */}
         <div className="space-y-3 bg-white/40 p-4 rounded-xl border border-white/60">
@@ -739,7 +746,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
 
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label htmlFor="studio-paper" className="text-xs opacity-80 uppercase">কাগজের মাপ</label>
+              <label htmlFor="studio-paper" className="text-xs opacity-80">কাগজের মাপ</label>
               <select
                 id="studio-paper"
                 value={paperId}
@@ -754,7 +761,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
               </select>
             </div>
             <div>
-              <label htmlFor="studio-copies" className="text-xs opacity-80 uppercase">কপি</label>
+              <label htmlFor="studio-copies" className="text-xs opacity-80">কপি</label>
               <div className="flex items-center gap-1 mt-1">
                 <input
                   id="studio-copies"

@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
  *  header, empty/error states and price rows that were copy-pasted
  *  (with drifting sizes/contrast) across routes. */
 
-export function BackLink({ href, label = 'হোম পেজে ফিরুন' }: { href: string; label?: string }) {
+export function BackLink({ href, label = 'হোম' }: { href: string; label?: string }) {
   return (
     <Link
       href={href}

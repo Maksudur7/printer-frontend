@@ -36,6 +36,17 @@ export interface PricingTable {
     unitPricePerPage: number;
     colorUnitPricePerPage: number;
   }>;
+  /** Raw editable base prices (admin page) + home services/banner. */
+  basePrices?: {
+    bwPrice: number;
+    colorPrice: number;
+    photo4RPrice: number;
+    visitingCard100: number;
+    design: Record<string, number>;
+    document: Record<string, number>;
+  };
+  services?: Record<string, boolean>;
+  banner?: { title: string; text: string; active: boolean };
 }
 
 const CACHE_MS = 60_000;

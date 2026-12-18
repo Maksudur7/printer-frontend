@@ -19,6 +19,7 @@ import {
   type HomeBanner,
   type ServiceToggles,
 } from '@/lib/siteConfig';
+import { env } from '@/lib/env';
 
 /**
  * ALL prices on one page (print / photo / design / document) plus
@@ -317,6 +318,17 @@ export default function SettingsPage() {
       </div>
 
       <div className="space-y-6">
+        {(!env.SUPPORT_PHONE && !env.SUPPORT_EMAIL) || !env.APP_URL ? (
+          <div role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs font-bold text-amber-900">
+            লঞ্চের আগে হোস্টিং (Vercel) env-এ সেট করে redeploy করুন:
+            {!env.SUPPORT_PHONE && !env.SUPPORT_EMAIL
+              ? ' NEXT_PUBLIC_SUPPORT_PHONE (আসল সাপোর্ট নম্বর — না থাকলে footer/contact-এ নম্বর দেখাবে না);'
+              : ''}
+            {!env.APP_URL
+              ? ' NEXT_PUBLIC_APP_URL (আসল সাইট URL — না থাকলে sitemap/OG/canonical বাদ যাবে, localhost কখনোই নয়)।'
+              : ''}
+          </div>
+        ) : null}
         {loadError && (
           <div role="alert" className="flex items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-bold text-red-700">
             <span>সেটিংস লোড করা যায়নি। ভুল দাম বসে যাওয়া ঠেকাতে সংরক্ষণ বন্ধ রাখা হয়েছে — আবার চেষ্টা করুন।</span>

@@ -20,6 +20,9 @@ import LoadingSpinner from '@/components/LoadingSpinner';
 import { usePricing, formatBdt } from '@/lib/pricing';
 import PricingNotice from '@/components/PricingNotice';
 import { BackLink } from '@/components/ui';
+import { isBdPhone, normalizePhone } from '@/lib/phoneSearch';
+import { idempotencyHeaders, useOrderAttempt } from '@/lib/idempotency';
+import { trackEvent } from '@/lib/analytics';
 
 function CvGeneratorContent() {
   const searchParams = useSearchParams();
@@ -62,6 +65,7 @@ function CvGeneratorContent() {
   const [orderPhone, setOrderPhone] = useState(customerPhone || personal.phone);
 
   const [submitting, setSubmitting] = useState(false);
+  const attempt = useOrderAttempt();
   const [error, setError] = useState('');
   const [completedJob, setCompletedJob] = useState<{
     token: string;
@@ -95,8 +99,8 @@ function CvGeneratorContent() {
       setError('সিভিতে ছাপার জন্য আপনার পূর্ণ নাম দিন।');
       return;
     }
-    if (!/^01[3-9]\d{8}$/.test(orderPhone.trim())) {
-      setError('টোকেন ও রিপ্রিন্টের জন্য সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (01 দিয়ে শুরু)।');
+    if (!isBdPhone(orderPhone)) {
+      setError('টোকেন ও রিপ্রিন্টের জন্য সঠিক মোবাইল নম্বর দিন (01 দিয়ে শুরু, +880-ও চলবে)।');
       return;
     }
     if (personal.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(personal.email.trim())) {
@@ -104,17 +108,27 @@ function CvGeneratorContent() {
       return;
     }
 
+    if (!attempt.lock()) return; // double-tap guard
+    const phone = normalizePhone(orderPhone);
     setSubmitting(true);
     setError('');
 
     try {
+      const clientRequestId = attempt.keyFor(
+        JSON.stringify({ kioskId, phone, personal, objective, educations, skills, experience, copyCount, isColor }),
+      );
       const payload = {
         kioskId,
-        phone: orderPhone.trim(),
+        phone,
+        clientRequestId,
         name: personal.name,
         docType: 'CV_RESUME',
         docData: {
-          personal,
+          personal: {
+            ...personal,
+            ...(personal.phone && isBdPhone(personal.phone)
+              ? { phone: normalizePhone(personal.phone) } : {}),
+          },
           objective,
           educations: educations.filter((e) => e.degree.trim() || e.institute.trim()),
           skills,
@@ -126,11 +140,15 @@ function CvGeneratorContent() {
         paperSize: 'A4',
       };
 
-      const res = await apiClient.post('/v1/document-studio/jobs', payload);
+      const res = await apiClient.post('/v1/document-studio/jobs', payload, {
+        headers: idempotencyHeaders(clientRequestId),
+      });
       const data = res.data;
 
       if (data && data.token) {
-        setCustomerPhone(orderPhone.trim());
+        attempt.rotate();
+        trackEvent('order_created', { service: 'document' });
+        setCustomerPhone(phone);
         setCurrentJob(data.token, data.jobId);
         if (data.orderId) {
           router.push(`/checkout?orderId=${encodeURIComponent(data.orderId)}&token=${encodeURIComponent(data.token)}`);
@@ -148,6 +166,7 @@ function CvGeneratorContent() {
     } catch {
       setError('সিভি প্রিন্ট রিকোয়েস্ট পাঠাতে ব্যর্থ হয়েছে। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
     } finally {
+      attempt.unlock();
       setSubmitting(false);
     }
   };
@@ -156,7 +175,7 @@ function CvGeneratorContent() {
     return (
       <TokenSuccessScreen
         token={completedJob.token}
-        phone={orderPhone}
+        phone={normalizePhone(orderPhone)}
         kioskId={kioskId}
         title="সিভি প্রিন্ট অর্ডার সফল হয়েছে!"
         subtitle="আপনার প্রফেশনাল কারিকুলাম ভিটা প্রিন্ট কিউতে পাঠানো হয়েছে"

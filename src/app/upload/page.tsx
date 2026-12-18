@@ -28,6 +28,8 @@ import { usePricing, formatBdt } from '@/lib/pricing';
 import PricingNotice from '@/components/PricingNotice';
 import { useOrderStore } from '@/store/useOrderStore';
 import { ensureBrowserImage, isHeicFile, HEIC_ACCEPT } from '@/lib/heic';
+import { idempotencyHeaders, useOrderAttempt } from '@/lib/idempotency';
+import { trackEvent } from '@/lib/analytics';
 
 const ACCEPTED = ['.pdf', '.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif'];
 
@@ -84,6 +86,7 @@ function UploadContent() {
   const [isParsing, setIsParsing] = useState(false);
   const [converting, setConverting] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const attempt = useOrderAttempt();
   const [uploadError, setUploadError] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -229,10 +232,17 @@ function UploadContent() {
       setFileError('ফাইল প্রসেসিং সম্পন্ন হওয়া পর্যন্ত অপেক্ষা করুন।');
       return;
     }
+    if (!attempt.lock()) return; // double-tap guard
     setUploading(true);
     setUploadError('');
     try {
+      const clientRequestId = attempt.keyFor(JSON.stringify({
+        kioskId: deviceId || store.kioskDeviceId || '',
+        fileName: file.name, fileSize: file.size, fileModified: file.lastModified,
+        copyCount, isColor, isDuplex, orientation, paperSize, fitMode,
+      }));
       const fd = new FormData();
+      fd.append('clientRequestId', clientRequestId);
       fd.append('file', file);
       fd.append('kioskId', deviceId || store.kioskDeviceId || '');
       fd.append('copyCount', String(copyCount));
@@ -243,9 +253,11 @@ function UploadContent() {
       fd.append('fitMode', fitMode);
 
       const res = await apiClient.post('/v1/order/upload', fd, {
-        headers: { 'Content-Type': 'multipart/form-data' },
+        headers: { 'Content-Type': 'multipart/form-data', ...idempotencyHeaders(clientRequestId) },
       });
       const order = res.data;
+      attempt.rotate();
+      trackEvent('order_created', { service: 'print' });
       store.setOrderId(order.id);
       store.setFileInfo(file.name, pageCount);
       store.setSettings(copyCount, isColor, paperSize, fitMode);
@@ -255,6 +267,7 @@ function UploadContent() {
     } catch (err: unknown) {
       setUploadError(err instanceof Error ? err.message : 'ফাইল আপলোড করতে সমস্যা হয়েছে। পুনরায় চেষ্টা করুন।');
     } finally {
+      attempt.unlock();
       setUploading(false);
     }
   };

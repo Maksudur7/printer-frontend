@@ -17,6 +17,9 @@ import { usePricing, formatBdt } from '@/lib/pricing';
 import PricingNotice from '@/components/PricingNotice';
 import Link from 'next/link';
 import { BackLink } from '@/components/ui';
+import { isBdPhone, normalizePhone } from '@/lib/phoneSearch';
+import { idempotencyHeaders, useOrderAttempt } from '@/lib/idempotency';
+import { trackEvent } from '@/lib/analytics';
 
 const DEED_TYPES = [
   {
@@ -73,6 +76,7 @@ function LegalDeedContent() {
 
   const [copyCount, setCopyCount] = useState(1);
   const [submitting, setSubmitting] = useState(false);
+  const attempt = useOrderAttempt();
   const [error, setError] = useState('');
   const [completedJob, setCompletedJob] = useState<{
     token: string;
@@ -107,18 +111,23 @@ function LegalDeedContent() {
       setError('টাকার অংক ও মেয়াদ (মাস) সঠিক সংখ্যায় দিন।');
       return;
     }
-    if (!/^01[3-9]\d{8}$/.test(orderPhone.trim())) {
-      setError('টোকেন ও রিপ্রিন্ট নিশ্চিত করতে সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (01 দিয়ে শুরু)।');
+    if (!isBdPhone(orderPhone)) {
+      setError('টোকেন ও রিপ্রিন্ট নিশ্চিত করতে সঠিক মোবাইল নম্বর দিন (01 দিয়ে শুরু, +880-ও চলবে)।');
       return;
     }
-
+    if (!attempt.lock()) return; // double-tap guard
+    const phone = normalizePhone(orderPhone);
     setSubmitting(true);
     setError('');
 
     try {
+      const clientRequestId = attempt.keyFor(
+        JSON.stringify({ kioskId, phone, selectedType, firstParty, secondParty, amount, advance, durationMonths, copyCount }),
+      );
       const payload = {
         kioskId,
-        phone: orderPhone.trim(),
+        phone,
+        clientRequestId,
         name: firstParty.name,
         docType: 'LEGAL_DEED',
         docData: {
@@ -137,11 +146,15 @@ function LegalDeedContent() {
         paperSize: 'LEGAL',
       };
 
-      const res = await apiClient.post('/v1/document-studio/jobs', payload);
+      const res = await apiClient.post('/v1/document-studio/jobs', payload, {
+        headers: idempotencyHeaders(clientRequestId),
+      });
       const data = res.data;
 
       if (data && data.token) {
-        setCustomerPhone(orderPhone.trim());
+        attempt.rotate();
+        trackEvent('order_created', { service: 'document' });
+        setCustomerPhone(phone);
         setCurrentJob(data.token, data.jobId);
         if (data.orderId) {
           router.push(`/checkout?orderId=${encodeURIComponent(data.orderId)}&token=${encodeURIComponent(data.token)}`);
@@ -159,6 +172,7 @@ function LegalDeedContent() {
     } catch {
       setError('দলিল ড্রাফট সাবমিট করতে সমস্যা হয়েছে। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
     } finally {
+      attempt.unlock();
       setSubmitting(false);
     }
   };
@@ -167,7 +181,7 @@ function LegalDeedContent() {
     return (
       <TokenSuccessScreen
         token={completedJob.token}
-        phone={orderPhone}
+        phone={normalizePhone(orderPhone)}
         kioskId={kioskId}
         title="আইনি দলিলের অর্ডার সফল হয়েছে!"
         subtitle="স্ট্যাম্প সাইজ পেপারে দলিল প্রিন্ট কিউতে পাঠানো হয়েছে"

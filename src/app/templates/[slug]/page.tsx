@@ -23,6 +23,9 @@ import {
   friendlyTemplateError,
 } from '@/lib/templates';
 import { useJobStore } from '@/store/job.store';
+import { isBdPhone, normalizePhone } from '@/lib/phoneSearch';
+import { useOrderAttempt } from '@/lib/idempotency';
+import { trackEvent } from '@/lib/analytics';
 
 /**
  * Use one template: dynamic form from `fields`, live preview at the
@@ -75,13 +78,10 @@ function TemplateUseContent() {
   } | null>(null);
 
   const previewRef = useRef<TemplatePreviewHandle>(null);
-  // One idempotency key per order attempt: a network retry reuses it
-  // (backend returns the existing job), a fresh order gets a new key.
-  const clientRequestIdRef = useRef<string | null>(null);
-  if (clientRequestIdRef.current == null) {
-    clientRequestIdRef.current =
-      typeof crypto !== 'undefined' ? crypto.randomUUID() : '';
-  }
+  // One idempotency key per order attempt: a network retry of the
+  // same values reuses it (backend returns the existing job), edited
+  // values / a fresh order get a new key.
+  const attempt = useOrderAttempt();
   const { pricing, loading: pricingLoading, error: pricingError, retry: retryPricing } =
     usePricing();
   // Generic document price — the same GENERAL_TYPING rate the backend
@@ -123,8 +123,8 @@ function TemplateUseContent() {
         errors[f.key] = 'এই ঘরটি পূরণ করা আবশ্যক।';
       } else if (v && f.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
         errors[f.key] = 'সঠিক ইমেইল ঠিকানা দিন।';
-      } else if (v && f.type === 'tel' && !/^01[3-9]\d{8}$/.test(v.replace(/[\s-]/g, ''))) {
-        errors[f.key] = 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (01 দিয়ে শুরু)।';
+      } else if (v && f.type === 'tel' && !isBdPhone(v)) {
+        errors[f.key] = 'সঠিক মোবাইল নম্বর দিন (01 দিয়ে শুরু, +880-ও চলবে)।';
       }
     }
     setFieldErrors(errors);
@@ -156,11 +156,12 @@ function TemplateUseContent() {
       setOrderError('লাল চিহ্নিত ঘরগুলো ঠিক করে আবার চেষ্টা করুন।');
       return;
     }
-    if (!/^01[3-9]\d{8}$/.test(orderPhone.trim())) {
-      setOrderError('টোকেন ও রিপ্রিন্টের জন্য সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (01 দিয়ে শুরু)।');
+    if (!isBdPhone(orderPhone)) {
+      setOrderError('টোকেন ও রিপ্রিন্টের জন্য সঠিক মোবাইল নম্বর দিন (01 দিয়ে শুরু, +880-ও চলবে)।');
       return;
     }
-
+    if (!attempt.lock()) return; // double-tap guard
+    const phone = normalizePhone(orderPhone);
     setSubmitting(true);
     setOrderError('');
     try {
@@ -172,22 +173,29 @@ function TemplateUseContent() {
         template.title;
       // Slug + values only: backend snapshots the active template,
       // validates values against its schema and server-prices the job.
+      // Tel field values go to the backend/print in canonical form.
+      const orderValues = Object.fromEntries(
+        template.fields.map((f) => {
+          const v = (values[f.key] ?? '').trim();
+          return [f.key, f.type === 'tel' && isBdPhone(v) ? normalizePhone(v) : v];
+        }),
+      );
       const data = await createTemplateOrder({
         kioskId,
         slug: template.slug,
-        values: Object.fromEntries(
-          template.fields.map((f) => [f.key, (values[f.key] ?? '').trim()]),
-        ),
-        phone: orderPhone.trim(),
+        values: orderValues,
+        phone,
         name: customerName,
         copyCount,
         isColor,
-        clientRequestId: clientRequestIdRef.current ?? '',
+        clientRequestId: attempt.keyFor(
+          JSON.stringify({ kioskId, slug: template.slug, orderValues, phone, copyCount, isColor }),
+        ),
       });
       if (!data.token) throw new Error('টোকেন তৈরি করা যায়নি।');
-      clientRequestIdRef.current =
-        typeof crypto !== 'undefined' ? crypto.randomUUID() : '';
-      setCustomerPhone(orderPhone.trim());
+      attempt.rotate();
+      trackEvent('order_created', { service: 'templates' });
+      setCustomerPhone(phone);
       setCurrentJob(data.token, data.jobId);
       if (data.orderId) {
         router.push(
@@ -206,6 +214,7 @@ function TemplateUseContent() {
           'প্রিন্ট অর্ডার পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন — অথবা সরাসরি প্রিন্ট করুন।',
       );
     } finally {
+      attempt.unlock();
       setSubmitting(false);
     }
   };
@@ -214,7 +223,7 @@ function TemplateUseContent() {
     return (
       <TokenSuccessScreen
         token={completedJob.token}
-        phone={orderPhone}
+        phone={normalizePhone(orderPhone)}
         kioskId={kioskId}
         title="টেমপ্লেট প্রিন্ট অর্ডার সফল হয়েছে!"
         subtitle="আপনার ডকুমেন্ট প্রিন্ট কিউতে পাঠানো হয়েছে"

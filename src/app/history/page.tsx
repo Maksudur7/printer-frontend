@@ -13,7 +13,7 @@ import { useJobStore } from '@/store/job.store';
 import CustomerHistory, { type CustomerData } from '@/components/CustomerHistory';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import OtpVerify from '@/components/OtpVerify';
-import { isBdPhone, searchJobs, storedSearchToken } from '@/lib/phoneSearch';
+import { isBdPhone, normalizePhone, searchJobs, storedSearchToken } from '@/lib/phoneSearch';
 import { BackLink, DisabledHint, ErrorNotice, PageHeader } from '@/components/ui';
 
 function HistoryPageContent() {
@@ -34,7 +34,7 @@ function HistoryPageContent() {
     if (!phoneToFetch.trim()) return;
     // Phone history is OTP-gated on the backend.
     if (isBdPhone(phoneToFetch) && !token && !storedSearchToken(phoneToFetch)) {
-      setOtpPhone(phoneToFetch.trim());
+      setOtpPhone(normalizePhone(phoneToFetch));
       setError('');
       return;
     }
@@ -48,14 +48,14 @@ function HistoryPageContent() {
 
       if (data.type === 'customer' && data.customer) {
         setCustomerData(data.customer as unknown as CustomerData);
-        setCustomerPhone(phoneToFetch.trim());
+        setCustomerPhone(normalizePhone(phoneToFetch));
       } else {
         setError('এই মোবাইল নম্বরে কোনো কাজের ইতিহাস পাওয়া যায়নি।');
         setCustomerData(null);
       }
     } catch (err) {
       const e = err as Error & { status?: number };
-      if (e.status === 401) setOtpPhone(phoneToFetch.trim());
+      if (e.status === 401 && isBdPhone(phoneToFetch)) setOtpPhone(normalizePhone(phoneToFetch));
       setError(e.status === 401 ? 'কোড যাচাই করা দরকার।' : e.message || 'ইতিহাস লোড করতে সমস্যা হয়েছে।');
       setCustomerData(null);
     } finally {

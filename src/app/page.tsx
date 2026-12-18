@@ -18,11 +18,18 @@ import { useOrderStore } from '@/store/useOrderStore';
 import { SERVICES } from '@/lib/services';
 import { useSiteConfig, type ServiceKey } from '@/lib/siteConfig';
 import TrustBadges from '@/components/TrustBadges';
+import { usePricing, type ShopFeature } from '@/lib/pricing';
 
 // Service list is shared with the drawer: src/lib/services.ts
 
+const SERVICE_FEATURE: Record<string, ShopFeature> = {
+  photo: 'photo', design: 'design', document: 'document',
+  print: 'upload', templates: 'template',
+};
+
 function ServiceGrid({ deviceId }: { deviceId?: string | null }) {
   const { isEnabled } = useSiteConfig();
+  const { shopLocked, lockedFeatures } = usePricing();
   // Admin service switches: a service turned off in settings must not
   // be offered here (defaults keep everything on except suit).
   const visible = SERVICES.filter((s) => isEnabled(s.id as ServiceKey));
@@ -38,19 +45,33 @@ function ServiceGrid({ deviceId }: { deviceId?: string | null }) {
       {visible.map((s) => {
         const Icon = s.icon;
         const textClass = s.textClass ?? 'text-white';
-        return (
-          <Link
-            key={s.id}
-            href={deviceId ? `${s.href}?kiosk=${encodeURIComponent(deviceId)}` : s.href}
-            className={`flex min-h-28 flex-col justify-between rounded-2xl bg-gradient-to-br p-4 shadow-sm transition hover:brightness-[1.03] active:scale-[0.98] ${s.spanHome ? 'col-span-2' : ''} ${s.color} ${textClass}`}
-          >
+        const feature = SERVICE_FEATURE[s.id];
+        const locked = shopLocked || (feature ? lockedFeatures.includes(feature) : false);
+        const cardClass = `flex min-h-28 flex-col justify-between rounded-2xl bg-gradient-to-br p-4 shadow-sm transition ${s.spanHome ? 'col-span-2' : ''} ${s.color} ${textClass}`;
+        const inner = (
+          <>
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20">
               <Icon className="h-5 w-5" aria-hidden />
             </span>
             <div>
               <div className="mt-3 text-[15px] font-extrabold leading-tight">{s.title}</div>
-              <div className="mt-0.5 truncate text-xs font-medium opacity-90">{s.subtitle}</div>
+              <div className="mt-0.5 truncate text-xs font-medium opacity-90">
+                {locked ? 'এই দোকানে বন্ধ আছে' : s.subtitle}
+              </div>
             </div>
+          </>
+        );
+        return locked ? (
+          <div key={s.id} aria-disabled="true" className={`${cardClass} opacity-50 grayscale`}>
+            {inner}
+          </div>
+        ) : (
+          <Link
+            key={s.id}
+            href={deviceId ? `${s.href}?kiosk=${encodeURIComponent(deviceId)}` : s.href}
+            className={`${cardClass} hover:brightness-[1.03] active:scale-[0.98]`}
+          >
+            {inner}
           </Link>
         );
       })}

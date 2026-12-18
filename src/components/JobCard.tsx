@@ -18,6 +18,7 @@ import { apiClient } from '@/lib/apiClient';
 import { interpretReprintResponse } from '@/lib/reprint';
 import { env } from '@/lib/env';
 import { isJobFailed, jobStatusLabel } from '@/lib/jobStatus';
+import { usePricing } from '@/lib/pricing';
 
 export interface UnifiedJobItem {
   id: string;
@@ -56,6 +57,8 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(
     null
   );
+  const { isFeatureLocked } = usePricing();
+  const reprintLocked = isFeatureLocked('reprint');
 
   const apiBase = env.API_URL;
 
@@ -241,11 +244,11 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
               copy changer below is only for changing the quantity. */}
           <button
             onClick={handleReprint}
-            disabled={reprinting}
+            disabled={reprinting || reprintLocked}
             className="btn-primary min-h-12 px-4 text-sm disabled:opacity-60"
           >
             <RefreshCw className={`w-4 h-4 ${reprinting ? 'animate-spin' : ''}`} />
-            <span>{reprinting ? 'পাঠানো হচ্ছে…' : 'এক ক্লিকে আবার প্রিন্ট'}</span>
+            <span>{reprintLocked ? 'আবার প্রিন্ট বন্ধ আছে' : reprinting ? 'পাঠানো হচ্ছে…' : 'এক ক্লিকে আবার প্রিন্ট'}</span>
           </button>
           <button
             onClick={() => setShowConfig(!showConfig)}
@@ -297,8 +300,8 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
             </button>
             <button
               onClick={handleReprint}
-              disabled={reprinting}
-              className="btn-secondary min-h-12 px-4 text-sm"
+              disabled={reprinting || reprintLocked}
+              className="btn-secondary min-h-12 px-4 text-sm disabled:opacity-60"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${reprinting ? 'animate-spin' : ''}`} />
               <span>{reprinting ? 'পাঠানো হচ্ছে…' : 'আবার প্রিন্ট করুন'}</span>

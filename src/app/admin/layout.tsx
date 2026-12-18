@@ -5,13 +5,14 @@ import { useRouter, usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Printer, Users, Settings, LogOut,
   Menu, X, User as UserIcon, Database, ShieldAlert, Banknote, LayoutTemplate,
-  History, Calculator
+  History, Calculator, Activity
 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 
 const MENU_ITEMS = [
   { icon: LayoutDashboard, label: 'সারসংক্ষেপ', href: '/admin/dashboard' },
   { icon: Printer, label: 'দোকান / মেশিন', href: '/admin/kiosks' },
+  { icon: Activity, label: 'দোকান নজরদারি', href: '/admin/monitoring' },
   { icon: ShieldAlert, label: 'ছবি যাচাই', href: '/admin/review' },
   { icon: Banknote, label: 'নগদ পেমেন্ট', href: '/admin/cash' },
   { icon: History, label: 'কাজের ইতিহাস', href: '/admin/jobs' },
@@ -32,7 +33,7 @@ function AdminNav({ pathname, onNavigate, onLogout }: {
     <>
       {MENU_ITEMS.map((item) => {
         const Icon = item.icon;
-        const isActive = pathname === item.href;
+        const isActive = pathname === item.href || pathname?.startsWith(`${item.href}/`);
         return (
           <button
             key={item.href}

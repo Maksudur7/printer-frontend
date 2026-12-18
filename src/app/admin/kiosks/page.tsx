@@ -6,6 +6,7 @@ import {
   Printer, Plus, Search, RefreshCw, MapPin, Loader2, X, Download, QrCode, Trash2
 } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
+import Link from 'next/link';
 
 interface Kiosk {
   deviceId: string;
@@ -357,6 +358,13 @@ export default function KiosksPage() {
                     </button>
                   </div>
                </div>
+
+               <Link
+                 href={`/admin/kiosks/${encodeURIComponent(kiosk.deviceId)}`}
+                 className="mt-4 flex min-h-12 w-full items-center justify-center rounded-2xl border-2 border-primary/30 bg-white/60 text-sm font-black text-primary-dark transition hover:bg-white"
+               >
+                 বিস্তারিত — প্রিন্টার, তালা, দাম ও পেমেন্ট
+               </Link>
 
                <div className="mt-8 pt-6 border-t border-white/60 flex items-center justify-between">
                   <div className="flex items-center gap-2 text-[11px] font-black uppercase opacity-70">

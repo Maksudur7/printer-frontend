@@ -1,6 +1,7 @@
 'use client';
 
 import { Banknote, Ruler, ShieldCheck } from 'lucide-react';
+import { usePricing } from '@/lib/pricing';
 
 /**
  * Trust signals customers asked for: exact official size, free reprint
@@ -17,6 +18,9 @@ export default function TrustBadges({
   showCash?: boolean;
   className?: string;
 }) {
+  // Never promise cash at a shop that turned cash off.
+  const { paymentMethods } = usePricing();
+  const cashActive = !paymentMethods || paymentMethods.includes('CASH');
   const badge =
     'inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-sm font-black text-primary-dark shadow-sm';
   return (
@@ -29,7 +33,7 @@ export default function TrustBadges({
         <Ruler className="h-4 w-4" aria-hidden />
         {sizeLabel ? `ঠিক মাপ: ${sizeLabel}` : 'সরকারি ঠিক মাপে ছবি'}
       </span>
-      {showCash && (
+      {showCash && cashActive && (
         <span className={badge}>
           <Banknote className="h-4 w-4" aria-hidden />
           দোকানে নগদে টাকা দিন

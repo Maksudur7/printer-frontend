@@ -66,6 +66,7 @@ function UploadContent() {
   // Form & File States
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string | null>(null);
   const [isImage, setIsImage] = useState(false);
   const [pageCount, setPageCount] = useState(0);
 
@@ -91,12 +92,17 @@ function UploadContent() {
   const bwRate = pricing?.print.bwPerPage ?? null;
   const colorRate = pricing?.print.colorPerPage ?? null;
 
-  // Cleanup object URL on unmount or file change
+  // Cleanup object URLs on unmount or file change
   useEffect(() => {
     return () => {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
     };
   }, [previewUrl]);
+  useEffect(() => {
+    return () => {
+      if (pdfPreviewUrl) URL.revokeObjectURL(pdfPreviewUrl);
+    };
+  }, [pdfPreviewUrl]);
 
   const selectedPaper = useMemo(() => {
     return ALL_PAPER_SIZES.find((p) => p.id === paperSize) || ALL_PAPER_SIZES[0];
@@ -149,12 +155,19 @@ function UploadContent() {
         URL.revokeObjectURL(previewUrl);
         setPreviewUrl(null);
       }
+      if (pdfPreviewUrl) {
+        URL.revokeObjectURL(pdfPreviewUrl);
+        setPdfPreviewUrl(null);
+      }
 
       const isImgFile = ['.jpg', '.jpeg', '.png', '.webp'].includes(ext);
       setIsImage(isImgFile);
 
       if (isImgFile) {
         setPreviewUrl(URL.createObjectURL(fileToUse));
+      } else if (ext === '.pdf') {
+        // Real first-page preview (browser PDF viewer, fit = no crop).
+        setPdfPreviewUrl(URL.createObjectURL(fileToUse));
       }
 
       try {
@@ -174,7 +187,7 @@ function UploadContent() {
         setIsParsing(false);
       }
     },
-    [previewUrl]
+    [previewUrl, pdfPreviewUrl]
   );
 
   const onDragOver = (e: React.DragEvent) => {
@@ -197,6 +210,10 @@ function UploadContent() {
     if (previewUrl) {
       URL.revokeObjectURL(previewUrl);
       setPreviewUrl(null);
+    }
+    if (pdfPreviewUrl) {
+      URL.revokeObjectURL(pdfPreviewUrl);
+      setPdfPreviewUrl(null);
     }
     if (inputRef.current) {
       inputRef.current.value = '';
@@ -492,8 +509,8 @@ function UploadContent() {
               <div
                 style={{
                   aspectRatio: `${sheetAspectRatio}`,
-                  maxHeight: '260px',
-                  maxWidth: '100%',
+                  width: `min(100%, ${Math.round(340 * sheetAspectRatio)}px)`,
+                  maxHeight: '340px',
                 }}
                 className="bg-white rounded-xl shadow-xl border border-ink-300 relative flex items-center justify-center p-3 overflow-hidden transition-all duration-300"
               >
@@ -508,8 +525,15 @@ function UploadContent() {
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
                     src={previewUrl}
-                    alt="Preview"
-                    className={`w-full h-full ${fitMode === 'fill' ? 'object-cover' : 'object-contain'}`}
+                    alt="প্রিন্ট প্রিভিউ"
+                    className={`w-full h-full ${fitMode === 'fill' ? 'object-cover' : 'object-contain'} ${isColor ? '' : 'grayscale'}`}
+                  />
+                ) : pdfPreviewUrl ? (
+                  <iframe
+                    key={`${pdfPreviewUrl}-${fitMode}`}
+                    src={`${pdfPreviewUrl}#page=1&view=${fitMode === 'fill' ? 'FitH' : 'Fit'}&toolbar=0&navpanes=0&scrollbar=0`}
+                    title="PDF প্রথম পৃষ্ঠার প্রিভিউ"
+                    className={`pointer-events-none h-full w-full border-0 ${isColor ? '' : 'grayscale'}`}
                   />
                 ) : (
                   <div className="text-center p-4">

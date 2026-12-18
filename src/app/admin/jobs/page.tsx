@@ -5,6 +5,7 @@ import { History, Loader2, RefreshCw, Search } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import { formatBdt } from '@/lib/pricing';
 import { jobStatusLabel } from '@/lib/jobStatus';
+import { isBdPhone, normalizePhone, normalizeTokenInput } from '@/lib/phoneSearch';
 
 /**
  * Admin job-history search: token / phone / file name, service and
@@ -89,9 +90,15 @@ export default function AdminJobsPage() {
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
-    const isPhone = /^01[3-9]\d{8}$/.test(query);
+    // +880 / spaces / Bengali digits classify as phone too, and go
+    // to the backend canonicalised; tokens of any length likewise.
+    const isPhone = isBdPhone(query);
     const params = {
-      ...(query ? (isPhone ? { phone: query } : { token: query }) : {}),
+      ...(query
+        ? isPhone
+          ? { phone: normalizePhone(query) }
+          : { token: normalizeTokenInput(query) }
+        : {}),
       ...(service ? { serviceType: service } : {}),
       page: 1,
       limit: 100,
@@ -120,7 +127,7 @@ export default function AdminJobsPage() {
   // filter params and returns the full list.
   const visible = useMemo(() => {
     if (!jobs) return [];
-    const q = query.toLowerCase();
+    const q = (isBdPhone(query) ? normalizePhone(query) : normalizeTokenInput(query)).toLowerCase();
     return jobs.filter((j) => {
       if (q && ![j.token, j.phone, j.fileName, j.id].some((v) => v.toLowerCase().includes(q))) {
         return false;

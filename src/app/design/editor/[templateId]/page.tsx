@@ -13,6 +13,9 @@ import TokenSuccessScreen from '@/components/TokenSuccessScreen';
 import { usePricing, formatBdt } from '@/lib/pricing';
 import PricingNotice from '@/components/PricingNotice';
 import { BackLink } from '@/components/ui';
+import { isBdPhone, normalizePhone } from '@/lib/phoneSearch';
+import { idempotencyHeaders, useOrderAttempt } from '@/lib/idempotency';
+import { trackEvent } from '@/lib/analytics';
 
 interface CatalogTemplate {
   id: string;
@@ -144,6 +147,7 @@ export default function TemplateEditorPage({
   const [orderPhone, setOrderPhone] = useState<string>(customerPhone || '');
 
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const attempt = useOrderAttempt();
   const [error, setError] = useState<string>('');
   const [completedJob, setCompletedJob] = useState<{
     token: string;
@@ -181,24 +185,34 @@ export default function TemplateEditorPage({
       setError('প্রিন্টে ছাপার জন্য নাম / প্রতিষ্ঠানের নাম দিন।');
       return;
     }
-    if (!/^01[3-9]\d{8}$/.test(orderPhone.trim())) {
-      setError('টোকেন প্রাপ্তি ও রিপ্রিন্টের জন্য সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (01 দিয়ে শুরু)।');
+    if (!isBdPhone(orderPhone)) {
+      setError('টোকেন প্রাপ্তি ও রিপ্রিন্টের জন্য সঠিক মোবাইল নম্বর দিন (01 দিয়ে শুরু, +880-ও চলবে)।');
       return;
     }
-
+    if (!attempt.lock()) return; // double-tap guard
+    const phone = normalizePhone(orderPhone);
     setSubmitting(true);
     setError('');
 
     try {
+      const clientRequestId = attempt.keyFor(
+        JSON.stringify({ kioskId, phone, templateId: template.id, formData, selectedBg, paperType, copyCount }),
+      );
       const payload = {
         kioskId,
-        phone: orderPhone.trim(),
+        phone,
+        clientRequestId,
         name: formData.ownerName || formData.studentName || formData.employeeName || formData.shopName || undefined,
         templateId: template.id,
         templateName: template.name,
         serviceType: template.serviceType,
         designData: {
           ...formData,
+          // Printed phone fields in canonical 01XXXXXXXXX form.
+          ...(formData.phone && isBdPhone(formData.phone)
+            ? { phone: normalizePhone(formData.phone) } : {}),
+          ...(formData.emergencyPhone && isBdPhone(formData.emergencyPhone)
+            ? { emergencyPhone: normalizePhone(formData.emergencyPhone) } : {}),
           themeColor: selectedBg,
           paperType: template.serviceType === 'VISITING_CARD' ? paperType : undefined,
         },
@@ -214,11 +228,15 @@ export default function TemplateEditorPage({
         copyCount,
       };
 
-      const res = await apiClient.post('/v1/design-studio/jobs', payload);
+      const res = await apiClient.post('/v1/design-studio/jobs', payload, {
+        headers: idempotencyHeaders(clientRequestId),
+      });
       const data = res.data;
 
       if (data && data.token) {
-        setCustomerPhone(orderPhone.trim());
+        attempt.rotate();
+        trackEvent('order_created', { service: 'design' });
+        setCustomerPhone(phone);
         setCurrentJob(data.token, data.jobId);
         if (data.orderId) {
           router.push(`/checkout?orderId=${encodeURIComponent(data.orderId)}&token=${encodeURIComponent(data.token)}`);
@@ -236,6 +254,7 @@ export default function TemplateEditorPage({
     } catch {
       setError('ডিজাইন জব সাবমিট করতে সমস্যা হয়েছে। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
     } finally {
+      attempt.unlock();
       setSubmitting(false);
     }
   };
@@ -244,7 +263,7 @@ export default function TemplateEditorPage({
     return (
       <TokenSuccessScreen
         token={completedJob.token}
-        phone={orderPhone}
+        phone={normalizePhone(orderPhone)}
         kioskId={kioskId}
         title="ডিজাইন প্রিন্ট অর্ডার সফল হয়েছে!"
         subtitle="আপনার ডিজাইন রেন্ডার ও প্রিন্ট কিউতে প্রস্তুত রয়েছে"

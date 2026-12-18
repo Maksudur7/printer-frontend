@@ -8,6 +8,7 @@ import { useDrawerStore } from '@/store/useDrawerStore';
 import { useOrderStore } from '@/store/useOrderStore';
 import { DRAWER_SERVICES } from '@/lib/services';
 import { useSiteConfig, type ServiceKey } from '@/lib/siteConfig';
+import { trackEvent } from '@/lib/analytics';
 
 export default function SidebarDrawer() {
   const isOpen = useDrawerStore((s) => s.isOpen);
@@ -51,7 +52,10 @@ export default function SidebarDrawer() {
     (item) => item.id === 'home' || isEnabled(item.id as ServiceKey),
   );
 
-  const handleNavigate = (path: string) => {
+  const handleNavigate = (path: string, serviceId?: string) => {
+    if (serviceId && serviceId !== 'home') {
+      trackEvent('service_select', { service: serviceId });
+    }
     closeDrawer();
     const destination = currentKiosk ? `${path}?kiosk=${encodeURIComponent(currentKiosk)}` : path;
     router.push(destination);
@@ -142,7 +146,7 @@ export default function SidebarDrawer() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => handleNavigate(item.href)}
+                  onClick={() => handleNavigate(item.href, item.id)}
                   aria-current={isActive ? 'page' : undefined}
                   className={`w-full text-left p-3.5 rounded-2xl border transition-all duration-200 flex items-start gap-3.5 group relative cursor-pointer ${
                     isActive

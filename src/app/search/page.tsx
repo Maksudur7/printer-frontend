@@ -15,7 +15,7 @@ import CustomerHistory, { type CustomerData } from '@/components/CustomerHistory
 import JobCard from '@/components/JobCard';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import OtpVerify from '@/components/OtpVerify';
-import { isBdPhone, searchJobs, storedSearchToken, type SearchResult } from '@/lib/phoneSearch';
+import { isBdPhone, normalizePhone, searchJobs, storedSearchToken, type SearchResult } from '@/lib/phoneSearch';
 import { BackLink, DisabledHint, ErrorNotice, PageHeader } from '@/components/ui';
 
 function SearchPageContent() {
@@ -42,7 +42,7 @@ function SearchPageContent() {
 
     // Phone history is OTP-gated on the backend; token search is not.
     if (isBdPhone(q) && !token && !storedSearchToken(q)) {
-      setOtpPhone(q);
+      setOtpPhone(normalizePhone(q));
       setError('');
       setResult(null);
       return;
@@ -66,8 +66,8 @@ function SearchPageContent() {
         if (data.token) {
           addRecentToken(data.token);
         }
-        if (data.customer?.phone) {
-          setCustomerPhone(data.customer.phone);
+        if (data.customer?.phone && isBdPhone(data.customer.phone)) {
+          setCustomerPhone(normalizePhone(data.customer.phone));
         }
       }
     } catch (err) {
@@ -77,7 +77,7 @@ function SearchPageContent() {
           ? 'কোড যাচাই করা দরকার। আবার চেষ্টা করুন।'
           : e.message ||
             'সার্ভারে সংযোগ করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।';
-      if (e.status === 401 && isBdPhone(q)) setOtpPhone(q);
+      if (e.status === 401 && isBdPhone(q)) setOtpPhone(normalizePhone(q));
       setError(errMsg);
     } finally {
       setLoading(false);
@@ -110,7 +110,7 @@ function SearchPageContent() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-              placeholder="PH-20261119-XXXX  অথবা  01XXXXXXXXX"
+              placeholder="টোকেন (PH-20261119-XXXXXXXX)  অথবা  01XXXXXXXXX"
               className="input-field !pl-12 font-mono" aria-label="টোকেন বা মোবাইল নম্বর"
             />
             <Search className="w-5 h-5 text-primary-dark opacity-60 absolute left-4 top-1/2 -translate-y-1/2" />

@@ -348,7 +348,11 @@ export interface TemplateOrderResult {
 export async function createTemplateOrder(
   input: TemplateOrderInput,
 ): Promise<TemplateOrderResult> {
-  const res = await apiClient.post('/v1/template-studio/jobs', input);
+  const res = await apiClient.post('/v1/template-studio/jobs', input, {
+    // Body already carries clientRequestId; header too, so the
+    // backend can dedupe whichever it honours.
+    headers: { 'Idempotency-Key': input.clientRequestId },
+  });
   const data = (res.data ?? {}) as Record<string, unknown>;
   return {
     jobId: String(data.jobId ?? ''),

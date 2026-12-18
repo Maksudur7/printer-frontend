@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Loader2, MessageSquareLock } from 'lucide-react';
-import { requestSearchOtp, verifySearchOtp } from '@/lib/phoneSearch';
+import { normalizePhone, requestSearchOtp, toLatinDigits, verifySearchOtp } from '@/lib/phoneSearch';
 
 /**
  * OTP gate for phone-number history search (backend requires it so one
@@ -61,7 +61,7 @@ export default function OtpVerify({
         মোবাইলে পাঠানো কোড দিন
       </h2>
       <p className="mt-1 text-sm font-medium">
-        আপনার ইতিহাস অন্য কেউ যাতে দেখতে না পারে, তাই {phone} নম্বরে ৬ ডিজিটের কোড পাঠানো হবে।
+        আপনার ইতিহাস অন্য কেউ যাতে দেখতে না পারে, তাই {normalizePhone(phone)} নম্বরে ৬ ডিজিটের কোড পাঠানো হবে।
       </p>
       {!sent ? (
         <button type="button" onClick={send} disabled={busy} className="btn-primary mt-4 min-h-14 w-full">
@@ -81,7 +81,7 @@ export default function OtpVerify({
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? 'otp-error' : undefined}
             value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+            onChange={(e) => setCode(toLatinDigits(e.target.value).replace(/\D/g, '').slice(0, 6))}
             onKeyDown={(e) => e.key === 'Enter' && code.length === 6 && verify()}
             className="input-field font-mono"
             placeholder="------"

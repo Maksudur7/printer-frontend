@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { History, Loader2, RefreshCw, Search } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
+import { adminKeys, useCachedQuery } from '@/lib/adminApi';
 import { formatBdt } from '@/lib/pricing';
 import { jobStatusLabel } from '@/lib/jobStatus';
 import { isBdPhone, normalizePhone, normalizeTokenInput } from '@/lib/phoneSearch';
@@ -78,50 +79,33 @@ export default function AdminJobsPage() {
   const [query, setQuery] = useState('');
   const [service, setService] = useState('');
   const [status, setStatus] = useState('');
-  const [jobs, setJobs] = useState<AdminJob[] | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
 
   useEffect(() => {
     const t = setTimeout(() => setQuery(queryInput.trim()), 350);
     return () => clearTimeout(t);
   }, [queryInput]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    // +880 / spaces / Bengali digits classify as phone too, and go
-    // to the backend canonicalised; tokens of any length likewise.
-    const isPhone = isBdPhone(query);
-    const params = {
-      ...(query
-        ? isPhone
-          ? { phone: normalizePhone(query) }
-          : { token: normalizeTokenInput(query) }
-        : {}),
-      ...(service ? { serviceType: service } : {}),
-      page: 1,
-      limit: 100,
-    };
-    try {
-      const res = await apiClient.get('/v1/jobs/history', {
-        params,
-        timeout: 15_000,
-      });
-      setJobs(normalizeJobs(res.data));
-    } catch (err) {
-      setJobs(null);
-      setError(
-        `কাজের ইতিহাস লোড করা যায়নি${err instanceof Error && err.message ? ` (${err.message})` : ''}। আবার চেষ্টা করুন।`,
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [query, service]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const { data: jobs, loading, error, reload: load } = useCachedQuery<AdminJob[] | null>(
+    adminKeys.jobs(query, service),
+    async () => {
+        // +880 / spaces / Bengali digits classify as phone too, and go
+        // to the backend canonicalised; tokens of any length likewise.
+        const isPhone = isBdPhone(query);
+        const params = {
+          ...(query
+            ? isPhone
+              ? { phone: normalizePhone(query) }
+              : { token: normalizeTokenInput(query) }
+            : {}),
+          ...(service ? { serviceType: service } : {}),
+          page: 1,
+          limit: 100,
+        };
+          const res = await apiClient.get('/v1/jobs/history', { params, timeout: 15_000 });
+      return normalizeJobs(res.data);
+    },
+    null,
+  );
 
   // Client-side narrowing as a safety net when the backend ignores
   // filter params and returns the full list.
@@ -146,13 +130,13 @@ export default function AdminJobsPage() {
             <History className="h-8 w-8 text-primary-dark" aria-hidden />
             কাজের <span className="text-primary-dark">ইতিহাস</span>
           </h1>
-          <p className="text-[11px] font-black opacity-70">টোকেন, মোবাইল নম্বর বা ফাইলের নাম দিয়ে খুঁজুন</p>
+          <p className="text-xs font-semibold text-ink-500">টোকেন, মোবাইল নম্বর বা ফাইলের নাম দিয়ে খুঁজুন</p>
         </div>
         <button
           type="button"
           onClick={load}
           disabled={loading}
-          className="flex min-h-12 items-center gap-2 rounded-2xl bg-white/70 px-4 font-black disabled:opacity-50"
+          className="flex min-h-12 items-center gap-2 rounded-2xl bg-white px-4 font-semibold disabled:opacity-50"
         >
           <RefreshCw size={18} className={loading ? 'animate-spin' : ''} aria-hidden />
           রিফ্রেশ
@@ -216,7 +200,7 @@ export default function AdminJobsPage() {
       {error && !loading && (
         <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 font-bold text-red-700">
           {error}
-          <button type="button" onClick={load} className="ml-2 min-h-12 px-3 font-black underline underline-offset-2">
+          <button type="button" onClick={load} className="ml-2 min-h-12 px-3 font-semibold underline underline-offset-2">
             আবার চেষ্টা করুন
           </button>
         </div>
@@ -226,20 +210,20 @@ export default function AdminJobsPage() {
         visible.length === 0 ? (
           <div className="glass-card p-8 text-center">
             <History className="mx-auto h-12 w-12 text-primary-dark" aria-hidden />
-            <p className="mt-2 text-lg font-black">
+            <p className="mt-2 text-lg font-semibold">
               {jobs.length === 0 ? 'এখনো কোনো কাজ নেই' : 'এই খোঁজে কোনো কাজ পাওয়া যায়নি'}
             </p>
-            <p className="font-medium opacity-70">টোকেন বা নম্বর ঠিক আছে কিনা দেখে আবার খুঁজুন।</p>
+            <p className="font-medium text-ink-500">টোকেন বা নম্বর ঠিক আছে কিনা দেখে আবার খুঁজুন।</p>
           </div>
         ) : (
           <>
-            <p role="status" className="text-sm font-bold opacity-70">মোট {visible.length}টি কাজ</p>
+            <p role="status" className="text-sm font-bold text-ink-500">মোট {visible.length}টি কাজ</p>
             <div className="glass-card overflow-x-auto p-5">
               <table className="w-full min-w-[760px] text-left">
                 <thead>
                   <tr className="border-b border-ink-100">
                     {['টোকেন / ফাইল', 'সার্ভিস', 'অবস্থা', 'পেমেন্ট', 'দাম', 'মোবাইল', 'দোকান', 'তারিখ'].map((h) => (
-                      <th key={h} className="pb-3 pr-3 text-sm font-black opacity-70">{h}</th>
+                      <th key={h} className="pb-3 pr-3 text-sm font-semibold text-ink-500">{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -247,9 +231,9 @@ export default function AdminJobsPage() {
                   {visible.map((j) => (
                     <tr key={j.id}>
                       <td className="py-3 pr-3">
-                        <span className="block font-black">{j.token || j.fileName || j.id}</span>
+                        <span className="block font-semibold">{j.token || j.fileName || j.id}</span>
                         {j.token && j.fileName && (
-                          <span className="block text-sm font-medium opacity-70">{j.fileName}</span>
+                          <span className="block text-sm font-medium text-ink-500">{j.fileName}</span>
                         )}
                       </td>
                       <td className="py-3 pr-3 font-bold">{SERVICE_LABELS[j.service] ?? j.service ?? '—'}</td>
@@ -261,7 +245,7 @@ export default function AdminJobsPage() {
                             ? 'বাকি'
                             : '—'}
                       </td>
-                      <td className="py-3 pr-3 font-black">
+                      <td className="py-3 pr-3 font-semibold">
                         {j.amount === null ? '—' : formatBdt(j.amount)}
                       </td>
                       <td className="py-3 pr-3 font-bold">{j.phone || '—'}</td>

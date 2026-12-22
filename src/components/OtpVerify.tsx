@@ -56,7 +56,7 @@ export default function OtpVerify({
 
   return (
     <div className="glass-card mt-4 p-5">
-      <h2 className="flex items-center gap-2 text-base font-black">
+      <h2 className="flex items-center gap-2 text-base font-semibold">
         <MessageSquareLock className="h-5 w-5 text-primary-dark" aria-hidden />
         মোবাইলে পাঠানো কোড দিন
       </h2>
@@ -70,7 +70,7 @@ export default function OtpVerify({
         </button>
       ) : (
         <div className="mt-4 space-y-3">
-          <label className="block font-black" htmlFor="otp-code">৬ ডিজিটের কোড</label>
+          <label className="block font-semibold" htmlFor="otp-code">৬ ডিজিটের কোড</label>
           <input
             id="otp-code"
             type="text"

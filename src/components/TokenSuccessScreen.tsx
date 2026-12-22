@@ -107,16 +107,16 @@ export default function TokenSuccessScreen({
         >
           {/* Animated Celebration Icon */}
           <div className="relative mb-4">
-              <div className="w-20 h-20 rounded-xl bg-primary flex items-center justify-center shadow-lg ">
+              <div className="w-20 h-20 rounded-xl bg-primary flex items-center justify-center shadow-lg">
                 <CheckCircle2 className="w-10 h-10 text-white" />
               </div>
               <div className="absolute inset-0 rounded-xl animate-ping bg-secondary/30 pointer-events-none" />
             </div>
 
-              <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-primary-dark text-center">
+              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-primary-dark text-center">
                 {title}
               </h1>
-                <p className="text-text-dark opacity-70 text-sm mt-1 text-center font-bold">
+                <p className="text-text-dark text-ink-500 text-sm mt-1 text-center font-bold">
                   {subtitle}
                 </p>
 
@@ -125,12 +125,12 @@ export default function TokenSuccessScreen({
                     <div className="absolute top-0 right-0 w-32 h-32 bg-secondary/20 rounded-full blur-2xl pointer-events-none" />
                     <div className="absolute bottom-0 left-0 w-32 h-32 bg-accent/20 rounded-full blur-2xl pointer-events-none" />
 
-                      <span className="inline-block text-xs font-black uppercase px-3 py-1 bg-white/20 text-secondary rounded-full border border-white/20 mb-3">
+                      <span className="inline-block text-xs font-semibold px-3 py-1 bg-white/20 text-secondary rounded-full border border-white/20 mb-3">
                         টোকেন নম্বর
                       </span>
 
                       <div className="flex items-center justify-center gap-3 my-2">
-                        <span className="text-3xl sm:text-4xl font-mono font-black text-white select-all">
+                        <span className="text-3xl sm:text-4xl font-mono font-semibold text-white select-all">
                           {token}
                         </span>
                         <button
@@ -170,14 +170,14 @@ export default function TokenSuccessScreen({
                             {totalAmount && (
                                 <div className="mt-4 pt-4 border-t border-white/20 flex justify-between items-center text-sm font-bold text-white px-2">
                                   <span>মোট</span>
-                                  <span className="text-secondary font-black text-xl font-mono">৳{totalAmount}</span>
+                                  <span className="text-secondary font-semibold text-xl font-mono">৳{totalAmount}</span>
                                 </div>
           )}
                               </div>
 
         {/* Notice & Instructions */}
-                                <div className="w-full glass-card p-5 mt-4 border-white/80 shadow-md text-left">
-                                  <h3 className="font-black text-sm text-primary-dark flex items-center gap-2 mb-3 uppercase">
+                                <div className="w-full glass-card p-5 mt-4 border-ink-200 shadow-md text-left">
+                                  <h3 className="font-semibold text-sm text-primary-dark flex items-center gap-2 mb-3">
                                     <ShieldCheck className="w-4 h-4 text-primary-dark" />
                                     <span>জরুরী নির্দেশনা ও সুযোগ-সুবিধা</span>
                                   </h3>
@@ -199,7 +199,7 @@ export default function TokenSuccessScreen({
                                           <Phone className="w-4 h-4 text-primary-dark flex-shrink-0 mt-0.5" />
                                           <span>
                                             সংযুক্ত মোবাইল নম্বর:{' '}
-                                            <span className="text-primary-dark font-mono font-black">{phone}</span>
+                                            <span className="text-primary-dark font-mono font-semibold">{phone}</span>
                                           </span>
                                         </li>
                                       )}

@@ -168,14 +168,14 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
   return (
     <div className="w-full">
       {/* Customer Profile Banner */}
-      <div className="glass-card p-6 mb-5 border-white/80 relative overflow-hidden">
+      <div className="glass-card p-6 mb-5 border-ink-200 relative overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center text-2xl font-black text-white shadow-lg ">
+            <div className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center text-2xl font-semibold text-white shadow-lg">
               {customer.name ? customer.name.charAt(0).toUpperCase() : <User className="w-7 h-7" />}
             </div>
             <div>
-              <div className="text-lg font-black text-text-dark flex items-center gap-2">
+              <div className="text-lg font-semibold text-text-dark flex items-center gap-2">
                 <span>{customer.name || 'সম্মানিত কাস্টমার'}</span>
               </div>
               <div className="text-primary-dark text-xs sm:text-sm font-mono font-bold flex items-center gap-1.5 mt-0.5">
@@ -185,11 +185,11 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
             </div>
           </div>
 
-          <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl border border-white/70 self-start sm:self-auto shadow-sm">
+          <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl border border-ink-200 self-start sm:self-auto shadow-sm">
             <Layers className="w-4 h-4 text-primary-dark" />
             <div className="text-xs">
               <span className="text-text-dark font-bold text-text-dark/75">সর্বমোট কাজ: </span>
-              <span className="font-black text-primary-dark font-mono text-sm">{allJobs.length}টি</span>
+              <span className="font-semibold text-primary-dark font-mono text-sm">{allJobs.length}টি</span>
             </div>
           </div>
         </div>
@@ -205,7 +205,7 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
             className={`flex min-h-12 items-center px-4 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${
               activeFilter === 'all'
                 ? 'bg-primary text-white shadow-md '
-                : 'bg-white/60 text-text-dark/70 hover:bg-white border border-white/70'
+                : 'bg-white text-text-dark/70 hover:bg-white border border-ink-200'
             }`}
           >
             সব ({counts.all})
@@ -216,7 +216,7 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
             className={`flex min-h-12 items-center px-4 rounded-xl text-sm font-bold transition-all whitespace-nowrap flex items-center gap-1 ${
               activeFilter === 'photo'
                 ? 'bg-primary text-white shadow-md '
-                : 'bg-white/60 text-text-dark/70 hover:bg-white border border-white/70'
+                : 'bg-white text-text-dark/70 hover:bg-white border border-ink-200'
             }`}
           >
             <Camera className="w-3.5 h-3.5" />
@@ -228,7 +228,7 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
             className={`flex min-h-12 items-center px-4 rounded-xl text-sm font-bold transition-all whitespace-nowrap flex items-center gap-1 ${
               activeFilter === 'design'
                 ? 'bg-accent text-text-dark shadow-md '
-                : 'bg-white/60 text-text-dark/70 hover:bg-white border border-white/70'
+                : 'bg-white text-text-dark/70 hover:bg-white border border-ink-200'
             }`}
           >
             <Palette className="w-3.5 h-3.5" />
@@ -240,7 +240,7 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
             className={`flex min-h-12 items-center px-4 rounded-xl text-sm font-bold transition-all whitespace-nowrap flex items-center gap-1 ${
               activeFilter === 'document'
                 ? 'bg-primary text-white shadow-md '
-                : 'bg-white/60 text-text-dark/70 hover:bg-white border border-white/70'
+                : 'bg-white text-text-dark/70 hover:bg-white border border-ink-200'
             }`}
           >
             <FileText className="w-3.5 h-3.5" />

@@ -2,27 +2,34 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { LayoutTemplate } from 'lucide-react';
+import { ImageOff } from 'lucide-react';
 import TemplatePreview from '@/components/TemplatePreview';
 import {
-  categoryLabel,
+  extractPageSizeMm,
   getTemplate,
+  getTemplateById,
   paperDimensionsMm,
   type Template,
 } from '@/lib/templates';
 
 /**
- * Canva-style gallery thumbnail: the real template body/style rendered
- * at paper ratio inside a scaled, sandboxed frame — not a stock image
- * or a plain text box.
+ * Canva-style gallery thumbnail: the real template rendered at its true
+ * page ratio (exact @page size when the template has one), centred on a
+ * neutral tile — no stock images.
  *
  * The list endpoint omits body/style, so the full template is fetched
- * by slug only when the card nears the viewport (IntersectionObserver)
- * and cached by react-query; a several-thousand-template library never
- * downloads bodies for cards nobody scrolls to. Sample values are the
- * field placeholders/labels so the layout reads like a filled document.
+ * only when the card nears the viewport and cached by react-query.
+ * `admin` fetches by id so inactive drafts preview too.
  */
-export default function TemplateThumbnail({ template }: { template: Template }) {
+export default function TemplateThumbnail({
+  template,
+  admin = false,
+  className = '',
+}: {
+  template: Template;
+  admin?: boolean;
+  className?: string;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
@@ -43,75 +50,60 @@ export default function TemplateThumbnail({ template }: { template: Template }) 
   }, []);
 
   const { data: full, isError } = useQuery({
-    queryKey: ['template-detail', template.slug],
-    queryFn: () => getTemplate(template.slug),
-    enabled: visible && Boolean(template.slug),
+    queryKey: admin ? ['template-admin', template.id] : ['template-detail', template.slug],
+    queryFn: () => (admin ? getTemplateById(template.id) : getTemplate(template.slug)),
+    enabled: visible && Boolean(admin ? template.id : template.slug),
     staleTime: 5 * 60_000,
     retry: 1,
   });
 
+  // Sample content: each field's default/placeholder (design defaults
+  // are exact: original text, colour, size); photo slots stay empty so
+  // the designer's own artwork shows.
   const sampleValues = useMemo(
     () =>
       Object.fromEntries(
         (full?.fields ?? []).map((f) => [
           f.key,
-          f.placeholder?.trim() || f.label || f.key,
+          f.type === 'image' ? '' : f.type === 'style' ? (f.placeholder ?? '') : f.placeholder?.trim() || f.label || f.key,
         ]),
       ),
     [full],
   );
 
-  const { widthMm, heightMm } = paperDimensionsMm(
-    template.paper,
-    template.orientation,
-  );
-  const isLandscape = widthMm > heightMm;
+  const dims =
+    (full && extractPageSizeMm(full.style)) ??
+    paperDimensionsMm(template.paper, template.orientation);
+  const ratio = dims.widthMm / dims.heightMm;
+  // Fit the page inside a 4:3 tile: wide pages fill the width, tall
+  // pages fill the height.
+  const pageStyle = ratio >= 4 / 3
+    ? { width: '88%', aspectRatio: `${dims.widthMm} / ${dims.heightMm}` }
+    : { height: '88%', aspectRatio: `${dims.widthMm} / ${dims.heightMm}` };
 
   return (
     <div
       ref={ref}
-      className="relative flex aspect-[4/3] items-start justify-center overflow-hidden rounded-2xl bg-ink-50 p-3"
+      className={`relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-ink-50 ${className}`}
     >
       {full ? (
-        <div
-          className={`shadow-lg ring-1 ring-black/10 transition-transform duration-300 group-hover:scale-[1.02] ${
-            isLandscape ? 'w-full self-center' : 'w-[62%]'
-          }`}
-        >
+        <div className="overflow-hidden bg-white shadow-[0_1px_3px_rgba(16,24,16,0.12),0_1px_2px_rgba(16,24,16,0.06)] transition-transform duration-200 group-hover:-translate-y-0.5" style={pageStyle}>
           <TemplatePreview template={full} values={sampleValues} decorative />
         </div>
       ) : isError ? (
-        // Honest fallback if the detail fetch fails: branded placeholder,
-        // the card itself (title/filters/order) still works.
-        <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
-          <LayoutTemplate className="h-10 w-10 text-primary-dark/60" aria-hidden />
-          <span className="px-2 text-sm font-black text-text-dark/70">
-            {categoryLabel(template.category)}
-          </span>
-          <span className="text-xs font-bold text-text-dark/50">
-            প্রিভিউ লোড হয়নি
-          </span>
+        <div className="flex flex-col items-center gap-2 text-ink-400">
+          <ImageOff className="h-6 w-6" aria-hidden />
+          <span className="text-xs">প্রিভিউ পাওয়া যায়নি</span>
         </div>
       ) : (
-        <div
-          aria-hidden
-          className={`animate-pulse rounded-xl bg-white/80 shadow ${
-            isLandscape ? 'aspect-[89/51] w-full self-center' : 'aspect-[210/297] w-[62%]'
-          }`}
-        >
-          <div className="space-y-2 p-4">
-            <div className="mx-auto h-2.5 w-2/3 rounded bg-ink-200" />
-            <div className="h-2 w-full rounded bg-ink-100" />
-            <div className="h-2 w-5/6 rounded bg-ink-100" />
-            <div className="h-2 w-full rounded bg-ink-100" />
-            <div className="h-2 w-3/5 rounded bg-ink-100" />
+        <div aria-hidden className="animate-pulse bg-white" style={pageStyle}>
+          <div className="space-y-2 p-[8%]">
+            <div className="h-2 w-2/3 rounded-sm bg-ink-100" />
+            <div className="h-1.5 w-full rounded-sm bg-ink-100" />
+            <div className="h-1.5 w-5/6 rounded-sm bg-ink-100" />
           </div>
         </div>
       )}
-      <span className="absolute bottom-2 right-2 rounded-md bg-text-dark/60 px-2 py-0.5 font-mono text-xs text-white backdrop-blur-md">
-        {template.paper}
-        {isLandscape ? ' · আড়াআড়ি' : ''}
-      </span>
     </div>
   );
 }

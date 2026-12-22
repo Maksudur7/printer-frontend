@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
    Users, CheckCircle, ShieldAlert,
@@ -9,6 +9,7 @@ import {
    Copy, Check, KeyRound, ShieldOff, X
 } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
+import { adminKeys, useCachedQuery } from '@/lib/adminApi';
 import { useAuthStore } from '@/store/useAuthStore';
 
 interface AdminUser {
@@ -24,11 +25,15 @@ type ConfirmKind = 'revoke' | 'unapprove' | 'role';
 
 export default function AdminUsersPage() {
    const { user: currentUser } = useAuthStore();
-   const [users, setUsers] = useState<AdminUser[]>([]);
-   const [loading, setLoading] = useState(true);
+   const { data: users, setData: setUsers, loading, error: loadError, reload: fetchUsers } = useCachedQuery<AdminUser[]>(
+      adminKeys.users,
+      async () => { const res = await apiClient.get('/v1/auth/all-users'); return Array.isArray(res.data) ? res.data : []; },
+      [],
+   );
    const [actionLoading, setActionLoading] = useState<string | null>(null);
    const [search, setSearch] = useState('');
-   const [error, setError] = useState('');
+   const [actionError, setError] = useState('');
+   const error = actionError || loadError;
    const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
    const [notice, setNotice] = useState('');
    const [confirmAction, setConfirmAction] = useState<{ id: string; kind: ConfirmKind } | null>(null);
@@ -37,22 +42,6 @@ export default function AdminUsersPage() {
    const [resetLink, setResetLink] = useState<{ email: string; url: string; expiresAt: string } | null>(null);
    const [copied, setCopied] = useState(false);
 
-   const fetchUsers = async () => {
-      setLoading(true);
-      setError('');
-      try {
-         const res = await apiClient.get('/v1/auth/all-users');
-         setUsers(Array.isArray(res.data) ? res.data : []);
-      } catch (err) {
-         setError((err instanceof Error ? err.message : '') || 'ব্যবহারকারীর তালিকা লোড করা যায়নি।');
-      } finally {
-         setLoading(false);
-      }
-   };
-
-   useEffect(() => {
-      fetchUsers();
-   }, []);
 
    const handleSetApproved = async (id: string, isApproved: boolean) => {
       setConfirmAction(null);
@@ -159,7 +148,7 @@ export default function AdminUsersPage() {
                <ShieldAlert size={56} className="text-red-500" />
             </div>
             <h1 className="page-title">এই পেজে ঢোকার অনুমতি নেই</h1>
-            <p className="text-sm font-bold opacity-60 max-w-sm mx-auto leading-relaxed uppercase">
+            <p className="text-sm font-bold text-ink-500 max-w-sm mx-auto leading-relaxed">
                This sector is reserved for Super Administrators only. Please return to the main dashboard.
             </p>
          </div>
@@ -171,21 +160,21 @@ export default function AdminUsersPage() {
          <div className="flex flex-col md:flex-row items-center justify-between gap-8">
             <div>
                <h1 className="page-title">ব্যবহারকারী <span className="text-primary-dark">ব্যবস্থাপনা</span></h1>
-               <p className="text-[11px] font-black opacity-70">কে অ্যাডমিন হতে পারবেন, ঠিক করুন</p>
+               <p className="text-xs font-semibold text-ink-500">কে অ্যাডমিন হতে পারবেন, ঠিক করুন</p>
             </div>
             <div className="flex items-center gap-4">
                <div className="relative w-full max-w-md">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 opacity-60" size={18} />
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-500" size={18} />
                   <input 
                      type="text" 
                      placeholder="Search users..." 
                      value={search}
                      onChange={(e) => setSearch(e.target.value)}
                      aria-label="Search users"
-                     className="w-full bg-white/60 border border-white/80 rounded-2xl py-4 pl-12 pr-6 text-xs font-black uppercase outline-none focus:border-primary transition-all sm:min-w-[300px]" 
+                     className="w-full bg-white border border-ink-200 rounded-2xl py-4 pl-12 pr-6 text-xs font-semibold outline-none focus:border-primary transition-all sm:min-w-[300px]" 
                   />
                </div>
-               <button type="button" aria-label="Refresh user list" onClick={fetchUsers} className="p-4 glass-panel hover:bg-white/60 transition-all">
+               <button type="button" aria-label="Refresh user list" onClick={fetchUsers} className="p-4 glass-panel hover:bg-ink-50 transition-all">
                   <RefreshCw size={20} className={loading ? 'animate-spin' : ''} />
                </button>
             </div>
@@ -209,7 +198,7 @@ export default function AdminUsersPage() {
                <button type="button" aria-label="বন্ধ করুন" onClick={() => setResetLink(null)} className="absolute inset-0 h-full w-full cursor-default bg-black/40" />
                <div className="glass-card relative w-full max-w-lg space-y-4 p-6">
                   <div className="flex items-start justify-between gap-3">
-                     <h2 className="flex items-center gap-2 text-lg font-extrabold">
+                     <h2 className="flex items-center gap-2 text-lg font-bold">
                         <KeyRound size={20} className="text-primary-dark" aria-hidden /> রিসেট লিংক
                      </h2>
                      <button type="button" aria-label="বন্ধ করুন" onClick={() => setResetLink(null)}
@@ -241,9 +230,9 @@ export default function AdminUsersPage() {
                      <div key={i} className="glass-card p-10 h-32 animate-pulse bg-white/20" />
                   ))
                ) : filteredUsers.length === 0 ? (
-                  <div className="glass-card p-20 text-center opacity-70">
+                  <div className="glass-card p-20 text-center text-ink-500">
                      <Users size={48} className="mx-auto mb-4" />
-                     <p className="text-xs font-black">কোনো ব্যবহারকারী পাওয়া যায়নি</p>
+                     <p className="text-xs font-semibold">কোনো ব্যবহারকারী পাওয়া যায়নি</p>
                   </div>
                ) : (
                   filteredUsers.map((u, idx) => (
@@ -260,22 +249,22 @@ export default function AdminUsersPage() {
                            </div>
                            <div className="min-w-0">
                               <div className="flex items-center gap-3 mb-1">
-                                 <h3 className="text-xl font-black truncate text-text-dark leading-none">{u.name}</h3>
-                                 <span className={`px-2 py-0.5 rounded-lg text-[11px] font-black ${u.isApproved ? 'bg-secondary/30 text-primary-dark' : 'bg-accent/15 text-accent-dark'}`}>
+                                 <h3 className="text-xl font-semibold truncate text-text-dark leading-none">{u.name}</h3>
+                                 <span className={`px-2 py-0.5 rounded-lg text-xs font-semibold ${u.isApproved ? 'bg-secondary/30 text-primary-dark' : 'bg-accent/15 text-accent-dark'}`}>
                                     {u.isApproved ? 'অনুমোদিত' : 'অপেক্ষমাণ'}
                                  </span>
                                  {u.role && (
-                                    <span className="rounded-lg bg-ink-100 px-2 py-0.5 text-[11px] font-black">{u.role}</span>
+                                    <span className="rounded-lg bg-ink-100 px-2 py-0.5 text-xs font-semibold">{u.role}</span>
                                  )}
                                  {u.id === currentUser?.id && (
-                                    <span className="rounded-lg bg-secondary/30 px-2 py-0.5 text-[11px] font-black text-primary-dark">আপনি</span>
+                                    <span className="rounded-lg bg-secondary/30 px-2 py-0.5 text-xs font-semibold text-primary-dark">আপনি</span>
                                  )}
                               </div>
                               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                                 <div className="flex items-center gap-1.5 text-text-dark opacity-75 text-[11px] font-black uppercase">
+                                 <div className="flex items-center gap-1.5 text-text-dark opacity-75 text-xs font-semibold">
                                     <Mail size={12} /> {u.email}
                                  </div>
-                                 <div className="flex items-center gap-1.5 text-text-dark opacity-75 text-[11px] font-black uppercase">
+                                 <div className="flex items-center gap-1.5 text-text-dark opacity-75 text-xs font-semibold">
                                     <Clock size={12} /> Registered {new Date(u.createdAt).toLocaleDateString()}
                                  </div>
                               </div>
@@ -287,7 +276,7 @@ export default function AdminUsersPage() {
                               <button
                                  onClick={() => handleSetApproved(u.id, true)}
                                  disabled={!!actionLoading}
-                                 className="flex-1 md:flex-none px-6 py-4 rounded-2xl bg-primary text-white font-black uppercase text-[11px] hover:scale-105 transition-all shadow-lg  flex items-center justify-center gap-2"
+                                 className="flex-1 md:flex-none px-6 py-4 rounded-2xl bg-primary text-white font-semibold text-xs transition-all shadow-lg flex items-center justify-center gap-2"
                               >
                                  {actionLoading === `${u.id}:approve` ? <Loader2 size={16} className="animate-spin" /> : <><CheckCircle size={16} /> অনুমোদন দিন</>}
                               </button>
@@ -299,14 +288,14 @@ export default function AdminUsersPage() {
                                     type="button"
                                     onClick={() => handleDelete(u.id)}
                                     disabled={!!actionLoading}
-                                    className="min-h-12 rounded-2xl bg-red-600 px-4 text-xs font-black text-white disabled:opacity-50"
+                                    className="min-h-12 rounded-2xl bg-red-600 px-4 text-xs font-semibold text-white disabled:opacity-50"
                                  >
                                     নিশ্চিত মুছুন
                                  </button>
                                  <button
                                     type="button"
                                     onClick={() => setDeleteConfirmId(null)}
-                                    className="min-h-12 rounded-2xl border border-white/80 bg-white/70 px-4 text-xs font-bold"
+                                    className="min-h-12 rounded-2xl border border-ink-200 bg-white px-4 text-xs font-bold"
                                  >
                                     বাতিল
                                  </button>
@@ -316,7 +305,7 @@ export default function AdminUsersPage() {
                                  type="button"
                                  onClick={() => setDeleteConfirmId(u.id)}
                                  disabled={!!actionLoading}
-                                 className="p-4 rounded-2xl bg-red-50 text-red-500 hover:bg-red-500 hover:text-white transition-all flex items-center justify-center gap-2 font-black uppercase text-[11px]"
+                                 className="p-4 rounded-2xl bg-red-50 text-red-500 hover:bg-red-500 hover:text-white transition-all flex items-center justify-center gap-2 font-semibold text-xs"
                                  title="ব্যবহারকারী মুছুন"
                                  aria-label={`${u.name || u.email} ব্যবহারকারী মুছে ফেলুন`}
                               >

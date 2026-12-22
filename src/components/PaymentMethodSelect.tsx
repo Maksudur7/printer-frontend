@@ -39,7 +39,7 @@ export default function PaymentMethodSelect({
         <button
           key={method} type="button" role="radio" aria-checked={selected === method}
           disabled={disabled} onClick={() => onSelect(method)}
-          className={`flex min-h-16 items-center gap-3 rounded-2xl border-2 bg-white/80 p-4 text-left font-bold transition disabled:opacity-50 ${
+          className={`flex min-h-16 items-center gap-3 rounded-2xl border-2 bg-white p-4 text-left font-bold transition disabled:opacity-50 ${
             selected === method ? 'border-primary ring-4 ring-primary/15' : 'border-transparent'
           }`}
         >
@@ -47,7 +47,7 @@ export default function PaymentMethodSelect({
             <Icon className="h-6 w-6" aria-hidden />
           </span>
           <span>
-            <span className="block text-base font-black">{label}</span>
+            <span className="block text-base font-semibold">{label}</span>
             <span className="block text-sm font-medium opacity-80">{desc}</span>
           </span>
           {selected === method && <span aria-hidden className="ml-auto h-4 w-4 rounded-full bg-primary" />}

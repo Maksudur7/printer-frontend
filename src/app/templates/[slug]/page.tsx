@@ -405,7 +405,7 @@ function TemplateUseContent() {
                       className={`min-h-12 flex-1 rounded-2xl px-2 text-sm font-bold transition ${
                         isColor === o.value
                           ? 'bg-primary text-white'
-                          : 'border border-white/70 bg-white/60 text-text-dark/70 hover:bg-white'
+                          : 'border border-ink-200 bg-white text-text-dark/70 hover:bg-white'
                       }`}
                     >
                       {o.label}
@@ -452,7 +452,7 @@ function TemplateUseContent() {
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-3">
           <div className="min-w-28">
             <p className="text-xs font-bold text-text-dark/75">মোট</p>
-            <p className="text-xl font-black text-text-dark">
+            <p className="text-xl font-semibold text-text-dark">
               {totalPrice !== null
                 ? formatBdt(totalPrice)
                 : pricingError

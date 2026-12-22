@@ -154,9 +154,9 @@ function AdminLoginContent() {
 
           {mode === 'login' && (
             <div className="mt-6 border-t border-ink-100 pt-5 text-center">
-              <p className="mb-1 text-sm font-bold opacity-70">নতুন অ্যাডমিন?</p>
+              <p className="mb-1 text-sm font-bold text-ink-500">নতুন অ্যাডমিন?</p>
               <button type="button" onClick={() => router.push('/admin/register')}
-                className="min-h-11 px-2 text-sm font-black text-primary-dark underline-offset-4 hover:underline">
+                className="min-h-11 px-2 text-sm font-semibold text-primary-dark underline-offset-4 hover:underline">
                 অ্যাক্সেসের অনুরোধ করুন
               </button>
             </div>

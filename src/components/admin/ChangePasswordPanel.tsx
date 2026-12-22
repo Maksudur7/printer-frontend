@@ -84,7 +84,7 @@ export default function ChangePasswordPanel() {
   return (
     <section id="password" aria-label="পাসওয়ার্ড বদল" className="glass-card space-y-5 p-6 sm:p-8">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-3 text-xl font-extrabold tracking-tight">
+        <h2 className="flex items-center gap-3 text-xl font-bold tracking-tight">
           <KeyRound className="text-primary-dark" size={24} aria-hidden />
           আমার পাসওয়ার্ড
         </h2>

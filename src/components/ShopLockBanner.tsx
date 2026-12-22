@@ -35,7 +35,7 @@ export function ShopLockBanner() {
   return (
     <p
       role="alert"
-      className="flex items-center justify-center gap-2 bg-red-700 px-4 py-3 text-center text-sm font-black text-white sm:text-base"
+      className="flex items-center justify-center gap-2 bg-red-700 px-4 py-3 text-center text-sm font-semibold text-white sm:text-base"
     >
       <Lock size={18} aria-hidden className="shrink-0" />
       {shop?.name ? `${shop.name} ` : 'এই দোকান '}এখন বন্ধ আছে — অর্ডার নেওয়া হচ্ছে না।
@@ -52,7 +52,7 @@ export function ShopLockedScreen({ feature }: { feature: ShopFeature | null }) {
         <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-100 text-red-700">
           <Lock size={30} aria-hidden />
         </span>
-        <h1 className="mt-4 text-2xl font-black">
+        <h1 className="mt-4 text-2xl font-semibold">
           {feature ? `${SHOP_FEATURE_LABELS[feature]} সেবা বন্ধ আছে` : 'দোকান বন্ধ আছে'}
         </h1>
         <p className="mt-2 font-medium">

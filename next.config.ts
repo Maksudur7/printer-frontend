@@ -32,6 +32,14 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: 'printer-backend-en1k.onrender.com' },
     ],
   },
+  // Old routes merged into the template libraries (query, e.g. ?kiosk=,
+  // is passed through).
+  redirects: async () => [
+    { source: '/design/editor/:id', destination: '/design', permanent: false },
+    { source: '/documents/cv', destination: '/templates?category=cv', permanent: false },
+    { source: '/documents/legal', destination: '/templates?category=legal', permanent: false },
+    { source: '/admin/templates', destination: '/admin/templates/design', permanent: false },
+  ],
   headers: async () => [{ source: '/:path*', headers: securityHeaders }],
   rewrites: async () => [
     { source: '/api/:path*', destination: `${apiProxyTarget}/:path*` },

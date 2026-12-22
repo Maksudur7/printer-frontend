@@ -16,7 +16,7 @@ export default function Footer() {
                 <Printer size={18} className="text-secondary" />
               </div>
               <span
-                className="text-2xl font-black tracking-tighter uppercase"
+                className="text-2xl font-semibold tracking-tighter"
                 style={{ fontFamily: 'var(--font-outfit)' }}
               >
                 SmartPrint
@@ -30,7 +30,7 @@ export default function Footer() {
           {/* Quick Links */}
           {(env.SUPPORT_PHONE || env.SUPPORT_EMAIL) && (
           <div className="space-y-4">
-            <h3 className="text-sm font-black text-white">যোগাযোগ</h3>
+            <h3 className="text-sm font-semibold text-white">যোগাযোগ</h3>
             <ul className="space-y-3">
               {env.SUPPORT_PHONE && (
                 <li>
@@ -54,7 +54,7 @@ export default function Footer() {
 
           {/* Location */}
           <div className="space-y-4">
-            <h3 className="text-sm font-black text-white">ঠিকানা</h3>
+            <h3 className="text-sm font-semibold text-white">ঠিকানা</h3>
             <div className="flex items-start gap-2 text-sm text-white/90">
               <div className="w-6 h-6 rounded-md bg-white/10 flex items-center justify-center mt-0.5"><MapPin size={12} /></div>
               <p className="font-bold leading-tight">বাংলাদেশ</p>
@@ -67,7 +67,7 @@ export default function Footer() {
         </div>
 
         <div className="pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 pb-8">
-          <p className="text-xs font-black uppercase text-white/85">
+          <p className="text-xs font-semibold text-white/85">
             © {new Date().getFullYear()} SmartPrint
           </p>
           <div className="flex items-center gap-6">

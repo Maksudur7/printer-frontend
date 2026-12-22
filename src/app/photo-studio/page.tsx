@@ -19,6 +19,8 @@ import { ensureBrowserImage, isHeicFile, isPhotoFile, HEIC_ACCEPT } from '@/lib/
 import { isBdPhone, normalizePhone } from '@/lib/phoneSearch';
 import { idempotencyHeaders, useOrderAttempt } from '@/lib/idempotency';
 import { trackEvent } from '@/lib/analytics';
+import { Alert } from '@/components/feedback/Alert';
+import { backdropStyle, FIXED_PALETTE_THEMES, OptionTile, Portrait, SizePreview } from '@/components/photo/PhotoOptionCards';
 
 const PHOTO_TYPES = [
   { preset: 'passport', label: 'পাসপোর্ট', spec: '৩৫×৪৫ মিমি', w: 413, h: 531, photoType: 'single' },
@@ -33,7 +35,7 @@ const PHOTO_TYPES = [
 
 const BG_COLORS = [
   { name: 'সাদা', hex: '#FFFFFF' },
-  { name: 'হালকা নীল', hex: '#DCEEFF' },
+  { name: 'আকাশী', hex: '#DCEEFF' },
   { name: 'নীল', hex: '#2E7CD6' },
   { name: 'ধূসর', hex: '#E5E7EB' },
   { name: 'ক্রিম', hex: '#FFF3C4' },
@@ -120,7 +122,7 @@ function PhotoStudioContent() {
       return (
         <div className="mx-auto w-full max-w-md px-4 py-10 text-center">
           <div className="glass-card p-8">
-            <h1 className="text-2xl font-black">অপারেটর লগইন দরকার</h1>
+            <h1 className="text-2xl font-semibold">অপারেটর লগইন দরকার</h1>
             <p className="mt-2 font-medium">প্রো স্টুডিও শুধু অনুমোদিত অ্যাডমিনের জন্য।</p>
             <Link href="/admin/login?redirect=/photo-studio%3Fmode%3Dpro" className="btn-primary mt-6 min-h-14 w-full">
               অ্যাডমিন লগইন করুন
@@ -272,11 +274,11 @@ function PhotoStudioContent() {
       <BackLink href={kioskId ? `/?kiosk=${encodeURIComponent(kioskId)}` : '/'} />
       <h1 className="page-title">ছবি প্রিন্ট</h1>
       <TrustBadges sizeLabel={type.spec} showCash className="mt-3" />
-      {!kioskId && <p className="mt-3 rounded-2xl bg-white/70 p-3 font-bold">দোকানের QR কোড স্ক্যান করে এলে প্রিন্ট সরাসরি সেই দোকানেই হবে।</p>}
+      {!kioskId && <p className="mt-3 rounded-2xl bg-white p-3 font-bold">দোকানের QR কোড স্ক্যান করে এলে প্রিন্ট সরাসরি সেই দোকানেই হবে।</p>}
       {error && <p role="alert" className="mt-3 rounded-2xl bg-red-100 p-3 font-bold text-red-800">{error}</p>}
 
-      <section className="mt-5 rounded-2xl bg-white/60 p-4">
-        <h2 className="text-lg font-black">১. ছবি দিন</h2>
+      <section className="mt-5 rounded-2xl bg-white p-4">
+        <h2 className="text-lg font-semibold">১. ছবি দিন</h2>
         <input ref={fileRef} type="file" accept={`image/*,${HEIC_ACCEPT}`} className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
         <button type="button" disabled={converting} onClick={() => fileRef.current?.click()} className="btn-primary mt-3 min-h-14 w-full disabled:opacity-50">
           {file ? <Camera className="h-5 w-5" /> : <Upload className="h-5 w-5" />}
@@ -289,57 +291,72 @@ function PhotoStudioContent() {
         )}
       </section>
 
-      <section className="mt-4 rounded-2xl bg-white/60 p-4">
-        <h2 className="text-lg font-black">২. ছবির ধরন</h2>
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <section className="mt-4 rounded-2xl bg-white p-4">
+        <h2 className="text-lg font-semibold">২. মাপ ও স্টাইল</h2>
+        <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           {PHOTO_TYPES.map((t, i) => (
-            <button key={t.preset} type="button" aria-pressed={i === typeIdx} onClick={() => { setTypeIdx(i); setAi(null); }}
-              className={`min-h-14 rounded-2xl border-2 p-2 font-bold ${i === typeIdx ? 'border-primary bg-white' : 'border-transparent bg-white/50'}`}>
-              {t.label}<span className="block text-xs font-medium">{t.spec}</span>
-              <span className="block text-xs font-black text-primary-dark">
-                {pricing?.photo.presets[t.preset]
-                  ? formatBdt(pricing.photo.presets[t.preset].unitPrice)
-                  : pricingError ? 'দাম জানা যাচ্ছে না' : 'দাম লোড হচ্ছে…'}
-              </span>
-            </button>
+            <OptionTile key={t.preset} selected={i === typeIdx} onClick={() => { setTypeIdx(i); setAi(null); }} ratio="4 / 3"
+              label={t.label}
+              sub={<>{t.spec} · <span className="font-medium text-primary-dark">{pricing?.photo.presets[t.preset]
+                ? formatBdt(pricing.photo.presets[t.preset].unitPrice)
+                : pricingError ? '—' : '…'}</span></>}>
+              <SizePreview w={t.w} h={t.h} people={t.photoType === 'family' ? 3 : 1} />
+            </OptionTile>
           ))}
         </div>
-        <h3 className="mt-4 font-black">ব্যাকগ্রাউন্ডের রঙ</h3>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {BG_COLORS.map((c) => (
-            <button key={c.hex} type="button" aria-label={c.name} aria-pressed={bgColor === c.hex} onClick={() => { setBgColor(c.hex); setAi(null); }}
-              className={`flex min-h-12 items-center gap-2 rounded-full border-2 bg-white px-3 font-bold ${bgColor === c.hex ? 'border-primary' : 'border-transparent'}`}>
-              <span className="h-6 w-6 rounded-full border" style={{ background: c.hex }} />{c.name}
-            </button>
-          ))}
-        </div>
-        <h3 className="mt-4 font-black">ব্যাকগ্রাউন্ড থিম</h3>
-        <div className="mt-2 flex flex-wrap gap-2">
+
+        <h3 className="mt-6 text-sm font-semibold text-text-dark">ব্যাকগ্রাউন্ড</h3>
+        <div className="mt-2 grid grid-cols-3 gap-2.5 sm:grid-cols-6">
           {BG_THEMES.map((t) => (
-            <button key={t.id} type="button" aria-pressed={theme === t.id} onClick={() => { setTheme(t.id); setAi(null); }}
-              className={`min-h-12 rounded-full border-2 px-3 font-bold ${theme === t.id ? 'border-primary bg-white' : 'border-transparent bg-white/50'}`}>{t.label}</button>
+            <OptionTile key={t.id} selected={theme === t.id} onClick={() => { setTheme(t.id); setAi(null); }} label={t.label}>
+              <span className="flex h-full w-full items-end justify-center" style={backdropStyle(t.id, bgColor)}>
+                <Portrait outfit={isFamily || !suitEnabled ? 'none' : suit} className="h-[82%]" />
+              </span>
+            </OptionTile>
           ))}
         </div>
+
+        <div className="mt-3">
+          <span className="text-xs font-medium text-ink-500" id="bg-color-label">
+            {FIXED_PALETTE_THEMES.has(theme) ? 'এই থিমের রঙ নির্দিষ্ট — রঙ বাছতে «এক রঙ», «স্টুডিও আলো» বা «ভিনিয়েট» নিন।' : 'রঙ'}
+          </span>
+          <div className="mt-2 grid max-w-md grid-cols-6 gap-1.5" role="group" aria-labelledby="bg-color-label">
+            {BG_COLORS.map((c) => (
+              <button key={c.hex} type="button" aria-pressed={bgColor === c.hex} disabled={FIXED_PALETTE_THEMES.has(theme)}
+                onClick={() => { setBgColor(c.hex); setAi(null); }}
+                className="flex min-w-0 flex-col items-center gap-1 disabled:opacity-35">
+                <span className={`h-9 w-9 rounded-full ring-1 ring-inset ring-black/15 transition ${bgColor === c.hex ? 'outline outline-2 outline-offset-2 outline-primary' : ''}`} style={{ background: c.hex }} />
+                <span className="w-full truncate text-center text-xs text-ink-600">{c.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
         {!isFamily && suitEnabled && (
           <>
-            <h3 className="mt-4 font-black">পোশাক</h3>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {SUITS.map((s) => (
-                <button key={s.id} type="button" aria-pressed={suit === s.id} onClick={() => { setSuit(s.id); setAi(null); }}
-                  className={`min-h-12 rounded-full border-2 px-3 font-bold ${suit === s.id ? 'border-primary bg-white' : 'border-transparent bg-white/50'}`}>{s.label}</button>
+            <h3 className="mt-6 text-sm font-semibold text-text-dark">পোশাক</h3>
+            <div className="mt-2 grid grid-cols-3 gap-2.5 sm:grid-cols-6">
+              {SUITS.map((o) => (
+                <OptionTile key={o.id} selected={suit === o.id} onClick={() => { setSuit(o.id); setAi(null); }} label={o.label}>
+                  <span className="flex h-full w-full items-end justify-center" style={backdropStyle(theme, bgColor)}>
+                    <Portrait outfit={o.id} className="h-[82%]" />
+                  </span>
+                </OptionTile>
               ))}
             </div>
             {suit !== 'none' && ['passport', 'nid', 'us_visa'].includes(type.preset) && (
-              <p className="mt-2 font-medium">সরকারি ছবিতে পোশাক বদলানো গ্রহণযোগ্য নাও হতে পারে — নিশ্চিত হয়ে নিন।</p>
+              <div className="mt-3">
+                <Alert tone="warning">সরকারি ছবিতে পোশাক বদলানো গ্রহণযোগ্য নাও হতে পারে — নিশ্চিত হয়ে নিন।</Alert>
+              </div>
             )}
           </>
         )}
         <div className="mt-4 flex items-center justify-between">
-          <span className="font-black">কপি</span>
+          <span className="font-semibold">কপি</span>
           <div className="flex items-center gap-3">
-            <button type="button" aria-label="কপি কমান" disabled={copies <= 1} onClick={() => setCopies(Math.max(1, copies - 1))} className="flex h-12 w-12 items-center justify-center rounded-full bg-white font-black disabled:opacity-40"><Minus /></button>
-            <span className="min-w-8 text-center text-xl font-black" aria-live="polite">{copies}</span>
-            <button type="button" aria-label="কপি বাড়ান" disabled={copies >= 50} onClick={() => setCopies(Math.min(50, copies + 1))} className="flex h-12 w-12 items-center justify-center rounded-full bg-white font-black disabled:opacity-40"><Plus /></button>
+            <button type="button" aria-label="কপি কমান" disabled={copies <= 1} onClick={() => setCopies(Math.max(1, copies - 1))} className="flex h-12 w-12 items-center justify-center rounded-full bg-white font-semibold disabled:opacity-40"><Minus /></button>
+            <span className="min-w-8 text-center text-xl font-semibold" aria-live="polite">{copies}</span>
+            <button type="button" aria-label="কপি বাড়ান" disabled={copies >= 50} onClick={() => setCopies(Math.min(50, copies + 1))} className="flex h-12 w-12 items-center justify-center rounded-full bg-white font-semibold disabled:opacity-40"><Plus /></button>
           </div>
         </div>
         <p className="mt-1 font-medium">কাগজ আমরা সবচেয়ে কম অপচয়ে সাজিয়ে দেব।</p>
@@ -348,9 +365,9 @@ function PhotoStudioContent() {
         </div>
         {photoTotal !== null && (
           <>
-          <p className="mt-3 font-black" aria-live="polite">
+          <p className="mt-3 font-semibold" aria-live="polite">
             <span className="text-lg">মোট</span>{' '}
-            <span className="text-4xl font-black leading-none text-primary-dark">{formatBdt(photoTotal)}</span>
+            <span className="text-4xl font-semibold leading-none text-primary-dark">{formatBdt(photoTotal)}</span>
             <span className="ml-2 text-sm font-medium">({formatBdt(presetPrice!)} × {copies} কপি · ঠিক মাপ {type.spec})</span>
           </p>
           <p className="mt-1 font-bold text-primary-dark">মাপ বা প্রিন্ট ভুল হলে ফ্রি আবার প্রিন্ট।</p>
@@ -364,15 +381,15 @@ function PhotoStudioContent() {
         {!file && <p className="mt-2 font-medium"></p>}
         {processing && (
           <div className="mt-3" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="ছবি তৈরির অগ্রগতি">
-            <div className="h-3 overflow-hidden rounded-full bg-white/70"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${progress}%` }} /></div>
+            <div className="h-3 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${progress}%` }} /></div>
             <p className="mt-1 font-medium" aria-live="polite">ব্যাকগ্রাউন্ড সরানো ও ছবি সাজানো হচ্ছে… {progress}%</p>
           </div>
         )}
       </section>
 
       {ai && (
-        <section className="mt-4 rounded-2xl bg-white/60 p-4">
-          <h2 className="text-lg font-black">৩. তৈরি ছবি দেখুন</h2>
+        <section className="mt-4 rounded-2xl bg-white p-4">
+          <h2 className="text-lg font-semibold">৩. তৈরি ছবি দেখুন</h2>
           <div className="relative mx-auto mt-3 w-fit max-w-full overflow-hidden rounded-2xl">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={ai.image_base64} alt="তৈরি ছবির প্রিভিউ" className="max-h-96 object-contain" />
@@ -380,11 +397,11 @@ function PhotoStudioContent() {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={originalUrl} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover" style={{ clipPath: `inset(0 ${100 - compare}% 0 0)` }} />
             )}
-            <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-1 text-xs font-black text-white">আগে</span>
-            <span className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-1 text-xs font-black text-white">পরে</span>
+            <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-1 text-xs font-semibold text-white">আগে</span>
+            <span className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-1 text-xs font-semibold text-white">পরে</span>
           </div>
           {originalUrl && (
-            <label htmlFor="photo-compare" className="mt-3 block font-black">আগে / পরে মিলিয়ে দেখুন
+            <label htmlFor="photo-compare" className="mt-3 block font-semibold">আগে / পরে মিলিয়ে দেখুন
               <input id="photo-compare" type="range" min={0} max={100} value={compare} onChange={(e) => setCompare(Number(e.target.value))} className="mt-1 min-h-12 w-full accent-primary" aria-label="আগের ও পরের ছবি তুলনা" />
             </label>
           )}
@@ -392,14 +409,14 @@ function PhotoStudioContent() {
             <div className="mt-3 rounded-2xl bg-amber-100 p-3 font-bold text-amber-900">
               ছবির কিছু জায়গা ঠিকমতো পরিষ্কার হয়নি। নিজে ঠিক করুন, বা দোকানের সহায়তা নিন।
               {ai.foreground_rgba_base64 && ai.backdrop_base64 && (
-                <button type="button" onClick={() => setShowTouchUp(true)} className="mt-2 block min-h-12 rounded-xl bg-white px-4 font-black">ঠিক করুন</button>
+                <button type="button" onClick={() => setShowTouchUp(true)} className="mt-2 block min-h-12 rounded-xl bg-white px-4 font-semibold">ঠিক করুন</button>
               )}
             </div>
           )}
-          <label className="mt-4 block font-black" htmlFor="phone">মোবাইল নম্বর</label>
+          <label className="mt-4 block font-semibold" htmlFor="phone">মোবাইল নম্বর</label>
           <input id="phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" aria-invalid={phone.length > 0 && !phoneOk} aria-describedby="phone-hint" className="input-field mt-1" />
           <p id="phone-hint" className="hint">টোকেন ও অর্ডারের খবর এই নম্বরেই পাবেন।</p>
-          <label className="mt-3 block font-black" htmlFor="name">নাম (ঐচ্ছিক)</label>
+          <label className="mt-3 block font-semibold" htmlFor="name">নাম (ঐচ্ছিক)</label>
           <input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className="input-field mt-1" />
           <button type="button" disabled={!!orderDisabledReason || submitting || photoTotal === null} onClick={submitOrder}
             className="btn-primary mt-4 min-h-14 w-full">

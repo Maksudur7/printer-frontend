@@ -201,7 +201,7 @@ export default function AdminCashPage() {
     <div className="mx-auto w-full max-w-5xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-black">
+          <h1 className="flex items-center gap-2 text-2xl font-semibold">
             <Banknote className="h-7 w-7 text-primary-dark" aria-hidden />
             নগদ পেমেন্ট নিশ্চিত করুন
           </h1>
@@ -213,7 +213,7 @@ export default function AdminCashPage() {
           type="button"
           onClick={() => load()}
           disabled={loading}
-          className="flex min-h-12 items-center gap-2 rounded-2xl border border-white/80 bg-white/70 px-4 font-bold text-primary-dark shadow-sm disabled:opacity-50"
+          className="flex min-h-12 items-center gap-2 rounded-2xl border border-ink-200 bg-white px-4 font-bold text-primary-dark shadow-sm disabled:opacity-50"
         >
           <RefreshCw className={`h-5 w-5 ${loading ? 'animate-spin' : ''}`} aria-hidden />
           রিফ্রেশ
@@ -242,7 +242,7 @@ export default function AdminCashPage() {
       )}
 
       <div className="relative mt-5">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 opacity-60" size={18} aria-hidden />
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-500" size={18} aria-hidden />
         <label htmlFor="cash-search" className="sr-only">
           মোবাইল নম্বর বা অর্ডার নম্বর দিয়ে খুঁজুন
         </label>
@@ -263,7 +263,7 @@ export default function AdminCashPage() {
         </p>
       ) : visible.length === 0 ? (
         <div className="empty-state mt-6">
-          <p className="text-base font-black text-text-dark">
+          <p className="text-base font-semibold text-text-dark">
             {query ? 'এই খোঁজে কোনো অর্ডার পাওয়া যায়নি' : 'নগদ পেমেন্ট বাকি কোনো অর্ডার নেই'}
           </p>
           <p className="mt-1 text-sm font-medium text-text-dark/75">
@@ -280,7 +280,7 @@ export default function AdminCashPage() {
               <li key={order.id} className="glass-card p-4 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-lg font-black">
+                    <p className="text-lg font-semibold">
                       {order.orderNumber ? `অর্ডার #${order.orderNumber}` : 'অর্ডার'}
                       <span className="ml-2 text-sm font-bold text-primary-dark">
                         {SERVICE_LABELS[order.serviceType] ?? order.serviceType}
@@ -292,14 +292,14 @@ export default function AdminCashPage() {
                       {waitingLabel(order.createdAt)}
                     </p>
                   </div>
-                  <p className="text-2xl font-black text-primary-dark">
+                  <p className="text-2xl font-semibold text-primary-dark">
                     {order.totalAmount === null ? 'দাম জানা নেই' : formatBdt(order.totalAmount)}
                   </p>
                 </div>
 
                 {confirming ? (
                   <div className="mt-4 rounded-2xl bg-amber-100 p-4">
-                    <p className="font-black text-amber-900">
+                    <p className="font-semibold text-amber-900">
                       {order.totalAmount === null
                         ? 'টাকা হাতে পেয়েছেন?'
                         : `${formatBdt(order.totalAmount)} হাতে পেয়েছেন?`}{' '}
@@ -323,7 +323,7 @@ export default function AdminCashPage() {
                         type="button"
                         disabled={busy}
                         onClick={() => setConfirmId(null)}
-                        className="flex min-h-12 items-center gap-2 rounded-2xl border border-white/80 bg-white/70 px-5 font-bold disabled:opacity-50"
+                        className="flex min-h-12 items-center gap-2 rounded-2xl border border-ink-200 bg-white px-5 font-bold disabled:opacity-50"
                       >
                         <X className="h-5 w-5" aria-hidden /> বাতিল
                       </button>

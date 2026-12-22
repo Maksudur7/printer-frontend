@@ -1,253 +1,126 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
-import { 
-  Printer, CreditCard, Database, 
-  ArrowUpRight, ArrowDownRight, Loader2, RefreshCw, Activity, ShieldAlert
+import {
+  AlertTriangle, ArrowRight, Banknote, CircleDollarSign, Printer, ShieldCheck, Wifi,
 } from 'lucide-react';
-import { apiClient } from '@/lib/apiClient';
+import {
+  AdminPage, Badge, Card, Empty, PageSkeleton, QueryError, RefreshButton, StatCard, Table, td, taka,
+} from '@/components/admin/kit';
+import { KIOSK_STATUS, useKioskFleet } from '@/lib/adminApi';
 
-interface DashboardKiosk {
-  deviceId: string;
-  name: string;
-  status: string;
-  paperLevel: number;
-  inkLevel: number;
-}
-
-interface DashboardData {
-  kioskFleet: DashboardKiosk[];
-  stats: {
-    totalRevenue: number;
-    onlineCount: number;
-    totalDevices: number;
-    errorCount: number;
-  };
-}
-
-export default function AdminDashboardPage() {
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  const fetchDashboardData = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      // Backend shape is flat: { totalDevices, onlineCount, errorCount,
-      // totalRevenue, devices: [...] }. This page used to read
-      // { kioskFleet, stats } and therefore always showed zeros/empty.
-      const res = await apiClient.get('/v1/kiosk/admin/stats');
-      const d = res.data ?? {};
-      setData({
-        kioskFleet: d.devices ?? d.kioskFleet ?? [],
-        stats: d.stats ?? {
-          totalRevenue: d.totalRevenue ?? 0,
-          onlineCount: d.onlineCount ?? 0,
-          totalDevices: d.totalDevices ?? 0,
-          errorCount: d.errorCount ?? 0,
-        },
-      });
-    } catch (err) {
-      console.error('Dashboard Fetch Error:', err);
-      setError('সারসংক্ষেপের তথ্য লোড করা যায়নি।');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchDashboardData();
-    const interval = setInterval(() => { if (!document.hidden) fetchDashboardData(); }, 60000);
-    return () => clearInterval(interval);
-  }, []);
-
-  if (loading && !data) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-        <Loader2 size={48} className="text-primary-dark animate-spin" />
-        <p className="text-sm font-black uppercase opacity-70">তথ্য লোড হচ্ছে…</p>
-      </div>
-    );
-  }
-
-  const statCards = [
-    { 
-      label: 'মোট আয়', 
-      value: `৳${data?.stats?.totalRevenue?.toLocaleString() || '0'}`, 
-      trend: 'সব সময়ের', 
-      isUp: true, 
-      icon: CreditCard, color: 'bg-accent' 
-    },
-    { 
-      label: 'মেশিনের অবস্থা', 
-      value: `${data?.stats?.onlineCount || 0}/${data?.stats?.totalDevices || 0}`, 
-      trend: (data?.stats?.totalDevices || 0) === 0 ? 'মেশিন নেই' : 'মেশিন চালু আছে', 
-      isUp: (data?.stats?.totalDevices || 0) > 0 && data?.stats?.onlineCount === data?.stats?.totalDevices, 
-      icon: Printer, color: 'bg-primary' 
-    },
-    { 
-      label: 'সতর্কতা', 
-      value: data?.stats?.errorCount || '0', 
-      trend: data?.stats?.errorCount === 0 ? 'সব ঠিক আছে' : 'দেখা দরকার', 
-      isUp: data?.stats?.errorCount === 0, 
-      icon: ShieldAlert, color: 'bg-accent' 
-    },
-  ];
-
+function Level({ value }: { value: number }) {
+  const v = Math.max(0, Math.min(100, Number(value) || 0));
+  const color = v < 20 ? 'bg-red-500' : v < 40 ? 'bg-amber-500' : 'bg-primary';
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="page-title">অ্যাডমিন <span className="text-primary-dark">সারসংক্ষেপ</span></h1>
-          <p className="text-[11px] font-black uppercase opacity-70">সরাসরি হালনাগাদ তথ্য</p>
-        </div>
-        <button 
-          onClick={fetchDashboardData}
-          className="p-3 glass-panel hover:bg-ink-50 transition-all flex items-center gap-2 text-[11px] font-black uppercase"
-        >
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-          {loading ? 'হালনাগাদ হচ্ছে…' : 'এখনই হালনাগাদ'}
-        </button>
+    <div className="flex items-center gap-2">
+      <div className="h-1.5 w-20 overflow-hidden rounded-full bg-ink-100">
+        <div className={`h-full ${color}`} style={{ width: `${v}%` }} />
       </div>
-
-      {error && (
-        <div role="alert" className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold flex items-center justify-between gap-3">
-          <span>{error} আগের তথ্য থাকলে সেটাই দেখানো হচ্ছে।</span>
-          <button type="button" onClick={fetchDashboardData} className="min-h-12 shrink-0 px-3 font-bold underline underline-offset-2">
-            আবার চেষ্টা করুন
-          </button>
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {statCards.map((stat, idx) => {
-          const Icon = stat.icon;
-          return (
-            <motion.div
-              key={stat.label}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: idx * 0.1 }}
-              className="glass-card p-6 group hover:scale-[1.02] transition-transform"
-            >
-              <div className="flex items-center justify-between mb-4">
-                <div className={`w-12 h-12 ${stat.color}/20 rounded-2xl flex items-center justify-center`}>
-                  <Icon className={`${stat.color.replace('bg-', 'text-')}`} size={24} />
-                </div>
-                <div className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-black uppercase ${
-                  stat.isUp ? 'bg-secondary/30 text-primary-dark' : 'bg-red-100 text-red-700'
-                }`}>
-                  {stat.isUp ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
-                  {stat.trend}
-                </div>
-              </div>
-              <p className="text-[11px] font-black uppercase opacity-70 mb-1">{stat.label}</p>
-              <h3 className="page-title">{stat.value}</h3>
-            </motion.div>
-          );
-        })}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 glass-card p-8">
-          <div className="flex items-center justify-between mb-8">
-            <div>
-               <h2 className="text-2xl font-extrabold tracking-tight leading-none mb-1">দোকানগুলোর অবস্থা</h2>
-               <p className="text-[11px] font-black opacity-70">সরাসরি অবস্থা</p>
-            </div>
-            <Link 
-              href="/admin/kiosks"
-              className="px-4 py-2 bg-white/40 border border-ink-100 rounded-xl text-[11px] font-black uppercase hover:bg-white/60 transition-colors inline-block"
-            >
-              মেশিন দেখুন
-            </Link>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left">
-              <thead>
-                <tr className="border-b border-white/40">
-                  <th className="pb-4 text-[11px] font-black opacity-70">মেশিন</th>
-                  <th className="pb-4 text-[11px] font-black opacity-70">কাগজ</th>
-                  <th className="pb-4 text-[11px] font-black uppercase opacity-70">কালি</th>
-                  <th className="pb-4 text-[11px] font-black opacity-70">অবস্থা</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/20">
-                {(data?.kioskFleet || []).length === 0 && (
-                  <tr>
-                    <td colSpan={4} className="py-8 text-center text-[11px] font-black uppercase opacity-70">
-                      এখনো কোনো মেশিন যোগ হয়নি
-                    </td>
-                  </tr>
-                )}
-                {(data?.kioskFleet || []).slice(0, 5).map((kiosk) => (
-                  <tr key={kiosk.deviceId} className="group hover:bg-white/10 transition-colors">
-                    <td className="py-5">
-                       <p className="text-xs font-black leading-none mb-1">{kiosk.name}</p>
-                       <p className="text-[11px] font-bold opacity-70">{kiosk.deviceId}</p>
-                    </td>
-                    <td className="py-5">
-                       <div className="w-24 h-1.5 bg-white/40 rounded-full overflow-hidden">
-                          <div className={`h-full ${kiosk.paperLevel < 10 ? 'bg-red-500' : 'bg-primary'}`} style={{ width: `${Math.min(100, Math.max(0, Number(kiosk.paperLevel) || 0))}%` }} />
-                       </div>
-                    </td>
-                    <td className="py-5">
-                       <div className="w-24 h-1.5 bg-white/40 rounded-full overflow-hidden">
-                          <div className={`h-full ${kiosk.inkLevel < 10 ? 'bg-red-500' : 'bg-accent'}`} style={{ width: `${Math.min(100, Math.max(0, Number(kiosk.inkLevel) || 0))}%` }} />
-                       </div>
-                    </td>
-                    <td className="py-5">
-                       <span className={`px-2 py-1 rounded-md text-[11px] font-black ${
-                         kiosk.status === 'ONLINE' ? 'bg-secondary/30 text-primary-dark' : 'bg-red-100 text-red-700'
-                       }`}>{({ ONLINE: 'চালু', OFFLINE: 'বন্ধ', MAINTENANCE: 'মেরামত চলছে', OUT_OF_PAPER: 'কাগজ নেই', OUT_OF_INK: 'কালি নেই', SYSTEM_ERROR: 'সমস্যা আছে' } as Record<string, string>)[kiosk.status] ?? kiosk.status}</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div className="glass-card p-8">
-           <h2 className="text-2xl font-extrabold tracking-tight leading-none mb-8">সিস্টেমের অবস্থা</h2>
-           <div className="space-y-6">
-              <div className="p-4 bg-white/40 rounded-2xl border border-ink-100">
-                 <div className="flex items-center justify-between mb-4">
-                    <Activity className="text-primary-dark" size={20} />
-                    <span className={`text-[11px] font-black ${error ? 'text-red-600' : 'text-primary-dark'}`}>{error ? 'সংযোগ নেই' : 'সংযুক্ত'}</span>
-                 </div>
-                 <p className="text-xs font-black tracking-tight">সার্ভারের সংযোগ</p>
-                 <p className="text-[11px] opacity-70 font-bold mt-1">{error ? 'উপরে আবার চেষ্টা করুন' : 'প্রতি ৩০ সেকেন্ডে হালনাগাদ হয়'}</p>
-              </div>
-
-              <div className="p-4 bg-white/40 rounded-2xl border border-ink-100">
-                 <div className="flex items-center justify-between mb-4">
-                    <Database size={20} className="text-primary-dark" />
-                    <span className="text-[11px] font-black text-primary-dark">{data ? 'তথ্য পাওয়া গেছে' : 'তথ্য নেই'}</span>
-                 </div>
-                 <p className="text-xs font-black tracking-tight">ডাটাবেস সংযুক্ত</p>
-                 <p className="text-[11px] opacity-70 font-bold mt-1">মোট {data?.stats?.totalDevices || 0}টি মেশিন</p>
-              </div>
-
-              <div className="pt-4">
-                 <p className="text-[11px] font-black opacity-70 mb-4">মেশিনগুলোর অবস্থা</p>
-                 <div className="flex gap-1 h-3 rounded-full overflow-hidden">
-                    <div className="bg-secondary h-full" style={{ width: `${(data?.stats?.onlineCount || 0) / (data?.stats?.totalDevices || 1) * 100}%` }} />
-                    <div className="bg-accent h-full" style={{ width: `${(data?.stats?.errorCount || 0) / (data?.stats?.totalDevices || 1) * 100}%` }} />
-                 </div>
-                 <div className="flex justify-between mt-3 text-[11px] font-black uppercase opacity-60">
-                    <span>{data?.stats?.onlineCount || 0}টি চালু</span>
-                    <span>{data?.stats?.errorCount || 0}টিতে সমস্যা</span>
-                 </div>
-              </div>
-           </div>
-        </div>
-      </div>
+      <span className="w-9 text-xs tabular-nums text-ink-500">{v}%</span>
     </div>
   );
 }
 
+const QUICK = [
+  { href: '/admin/review', icon: ShieldCheck, title: 'ছবি যাচাই', body: 'AI-র অনিশ্চিত ছবি অনুমোদন করুন' },
+  { href: '/admin/cash', icon: Banknote, title: 'নগদ পেমেন্ট', body: 'দোকানে নেওয়া টাকা নিশ্চিত করুন' },
+  { href: '/admin/templates/design', icon: Printer, title: 'টেমপ্লেট', body: 'নতুন ডিজাইন বা ডকুমেন্ট যোগ করুন' },
+];
+
+export default function AdminDashboardPage() {
+  const { data, error, isPending, isFetching, refetch } = useKioskFleet();
+
+  if (isPending) return <PageSkeleton />;
+
+  const attention = (data?.devices ?? []).filter(
+    (k) => k.status !== 'ONLINE' || k.paperLevel < 20 || k.inkLevel < 20,
+  );
+
+  return (
+    <AdminPage
+      title="ড্যাশবোর্ড"
+      description="সব দোকানের আয়, মেশিনের অবস্থা আর যেগুলোতে নজর দরকার — এক জায়গায়।"
+      actions={<RefreshButton onClick={() => refetch()} spinning={isFetching} />}
+    >
+      {error && <QueryError error={error} onRetry={() => refetch()} />}
+
+      {data && (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <StatCard label="মোট আয়" value={taka(data.totalRevenue)} icon={CircleDollarSign} />
+            <StatCard label="মোট দোকান" value={data.totalDevices} icon={Printer} />
+            <StatCard
+              label="চালু আছে"
+              value={`${data.onlineCount}/${data.totalDevices}`}
+              icon={Wifi}
+              tone={data.onlineCount === data.totalDevices ? 'good' : 'warn'}
+            />
+            <StatCard
+              label="সমস্যা"
+              value={data.errorCount}
+              icon={AlertTriangle}
+              tone={data.errorCount > 0 ? 'bad' : 'good'}
+              hint={data.errorCount > 0 ? 'কাগজ/কালি শেষ বা মেশিনে ত্রুটি' : 'সব ঠিক আছে'}
+            />
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-3">
+            <Card
+              className="lg:col-span-2"
+              padded={false}
+              title="নজর দরকার"
+              description="বন্ধ, ত্রুটি, বা কাগজ/কালি ২০%-এর নিচে"
+              actions={<Link href="/admin/kiosks" className="text-sm font-medium text-primary-dark hover:underline">সব দোকান</Link>}
+            >
+              {attention.length === 0 ? (
+                <Empty icon={ShieldCheck} title="সব দোকান ঠিকঠাক চলছে" body="কোনো দোকানে এখন নজর দেওয়ার কিছু নেই।" />
+              ) : (
+                <Table head={['দোকান', 'অবস্থা', 'কাগজ', 'কালি', '']}>
+                  {attention.slice(0, 8).map((k) => {
+                    const s = KIOSK_STATUS[k.status] ?? { label: k.status, tone: 'neutral' as const };
+                    return (
+                      <tr key={k.deviceId} className="hover:bg-ink-50/50">
+                        <td className={td}>
+                          <p className="font-medium">{k.name}</p>
+                          <p className="text-xs text-ink-500">{k.deviceId}</p>
+                        </td>
+                        <td className={td}><Badge tone={s.tone}>{s.label}</Badge></td>
+                        <td className={td}><Level value={k.paperLevel} /></td>
+                        <td className={td}><Level value={k.inkLevel} /></td>
+                        <td className={`${td} text-right`}>
+                          <Link href={`/admin/kiosks/${encodeURIComponent(k.deviceId)}`} className="text-sm font-medium text-primary-dark hover:underline">
+                            দেখুন
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </Table>
+              )}
+            </Card>
+
+            <Card title="দ্রুত কাজ" padded={false}>
+              <ul className="divide-y divide-ink-100">
+                {QUICK.map((q) => (
+                  <li key={q.href}>
+                    <Link href={q.href} className="group flex items-center gap-3 px-5 py-4 transition hover:bg-ink-50/60">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary-dark">
+                        <q.icon className="h-[18px] w-[18px]" aria-hidden />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold text-text-dark">{q.title}</span>
+                        <span className="block truncate text-xs text-ink-500">{q.body}</span>
+                      </span>
+                      <ArrowRight className="h-4 w-4 shrink-0 text-ink-300 transition group-hover:translate-x-0.5 group-hover:text-ink-500" aria-hidden />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          </div>
+        </>
+      )}
+    </AdminPage>
+  );
+}

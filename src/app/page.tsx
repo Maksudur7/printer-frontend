@@ -4,18 +4,13 @@ import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Printer,
-  MapPin,
-  AlertTriangle,
-  QrCode,
-} from 'lucide-react';
+import { MapPin, AlertTriangle } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import type { Kiosk } from '@/lib/types';
 import StatusBadge from '@/components/StatusBadge';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { useOrderStore } from '@/store/useOrderStore';
-import { SERVICES } from '@/lib/services';
+import { SERVICES, serviceEnabled } from '@/lib/services';
 import { useSiteConfig, type ServiceKey } from '@/lib/siteConfig';
 import TrustBadges from '@/components/TrustBadges';
 import { usePricing, type ShopFeature } from '@/lib/pricing';
@@ -33,7 +28,7 @@ function ServiceGrid({ deviceId }: { deviceId?: string | null }) {
   const { shopLocked, lockedFeatures } = usePricing();
   // Admin service switches: a service turned off in settings must not
   // be offered here (defaults keep everything on except suit).
-  const visible = SERVICES.filter((s) => isEnabled(s.id as ServiceKey));
+  const visible = SERVICES.filter((s) => serviceEnabled(s.id, isEnabled));
   if (visible.length === 0) {
     return (
       <p role="status" className="rounded-2xl bg-amber-100 p-4 font-bold text-amber-900">
@@ -55,7 +50,7 @@ function ServiceGrid({ deviceId }: { deviceId?: string | null }) {
               <Icon className="h-5 w-5" aria-hidden />
             </span>
             <div>
-              <div className="mt-3 text-[15px] font-extrabold leading-tight">{s.title}</div>
+              <div className="mt-3 text-[15px] font-bold leading-tight">{s.title}</div>
               <div className="mt-0.5 truncate text-xs font-medium opacity-90">
                 {locked ? 'এই দোকানে বন্ধ আছে' : s.subtitle}
               </div>
@@ -90,7 +85,7 @@ function HomeBanner() {
       aria-label="বিশেষ অফার"
       className="mb-5 rounded-xl bg-primary p-5 text-left text-white shadow-sm"
     >
-      <p className="text-xl font-black leading-tight">{banner.title}</p>
+      <p className="text-xl font-semibold leading-tight">{banner.title}</p>
       {banner.subtitle && <p className="mt-1 font-medium">{banner.subtitle}</p>}
     </section>
   );
@@ -131,7 +126,7 @@ function LandingContent() {
       >
         <div className="glass-card p-5 sm:p-8">
 
-          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">দোকানে সহজ প্রিন্ট</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">দোকানে সহজ প্রিন্ট</h1>
 
           <p className="mb-5 mt-1 text-sm font-medium text-text-dark/70">QR স্ক্যান করুন, অথবা সেবা বেছে নিন</p>
 
@@ -157,7 +152,7 @@ function LandingContent() {
         animate={{ opacity: 1, scale: 1 }}
         className="w-full max-w-md mx-auto px-6 py-12"
       >
-        <div className="glass-card p-10 text-center border-red-200/60 ">
+        <div className="glass-card p-10 text-center border-red-200/60">
           <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
             <AlertTriangle size={40} className="text-red-600" />
           </div>
@@ -196,11 +191,11 @@ function LandingContent() {
         </div>
 
 
-        <h1 className="mb-4 text-2xl font-extrabold tracking-tight sm:text-3xl">প্রিন্টের জন্য প্রস্তুত</h1>
+        <h1 className="mb-4 text-2xl font-bold tracking-tight sm:text-3xl">প্রিন্টের জন্য প্রস্তুত</h1>
 
         {kiosk && (
           <div className="mb-5 flex items-center justify-between rounded-lg bg-ink-50 px-4 py-3 text-left">
-            <p className="text-base font-extrabold text-text-dark">
+            <p className="text-base font-bold text-text-dark">
               {kiosk.name}
             </p>
             <div className="flex items-center gap-1 text-xs font-medium text-text-dark/60">

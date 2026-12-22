@@ -162,10 +162,10 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
     : null;
 
   return (
-    <div className="glass-card hover:bg-white/60 p-4 transition-all shadow-md">
+    <div className="glass-card hover:bg-ink-50 p-4 transition-all shadow-md">
       <div className="flex items-start gap-3.5">
         {/* Thumbnail or Fallback Icon */}
-        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/50 border border-ink-100 flex-shrink-0 overflow-hidden flex items-center justify-center relative shadow-inner">
+        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white border border-ink-100 flex-shrink-0 overflow-hidden flex items-center justify-center relative shadow-inner">
           {thumbnailSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -180,7 +180,7 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
           ) : (
             <div className="flex flex-col items-center justify-center text-primary-dark">
               {cfg.icon}
-              <span className="text-xs mt-1 font-black">{cfg.label.split(' ')[0]}</span>
+              <span className="text-xs mt-1 font-semibold">{cfg.label.split(' ')[0]}</span>
             </div>
           )}
         </div>
@@ -211,7 +211,7 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
 
           {/* Token Header with Copy Button */}
           <div className="flex items-center gap-2 mt-1">
-            <span className="text-text-dark font-mono font-black text-sm sm:text-base truncate">
+            <span className="text-text-dark font-mono font-semibold text-sm sm:text-base truncate">
               {job.token || job.fileName || 'ফাইল প্রিন্ট'}
             </span>
             {job.token && (
@@ -276,7 +276,7 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
         >
           <div className="flex items-center gap-2 text-text-dark">
             <span className="font-bold">কপি:</span>
-            <div className="flex items-center gap-1 bg-white/70 rounded-xl p-1 border border-white/80">
+            <div className="flex items-center gap-1 bg-white rounded-xl p-1 border border-ink-200">
               <button
                 onClick={() => setReprintCopies(Math.max(1, reprintCopies - 1))}
                 aria-label="কপি কমান"

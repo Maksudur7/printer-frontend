@@ -316,14 +316,20 @@ export interface UsePricing {
 }
 
 export function usePricing(kioskIdArg?: string | null): UsePricing {
-  const [resolvedKioskId, setResolvedKioskId] = useState<string | null>(
-    () => resolveKioskId(),
-  );
+  // First render must match the server HTML (no window URL, no price
+  // cache there), otherwise React throws a hydration error. The kiosk id
+  // and the (possibly cached) table are resolved right after mount.
+  const [mounted, setMounted] = useState(false);
+  const [resolvedKioskId, setResolvedKioskId] = useState<string | null>(null);
   const kioskId = kioskIdArg === undefined ? resolvedKioskId : kioskIdArg;
-  const cached = cache.get(kioskId ?? '')?.table ?? null;
-  const [pricing, setPricing] = useState<PricingTable | null>(cached);
-  const [loading, setLoading] = useState(!cached);
+  const [pricing, setPricing] = useState<PricingTable | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+
+  useEffect(() => {
+    setResolvedKioskId(resolveKioskId());
+    setMounted(true);
+  }, []);
 
   // The QR landing stores the kiosk id after mount on some pages;
   // follow it so prices switch to that shop's table.
@@ -350,8 +356,9 @@ export function usePricing(kioskIdArg?: string | null): UsePricing {
   }, []);
 
   useEffect(() => {
+    if (!mounted) return;
     load(false, kioskId);
-  }, [load, kioskId]);
+  }, [load, kioskId, mounted]);
 
   return {
     pricing,

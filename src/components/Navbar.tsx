@@ -40,7 +40,7 @@ export default function Navbar() {
                 <Printer size={22} className="text-secondary" />
               </div>
               <span
-                className="text-white text-2xl font-black tracking-tighter uppercase"
+                className="text-white text-2xl font-semibold tracking-tighter"
                 style={{ fontFamily: 'var(--font-outfit)' }}
               >
                 SmartPrint

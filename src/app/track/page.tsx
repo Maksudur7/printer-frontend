@@ -102,7 +102,7 @@ function TrackContent() {
           <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
             <AlertCircle className="text-primary-dark" size={40} />
           </div>
-          <h2 className="text-2xl font-extrabold tracking-tight mb-2">অর্ডার পাওয়া যায়নি</h2>
+          <h2 className="text-2xl font-bold tracking-tight mb-2">অর্ডার পাওয়া যায়নি</h2>
           <p className="text-sm font-bold opacity-75 mb-10 leading-relaxed">এখন কোনো চলমান অর্ডার নেই। টোকেন দিয়ে খুঁজুন বা নতুন অর্ডার করুন।</p>
           <button className="btn-primary w-full py-5 text-lg flex items-center justify-center gap-2" onClick={handlePrintAnother}><Printer size={20} /> আপলোডে যান</button>
         </motion.div>
@@ -175,8 +175,8 @@ function TrackContent() {
           অর্ডারের <span className="text-accent-dark">অবস্থা</span>
         </h1>
         <div className="inline-flex items-center gap-2 glass-panel py-2 px-4">
-          <span className="text-sm font-black">অর্ডার নম্বর:</span>
-          <span className="text-xs font-black text-primary-dark">{orderId.slice(-12).toUpperCase()}</span>
+          <span className="text-sm font-semibold">অর্ডার নম্বর:</span>
+          <span className="text-xs font-semibold text-primary-dark">{orderId.slice(-12).toUpperCase()}</span>
         </div>
       </div>
 
@@ -206,7 +206,7 @@ function TrackContent() {
                 <motion.div
                   animate={{ y: [0, -10, 0] }}
                   transition={{ repeat: Infinity, duration: 3 }}
-                  className="w-40 h-40 bg-primary rounded-xl flex items-center justify-center mx-auto mb-10 shadow-sm "
+                  className="w-40 h-40 bg-primary rounded-xl flex items-center justify-center mx-auto mb-10 shadow-sm"
                 >
                   <CheckCircle2 size={84} className="text-white drop-shadow-lg" />
                 </motion.div>
@@ -219,7 +219,7 @@ function TrackContent() {
             ) : (
               <motion.div key="steps" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-0 relative pl-4">
                 {/* Vertical Line Background */}
-                <div className="absolute left-[20px] top-6 bottom-6 w-1 bg-white/40 rounded-full" />
+                <div className="absolute left-[20px] top-6 bottom-6 w-1 bg-white rounded-full" />
 
                 <div className="space-y-12 relative">
                   {STEPS.map((step, idx) => {
@@ -237,7 +237,7 @@ function TrackContent() {
                             transition={{ repeat: Infinity, duration: 2.5 }}
                             className={`w-12 h-12 rounded-2xl flex items-center justify-center z-10 transition-all duration-700 shadow-lg ${isDone ? 'bg-primary text-white ' :
                                 isActive ? 'bg-primary text-white ' :
-                                  'bg-white/80 text-text-dark/75'
+                                  'bg-white text-text-dark/75'
                               }`}
                           >
                             {isDone ? <CheckCircle2 size={24} className="animate-pulse" /> : step.icon}
@@ -250,15 +250,15 @@ function TrackContent() {
                         </div>
 
                         <div className="flex-1 pt-1">
-                          <h3 className={`text-xl font-black tracking-tight mb-1 uppercase ${isDone ? 'text-primary-dark' : isActive ? 'text-primary-dark' : 'text-ink-400'}`}>
+                          <h3 className={`text-xl font-semibold tracking-tight mb-1  ${isDone ? 'text-primary-dark' : isActive ? 'text-primary-dark' : 'text-ink-400'}`}>
                             {step.label}
                           </h3>
                         </div>
 
                         {isActive && (
-                          <div className="flex items-center gap-2 self-center bg-white/80 px-4 py-2 rounded-2xl shadow-sm border border-primary/20">
+                          <div className="flex items-center gap-2 self-center bg-white px-4 py-2 rounded-2xl shadow-sm border border-primary/20">
                             <Loader2 size={16} className="animate-spin text-primary-dark" />
-                            <span className="text-xs font-black text-primary-dark">চলছে</span>
+                            <span className="text-xs font-semibold text-primary-dark">চলছে</span>
                           </div>
                         )}
                       </div>
@@ -271,7 +271,7 @@ function TrackContent() {
         </div>
 
         {queueEstimate && (
-          <p role="status" className="rounded-2xl bg-secondary/30 p-4 text-center text-lg font-black text-primary-dark">
+          <p role="status" className="rounded-2xl bg-secondary/30 p-4 text-center text-lg font-semibold text-primary-dark">
             ⏱ {queueEstimate}
           </p>
         )}
@@ -294,7 +294,7 @@ function TrackContent() {
               <div className="w-2 h-2 rounded-full bg-primary animate-pulse delay-75" />
               <div className="w-2 h-2 rounded-full bg-primary animate-pulse delay-150" />
             </div>
-            <p className="text-xs font-black text-primary-dark opacity-60">অবস্থা নিজে নিজে হালনাগাদ হচ্ছে</p>
+            <p className="text-xs font-semibold text-primary-dark text-ink-500">অবস্থা নিজে নিজে হালনাগাদ হচ্ছে</p>
           </div>
         )}
 
@@ -306,9 +306,9 @@ function TrackContent() {
                 <FileText size={32} className="text-primary-dark" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-black mb-1">আপনার ফাইল</p>
-                <p className="text-base font-black truncate text-text-dark pr-2">{order.fileName}</p>
-                <p className="text-xs font-bold opacity-60">{order.pageCount} পৃষ্ঠা • {order.isColor ? 'রঙিন' : 'সাদা-কালো'}</p>
+                <p className="text-sm font-semibold mb-1">আপনার ফাইল</p>
+                <p className="text-base font-semibold truncate text-text-dark pr-2">{order.fileName}</p>
+                <p className="text-xs font-bold text-ink-500">{order.pageCount} পৃষ্ঠা • {order.isColor ? 'রঙিন' : 'সাদা-কালো'}</p>
               </div>
             </div>
           )}
@@ -318,7 +318,7 @@ function TrackContent() {
               <Phone size={32} className="text-accent-dark" aria-hidden />
             </div>
             <div>
-              <p className="text-sm font-black mb-1">সাহায্য লাগবে?</p>
+              <p className="text-sm font-semibold mb-1">সাহায্য লাগবে?</p>
               <p className="text-base font-bold leading-tight">দোকানে অর্ডার নম্বরটি বলুন, তারাই দেখে দেবেন।</p>
             </div>
           </div>

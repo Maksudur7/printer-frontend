@@ -683,3 +683,16 @@ export function slugify(title: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 80);
 }
+
+/** Customer photo for a design `image` field → storage key (the value). */
+export async function uploadTemplatePhoto(file: File): Promise<{ key: string }> {
+  const form = new FormData();
+  form.append('file', file);
+  const res = await apiClient.post('/v1/templates/photo', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 120_000,
+  });
+  const key = String((res.data ?? {}).key ?? '');
+  if (!key) throw new Error('ছবি আপলোড হয়নি। আবার চেষ্টা করুন।');
+  return { key };
+}

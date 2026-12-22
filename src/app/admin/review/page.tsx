@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { Check, Loader2, RefreshCw, ShieldAlert, Wand2, X } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
+import { adminKeys, useCachedQuery } from '@/lib/adminApi';
 import { formatBdt } from '@/lib/pricing';
 
 interface ReviewJob {
@@ -41,33 +42,18 @@ const PRESET_LABELS: Record<string, string> = {
  * exactly once (server-side idempotent); reject is terminal.
  */
 export default function AdminReviewPage() {
-  const [jobs, setJobs] = useState<ReviewJob[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { data: jobs, setData: setJobs, loading, error: loadError, reload: load } = useCachedQuery<ReviewJob[]>(
+    adminKeys.review,
+    async () => (await apiClient.get<{ jobs: ReviewJob[] }>('/v1/photo-studio/review')).data.jobs ?? [],
+    [],
+  );
+  const [actionError, setError] = useState('');
+  const error = actionError || loadError;
   const [notice, setNotice] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmRejectId, setConfirmRejectId] = useState<string | null>(null);
   const [showOriginalId, setShowOriginalId] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const res = await apiClient.get<{ jobs: ReviewJob[] }>('/v1/photo-studio/review');
-      setJobs(res.data.jobs ?? []);
-    } catch (err) {
-      setError(
-        (err instanceof Error ? err.message : '') ||
-          'যাচাইয়ের তালিকা লোড করা যাচ্ছে না। আবার চেষ্টা করুন।',
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
 
   const act = async (job: ReviewJob, action: 'approve' | 'reject' | 'reprocess') => {
     if (busyId) return;
@@ -116,11 +102,11 @@ export default function AdminReviewPage() {
     <div className="mx-auto w-full max-w-5xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-black">
+          <h1 className="flex items-center gap-2 text-2xl font-semibold">
             <ShieldAlert className="h-7 w-7 text-amber-600" aria-hidden />
             ছবি যাচাই (অপারেটর রিভিউ)
           </h1>
-          <p className="mt-1 font-medium opacity-70">
+          <p className="mt-1 font-medium text-ink-500">
             AI যেসব ছবিতে সমস্যা পেয়েছে সেগুলো এখানে আটকে আছে — অনুমোদন না দিলে প্রিন্ট হবে না।
           </p>
         </div>
@@ -128,7 +114,7 @@ export default function AdminReviewPage() {
           type="button"
           onClick={load}
           disabled={loading}
-          className="flex min-h-12 items-center gap-2 rounded-2xl bg-white/70 px-4 font-black disabled:opacity-50"
+          className="flex min-h-12 items-center gap-2 rounded-2xl bg-white px-4 font-semibold disabled:opacity-50"
         >
           <RefreshCw className={`h-5 w-5 ${loading ? 'animate-spin' : ''}`} aria-hidden />
           রিফ্রেশ
@@ -143,7 +129,7 @@ export default function AdminReviewPage() {
       {error && (
         <div role="alert" className="mt-4 rounded-2xl bg-red-100 p-4 font-bold text-red-800">
           {error}
-          <button type="button" onClick={load} className="ml-2 min-h-12 rounded-xl bg-white px-4 font-black underline">
+          <button type="button" onClick={load} className="ml-2 min-h-12 rounded-xl bg-white px-4 font-semibold underline">
             আবার চেষ্টা করুন
           </button>
         </div>
@@ -156,8 +142,8 @@ export default function AdminReviewPage() {
       ) : jobs.length === 0 && !error ? (
         <div className="glass-card mt-8 p-8 text-center">
           <Check className="mx-auto h-12 w-12 text-primary-dark" aria-hidden />
-          <p className="mt-2 text-lg font-black">যাচাইয়ের অপেক্ষায় কোনো ছবি নেই</p>
-          <p className="font-medium opacity-70">সব ছবি ঠিকঠাক প্রসেস হয়েছে।</p>
+          <p className="mt-2 text-lg font-semibold">যাচাইয়ের অপেক্ষায় কোনো ছবি নেই</p>
+          <p className="font-medium text-ink-500">সব ছবি ঠিকঠাক প্রসেস হয়েছে।</p>
         </div>
       ) : (
         <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -170,7 +156,7 @@ export default function AdminReviewPage() {
                 : job.previewUrl;
             return (
               <li key={job.id} className="glass-card overflow-hidden">
-                <div className="bg-white/60">
+                <div className="bg-white">
                   {imgUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -179,16 +165,16 @@ export default function AdminReviewPage() {
                       className="mx-auto max-h-80 w-full object-contain"
                     />
                   ) : (
-                    <p className="p-8 text-center font-bold opacity-60">
+                    <p className="p-8 text-center font-bold text-ink-500">
                       প্রিভিউ পাওয়া যাচ্ছে না — টোকেন দিয়ে খুঁজুন: {job.token}
                     </p>
                   )}
                 </div>
                 <div className="space-y-2 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-lg font-black">{job.token}</span>
+                    <span className="text-lg font-semibold">{job.token}</span>
                     <span
-                      className={`rounded-full px-3 py-1 text-xs font-black ${
+                      className={`rounded-full px-3 py-1 text-xs font-semibold ${
                         paid ? 'bg-secondary/30 text-primary-dark' : 'bg-amber-100 text-amber-900'
                       }`}
                     >
@@ -200,7 +186,7 @@ export default function AdminReviewPage() {
                     {formatBdt(Number(job.totalAmount) || 0)}
                     {job.orderNumber ? ` · অর্ডার #${job.orderNumber}` : ''}
                   </p>
-                  <p className="text-sm font-medium opacity-70">
+                  <p className="text-sm font-medium text-ink-500">
                     কিয়স্ক: {job.kioskId}
                     {job.customerName ? ` · ${job.customerName}` : ''}
                     {job.customerPhone ? ` · ${job.customerPhone}` : ''}
@@ -215,14 +201,14 @@ export default function AdminReviewPage() {
                         onClick={() =>
                           setShowOriginalId(showOriginalId === job.id ? null : job.id)
                         }
-                        className="min-h-12 rounded-xl bg-white/80 px-3 text-sm font-black"
+                        className="min-h-12 rounded-xl bg-white px-3 text-sm font-semibold"
                       >
                         {showOriginalId === job.id ? 'তৈরি ছবি দেখুন' : 'আসল ছবি দেখুন'}
                       </button>
                     )}
                     <Link
                       href={`/photo-studio?mode=pro&kiosk=${encodeURIComponent(job.kioskId)}`}
-                      className="flex min-h-12 items-center gap-1.5 rounded-xl bg-white/80 px-3 text-sm font-black"
+                      className="flex min-h-12 items-center gap-1.5 rounded-xl bg-white px-3 text-sm font-semibold"
                     >
                       <Wand2 className="h-4 w-4" aria-hidden /> টাচ-আপ (প্রো স্টুডিও)
                     </Link>
@@ -230,7 +216,7 @@ export default function AdminReviewPage() {
                       type="button"
                       disabled={busy}
                       onClick={() => act(job, 'reprocess')}
-                      className="min-h-12 rounded-xl bg-white/80 px-3 text-sm font-black disabled:opacity-50"
+                      className="min-h-12 rounded-xl bg-white px-3 text-sm font-semibold disabled:opacity-50"
                     >
                       আবার প্রসেস করুন
                     </button>
@@ -247,7 +233,7 @@ export default function AdminReviewPage() {
                           type="button"
                           disabled={busy}
                           onClick={() => act(job, 'reject')}
-                          className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-red-600 font-black text-white disabled:opacity-50"
+                          className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-red-600 font-semibold text-white disabled:opacity-50"
                         >
                           {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
                           হ্যাঁ, বাতিল করুন
@@ -256,7 +242,7 @@ export default function AdminReviewPage() {
                           type="button"
                           disabled={busy}
                           onClick={() => setConfirmRejectId(null)}
-                          className="min-h-12 flex-1 rounded-xl bg-white font-black disabled:opacity-50"
+                          className="min-h-12 flex-1 rounded-xl bg-white font-semibold disabled:opacity-50"
                         >
                           ফিরে যান
                         </button>
@@ -268,7 +254,7 @@ export default function AdminReviewPage() {
                         type="button"
                         disabled={busy}
                         onClick={() => act(job, 'approve')}
-                        className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-primary text-base font-black text-white disabled:opacity-50"
+                        className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-primary text-base font-semibold text-white disabled:opacity-50"
                       >
                         {busy ? (
                           <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
@@ -281,7 +267,7 @@ export default function AdminReviewPage() {
                         type="button"
                         disabled={busy}
                         onClick={() => setConfirmRejectId(job.id)}
-                        className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-red-100 text-base font-black text-red-800 disabled:opacity-50"
+                        className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-red-100 text-base font-semibold text-red-800 disabled:opacity-50"
                       >
                         <X className="h-5 w-5" aria-hidden /> বাতিল করুন
                       </button>

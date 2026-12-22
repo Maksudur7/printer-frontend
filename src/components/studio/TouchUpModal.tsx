@@ -371,7 +371,7 @@ export default function TouchUpModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/90 p-2 backdrop-blur-sm sm:p-4" role="dialog" aria-modal="true" aria-label="ছবির কিনারা ঠিক করুন">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/90 p-2 sm:p-4" role="dialog" aria-modal="true" aria-label="ছবির কিনারা ঠিক করুন">
       <div className="bg-ink-900 border border-ink-700 rounded-2xl w-full max-w-5xl max-h-[94vh] flex flex-col overflow-hidden shadow-lg">
         {/* Header */}
         <div className="px-5 py-3.5 border-b border-ink-800 flex items-center justify-between bg-ink-900/95">

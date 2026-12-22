@@ -1,9 +1,9 @@
+import type { ServiceKey } from './siteConfig';
 import {
   Activity,
   Camera,
   FileText,
   Home,
-  LayoutTemplate,
   Palette,
   Printer,
   Search,
@@ -66,11 +66,11 @@ export const SERVICES: ServiceItem[] = [
   },
   {
     id: 'document',
-    href: '/documents/cv',
+    href: '/templates',
     icon: FileText,
-    title: 'ডকুমেন্ট সার্ভিস',
-    subtitle: 'CV · দলিল',
-    badge: 'CV ও দলিল',
+    title: 'ডকুমেন্ট',
+    subtitle: 'CV · আবেদন · চিঠি · দলিল',
+    badge: 'ফর্ম পূরণেই তৈরি',
     color: 'bg-primary/10 text-primary-dark',
     shadow: 'shadow-primary/25',
     accent: 'primary',
@@ -89,24 +89,10 @@ export const SERVICES: ServiceItem[] = [
     drawerOrder: 1,
   },
   {
-    id: 'templates',
-    href: '/templates',
-    icon: LayoutTemplate,
-    title: 'টেমপ্লেট',
-    subtitle: 'আবেদন · চিঠি · দলিল',
-    badge: 'তথ্য বসালেই তৈরি',
-    color: 'bg-accent/15 text-accent-dark',
-    shadow: 'shadow-accent/25',
-    textClass: 'text-text-dark',
-    accent: 'primary',
-    drawerOrder: 5,
-    spanHome: true,
-  },
-  {
     id: 'search',
     href: '/search',
     icon: Search,
-    title: 'পুরনো কাজ খোঁজুন',
+    title: 'পুরনো কাজ খুঁজুন',
     subtitle: 'টোকেন / মোবাইল',
     badge: 'আবার প্রিন্ট',
     color: 'bg-primary/10 text-primary-dark',
@@ -144,3 +130,8 @@ export const DRAWER_SERVICES: ServiceItem[] = [
     drawerOrder: 8,
   },
 ];
+
+/** "document" now covers the merged template library: it shows while
+ *  either admin switch (document / templates) is on. */
+export const serviceEnabled = (id: string, isEnabled: (k: ServiceKey) => boolean) =>
+  id === 'document' ? isEnabled('document') || isEnabled('templates') : isEnabled(id as ServiceKey);

@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { CalendarDays, Loader2, Printer, RefreshCw } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
+import { adminKeys, useCachedQuery, useKioskFleet } from '@/lib/adminApi';
 import { formatBdt } from '@/lib/pricing';
 
 /**
@@ -87,48 +88,21 @@ const show = (v: number | null) => (v === null ? '—' : formatBdt(v));
 export default function DayEndReportPage() {
   const [date, setDate] = useState(todayLocal());
   const [kioskId, setKioskId] = useState('');
-  const [kiosks, setKiosks] = useState<{ deviceId: string; name: string }[]>([]);
-  const [report, setReport] = useState<DayEndReport | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    apiClient
-      .get('/v1/kiosk/admin/stats')
-      .then((res) => {
-        const devices = res.data.devices || res.data.kioskFleet || [];
-        setKiosks(
-          devices.map((d: { deviceId: string; name?: string }) => ({
-            deviceId: d.deviceId,
-            name: d.name || d.deviceId,
-          })),
-        );
-      })
-      .catch(() => setKiosks([]));
-  }, []);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
+  // Shop list comes from the shared fleet cache (same data as the
+  // dashboard/shop list) instead of a second /admin/stats request.
+  const fleet = useKioskFleet();
+  const kiosks = (fleet.data?.devices ?? []).map((d) => ({ deviceId: d.deviceId, name: d.name || d.deviceId }));
+  const { data: report, loading, error, reload: load } = useCachedQuery<DayEndReport | null>(
+    adminKeys.dayEnd(date, kioskId),
+    async () => {
       const res = await apiClient.get('/v1/reports/day-end', {
         params: { date, ...(kioskId ? { kioskId } : {}) },
         timeout: 15_000,
       });
-      setReport(normalizeReport(res.data));
-    } catch (err) {
-      setReport(null);
-      setError(
-        `দিনের হিসাব লোড করা যায়নি${err instanceof Error && err.message ? ` (${err.message})` : ''}। আবার চেষ্টা করুন।`,
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [date, kioskId]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+      return normalizeReport(res.data);
+    },
+    null,
+  );
 
   const cards = report
     ? [
@@ -150,7 +124,7 @@ export default function DayEndReportPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div>
           <h1 className="page-title">দিনের <span className="text-primary-dark">হিসাব</span></h1>
-          <p className="text-[11px] font-black opacity-70">তারিখ ও দোকান অনুযায়ী নগদ, গেটওয়ে, কমিশন ও দোকানের পাওনা</p>
+          <p className="text-xs font-semibold text-ink-500">তারিখ ও দোকান অনুযায়ী নগদ, গেটওয়ে, কমিশন ও দোকানের পাওনা</p>
         </div>
         <button
           type="button"
@@ -193,7 +167,7 @@ export default function DayEndReportPage() {
           type="button"
           onClick={load}
           disabled={loading}
-          className="flex min-h-12 items-center gap-2 rounded-2xl bg-white/70 px-4 font-black disabled:opacity-50"
+          className="flex min-h-12 items-center gap-2 rounded-2xl bg-white px-4 font-semibold disabled:opacity-50"
         >
           <RefreshCw size={18} className={loading ? 'animate-spin' : ''} aria-hidden />
           হিসাব দেখুন
@@ -203,7 +177,7 @@ export default function DayEndReportPage() {
       {/* Printable report body */}
       <div className="print-area space-y-6">
         <div className="hidden print:block">
-          <h1 className="text-2xl font-black">SmartPrint — দিনের হিসাব</h1>
+          <h1 className="text-2xl font-semibold">SmartPrint — দিনের হিসাব</h1>
           <p className="font-bold">
             তারিখ: {date}
             {kioskId ? ` · দোকান: ${kiosks.find((k) => k.deviceId === kioskId)?.name ?? kioskId}` : ' · সব দোকান'}
@@ -218,7 +192,7 @@ export default function DayEndReportPage() {
         {error && !loading && (
           <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 font-bold text-red-700 print:hidden">
             {error}
-            <button type="button" onClick={load} className="ml-2 min-h-12 px-3 font-black underline underline-offset-2">
+            <button type="button" onClick={load} className="ml-2 min-h-12 px-3 font-semibold underline underline-offset-2">
               আবার চেষ্টা করুন
             </button>
           </div>
@@ -229,40 +203,40 @@ export default function DayEndReportPage() {
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
               {cards.map((c) => (
                 <div key={c.label} className="glass-card p-5 print:border print:border-gray-300 print:bg-white">
-                  <p className="text-sm font-black opacity-70">{c.label}</p>
-                  <p className="mt-1 text-3xl font-black text-primary-dark">{c.value}</p>
+                  <p className="text-sm font-semibold text-ink-500">{c.label}</p>
+                  <p className="mt-1 text-3xl font-semibold text-primary-dark">{c.value}</p>
                 </div>
               ))}
             </div>
 
             {report.rows.length > 0 && (
               <div className="glass-card overflow-x-auto p-5 print:border print:border-gray-300 print:bg-white">
-                <h2 className="mb-4 text-lg font-black">দোকান অনুযায়ী</h2>
+                <h2 className="mb-4 text-lg font-semibold">দোকান অনুযায়ী</h2>
                 <table className="w-full min-w-[640px] text-left">
                   <thead>
                     <tr className="border-b border-ink-100 print:border-gray-300">
                       {['দোকান', 'অর্ডার', 'নগদ', 'গেটওয়ে', 'মোট', 'কমিশন', 'দোকান দেবে'].map((h) => (
-                        <th key={h} className="pb-3 pr-3 text-sm font-black opacity-70">{h}</th>
+                        <th key={h} className="pb-3 pr-3 text-sm font-semibold text-ink-500">{h}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/40 print:divide-gray-200">
                     {report.rows.map((r, i) => (
                       <tr key={`${r.label}-${i}`}>
-                        <td className="py-3 pr-3 font-black">{r.label}</td>
+                        <td className="py-3 pr-3 font-semibold">{r.label}</td>
                         <td className="py-3 pr-3 font-bold">{r.orders === null ? '—' : r.orders}</td>
                         <td className="py-3 pr-3 font-bold">{show(r.cash)}</td>
                         <td className="py-3 pr-3 font-bold">{show(r.gateway)}</td>
-                        <td className="py-3 pr-3 font-black">{show(r.total)}</td>
+                        <td className="py-3 pr-3 font-semibold">{show(r.total)}</td>
                         <td className="py-3 pr-3 font-bold">{show(r.commission)}</td>
-                        <td className="py-3 font-black text-primary-dark">{show(r.shopDue)}</td>
+                        <td className="py-3 font-semibold text-primary-dark">{show(r.shopDue)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             )}
-            <p className="text-sm font-bold opacity-70">
+            <p className="text-sm font-bold text-ink-500">
               “—” মানে সার্ভার ওই সংখ্যাটি এখনো পাঠায়নি — অনুমান করে বসানো হয়নি।
             </p>
           </>

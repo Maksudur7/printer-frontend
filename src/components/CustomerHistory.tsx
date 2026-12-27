@@ -9,7 +9,7 @@ import {
   Palette,
   FileText,
 } from 'lucide-react';
-import JobCard, { UnifiedJobItem } from './JobCard';
+import JobCard, { UnifiedJobItem, templateJobItem } from './JobCard';
 
 interface RawJob {
   id: string;
@@ -30,6 +30,8 @@ interface RawJob {
   templateId?: string;
   docType?: string;
   fileName?: string;
+  templateTitle?: string;
+  templateCategory?: string;
 }
 
 export interface CustomerData {
@@ -41,6 +43,7 @@ export interface CustomerData {
   photoJobs?: RawJob[];
   designJobs?: RawJob[];
   documentJobs?: RawJob[];
+  templateJobs?: RawJob[];
   orders?: RawJob[];
 }
 
@@ -87,6 +90,7 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
         token: j.token || '',
         type: 'design',
         serviceType: 'DESIGN_STUDIO',
+        designType: j.serviceType,
         status: j.status || 'COMPLETED',
         createdAt: j.createdAt,
         totalAmount: j.totalAmount,
@@ -115,6 +119,11 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
         docType: j.docType,
         copyCount: j.copyCount,
       });
+    });
+
+    (customer.templateJobs || []).forEach((j) => {
+      if (j.orderId) studioOrderIds.add(j.orderId);
+      list.push(templateJobItem(j));
     });
 
     (customer.orders || []).forEach((o) => {
@@ -150,7 +159,8 @@ export default function CustomerHistory({ customer, kioskId }: CustomerHistoryPr
         !searchFilter ||
         job.token.toLowerCase().includes(searchFilter.toLowerCase()) ||
         (job.photoType && job.photoType.toLowerCase().includes(searchFilter.toLowerCase())) ||
-        (job.docType && job.docType.toLowerCase().includes(searchFilter.toLowerCase()));
+        (job.docType && job.docType.toLowerCase().includes(searchFilter.toLowerCase())) ||
+        (job.title && job.title.toLowerCase().includes(searchFilter.toLowerCase()));
       return matchesType && matchesQuery;
     });
   }, [allJobs, activeFilter, searchFilter]);

@@ -42,9 +42,18 @@
     "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
+html {
+  overflow-x: hidden;
+}
+
+body {
+  /* `hidden` here would make body a scroll box and stop every sticky
+     header and menu from sticking. */
+  overflow-x: clip;
+}
+
 html,
 body {
-  overflow-x: hidden;
   margin: 0;
   padding: 0;
   width: 100%;

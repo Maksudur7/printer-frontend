@@ -58,7 +58,7 @@ export default function KioskCard({ kiosk }: { kiosk: Kiosk }) {
           <div className="p-4 rounded-2xl bg-white/10 border border-white/15 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-white/60 flex items-center gap-1">
-                <FileText size={10} /> Paper
+                <FileText size={10} /> কাগজ
               </span>
               <span className="text-xs font-bold text-white">{kiosk.paperLevel}%</span>
             </div>
@@ -74,7 +74,7 @@ export default function KioskCard({ kiosk }: { kiosk: Kiosk }) {
           <div className="p-4 rounded-2xl bg-white/10 border border-white/15 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-white/60 flex items-center gap-1">
-                <Droplets size={10} /> Ink
+                <Droplets size={10} /> কালি
               </span>
               <span className="text-xs font-bold text-white">{kiosk.inkLevel}%</span>
             </div>

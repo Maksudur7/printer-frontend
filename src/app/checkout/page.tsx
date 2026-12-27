@@ -5,7 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { AlertTriangle, ArrowLeft, CheckCircle2, Loader2, Printer, Ticket } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import { startPayment } from '@/lib/payment';
-import { formatBdt, usePricing } from '@/lib/pricing';
+import { formatBdt, usePricing, type ShopPaymentMethod } from '@/lib/pricing';
 import type { Order, PaymentMethod } from '@/lib/types';
 import PaymentMethodSelect, { toCheckoutMethod } from '@/components/PaymentMethodSelect';
 import { useOrderStore } from '@/store/useOrderStore';
@@ -39,17 +39,19 @@ function CheckoutContent() {
   // One idempotency key per (order, method) payment attempt: retry
   // reuses it, switching method is a new attempt with a fresh key.
   const attempt = useOrderAttempt();
-  // Shop's active payment methods (cash first); null = show all.
-  // Pricing failure never blocks paying the server order total.
-  const { paymentMethods } = usePricing();
+  // Only methods that can take money (cash first). Just cash while the
+  // answer is loading; if it fails, show all so paying is never blocked
+  // (the server still rejects a dead method with a plain message).
+  const { pricing, error: pricingError, paymentMethods } = usePricing();
+  const methods: ShopPaymentMethod[] | null = pricing
+    ? pricing.availablePaymentMethods ?? paymentMethods
+    : pricingError ? null : ['CASH'];
 
-  // If the shop turned the selected method off, fall to its first
-  // active method (cash first) instead of offering a dead option.
-  const allowedMethods = paymentMethods?.map(toCheckoutMethod) ?? null;
-  const effectiveSelected: PaymentMethod | null =
-    allowedMethods && allowedMethods.length > 0
-      ? (selected && allowedMethods.includes(selected) ? selected : allowedMethods[0])
-      : selected;
+  // If the selected method is not offered, fall to the first that is.
+  const allowedMethods = methods?.map(toCheckoutMethod) ?? null;
+  const effectiveSelected: PaymentMethod | null = allowedMethods
+    ? (selected && allowedMethods.includes(selected) ? selected : allowedMethods[0] ?? null)
+    : selected;
 
   useEffect(() => {
     if (!orderId) { router.replace('/'); return; }
@@ -63,7 +65,9 @@ function CheckoutContent() {
         }
         setOrder(res.data);
       })
-      .catch(() => setError('অর্ডারটি পাওয়া যাচ্ছে না। টোকেন দিয়ে খুঁজুন, বা দোকানের সহায়তা নিন।'))
+      .catch((err: Error & { status?: number }) => setError(err.status === 401
+        ? err.message
+        : 'অর্ডারটি পাওয়া যাচ্ছে না। টোকেন দিয়ে খুঁজুন, বা দোকানের সহায়তা নিন।'))
       .finally(() => setLoading(false));
   }, [orderId, router]);
 
@@ -127,6 +131,7 @@ function CheckoutContent() {
           <Ticket className="mx-auto h-14 w-14 text-primary-dark" aria-hidden />
           <h1 className="mt-4 text-2xl font-semibold">দোকানে নগদ দিন</h1>
           <p className="mt-2 font-medium">টাকা এখনো নিশ্চিত হয়নি। দোকানে <strong>{order?.totalAmount !== undefined ? formatBdt(Number(order.totalAmount)) : '—'}</strong> দিয়ে বলুন নিশ্চিত করতে — তারপরই প্রিন্ট শুরু হবে।</p>
+          {order?.orderNumber && <p className="mt-4 rounded-2xl bg-white p-3 text-2xl font-semibold">অর্ডার নম্বর: #{order.orderNumber}</p>}
           {token && <p className="mt-4 rounded-2xl bg-white p-3 text-xl font-semibold">টোকেন: {token}</p>}
           <button type="button" onClick={() => router.push(`/track?orderId=${encodeURIComponent(orderId)}`)} className="btn-primary mt-6 min-h-14 w-full">অর্ডার দেখুন</button>
         </div>
@@ -176,7 +181,8 @@ function CheckoutContent() {
       ) : (
         <section aria-label="পেমেন্ট মাধ্যম" className="glass-card mt-4 p-5">
           <h2 className="mb-4 text-lg font-semibold">কীভাবে টাকা দেবেন?</h2>
-          <PaymentMethodSelect selected={effectiveSelected} onSelect={setSelected} disabled={paying} methods={paymentMethods} />
+          <PaymentMethodSelect selected={effectiveSelected} onSelect={setSelected} disabled={paying} methods={methods} />
+          {methods?.length === 0 && <p role="alert" className="rounded-2xl bg-amber-100 p-3 font-bold text-amber-900">এই দোকানে এখন পেমেন্ট নেওয়া যাচ্ছে না। দোকানের সহায়তা নিন।</p>}
           {effectiveSelected === 'CASH' && <p className="mt-4 rounded-2xl bg-amber-100 p-3 font-bold text-amber-900">নিচের বোতাম চাপলে অর্ডার জমা থাকবে। দোকানে টাকা দিয়ে নিশ্চিত করলেই প্রিন্ট হবে।</p>}
           {payError && <p role="alert" className="mt-4 rounded-2xl bg-red-100 p-3 font-bold text-red-800">{payError}</p>}
         </section>

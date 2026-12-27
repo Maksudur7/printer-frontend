@@ -1,4 +1,5 @@
 import { apiClient } from '@/lib/apiClient';
+import type { PricingTable } from '@/lib/pricing';
 
 /**
  * Template library API (backend contract, /v1/templates).
@@ -66,6 +67,8 @@ export interface Template {
   featured?: boolean;
   version?: number;
   source?: string | null;
+  /** Which GET /v1/pricing row an order is charged at (slug endpoint). */
+  priceKey?: { table: 'design' | 'document'; key: string } | null;
 }
 
 /** Payload for admin create/update (server owns id/version/source). */
@@ -175,7 +178,21 @@ export function normalizeTemplate(raw: unknown): Template {
     featured: Boolean(t.featured ?? t.pinned ?? t.isFeatured),
     version: typeof t.version === 'number' ? t.version : undefined,
     source: t.source != null ? String(t.source) : null,
+    priceKey: (t.priceKey as Template['priceKey']) ?? null,
   };
+}
+
+/** Per-copy price of a template order, from the server's price table. */
+export function templateUnitPrice(
+  pricing: PricingTable | null | undefined,
+  template: Template | null | undefined,
+  isColor: boolean,
+): number | null {
+  const at = template?.priceKey;
+  if (!pricing || !at) return null;
+  if (at.table === 'design') return pricing.design[at.key]?.unitPrice ?? null;
+  const row = pricing.document[at.key];
+  return row ? (isColor ? row.colorUnitPricePerPage : row.unitPricePerPage) : null;
 }
 
 function normalizeCategories(raw: unknown): TemplateCategory[] {

@@ -30,8 +30,9 @@ export interface FleetKiosk {
   name: string;
   location?: string | null;
   status: string;
-  paperLevel: number;
-  inkLevel: number;
+  /** null until the shop PC has reported. */
+  paperLevel: number | null;
+  inkLevel: number | null;
   lastHeartbeat?: string;
   qrCodeUrl?: string | null;
   commissionRate?: number | string | null;
@@ -100,4 +101,41 @@ export function useCachedQuery<T>(key: QueryKey, fn: () => Promise<T>, initial: 
     error: q.error ? (q.error instanceof Error ? q.error.message : 'তথ্য লোড করা যায়নি।') : '',
     reload: () => { void q.refetch(); },
   };
+}
+
+/** Photo jobs staff must look at: flagged ones, and paid ones whose sheet
+ *  never arrived (failed, or unfinished for too long). */
+export interface ReviewJob {
+  id: string;
+  token: string;
+  status: string;
+  kioskId: string;
+  preset: string;
+  copyCount: number;
+  totalAmount: number;
+  customerName: string | null;
+  customerPhone: string | null;
+  orderNumber: number | null;
+  paymentStatus: string | null;
+  previewUrl: string | null;
+  processedUrl: string | null;
+  originalUrl: string | null;
+  /** Unprocessed crop behind a flagged preview, when one was kept. */
+  restoreUrl: string | null;
+  bgColor: string;
+  /** false: originalUrl is already the finished single picture. */
+  bgRemoved: boolean;
+  createdAt: string;
+}
+
+export interface ReviewQueue {
+  jobs: ReviewJob[];
+  stalled: ReviewJob[];
+}
+
+export const EMPTY_REVIEW_QUEUE: ReviewQueue = { jobs: [], stalled: [] };
+
+export async function fetchReviewQueue(): Promise<ReviewQueue> {
+  const { data } = await apiClient.get<Partial<ReviewQueue>>('/v1/photo-studio/review');
+  return { jobs: data.jobs ?? [], stalled: data.stalled ?? [] };
 }

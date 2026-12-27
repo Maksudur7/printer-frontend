@@ -1,0 +1,2 @@
+# Source files are LF on every machine, Windows included (Prettier expects it).
+* text=auto eol=lf

@@ -18,6 +18,7 @@ import {
   createTemplateOrder,
   getTemplate,
   languageLabel,
+  templateUnitPrice,
   type Template,
   type TemplateField,
   friendlyTemplateError,
@@ -67,7 +68,9 @@ function TemplateUseContent() {
   const [values, setValues] = useState<Record<string, string>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [copyCount, setCopyCount] = useState(1);
-  const [isColor, setIsColor] = useState(false);
+  // Designs are drawn in colour, so they start on colour; documents on B&W.
+  const [colorChoice, setIsColor] = useState<boolean | null>(null);
+  const isColor = colorChoice ?? template?.category === 'design';
   const [orderPhone, setOrderPhone] = useState(customerPhone || '');
   const [submitting, setSubmitting] = useState(false);
   const [orderError, setOrderError] = useState('');
@@ -84,14 +87,8 @@ function TemplateUseContent() {
   const attempt = useOrderAttempt();
   const { pricing, loading: pricingLoading, error: pricingError, retry: retryPricing } =
     usePricing();
-  // Generic document price — the same GENERAL_TYPING rate the backend
-  // charges for template orders (templateTotal). No guessed price.
-  const docPrice = pricing?.document.GENERAL_TYPING;
-  const unitPrice = docPrice
-    ? isColor
-      ? docPrice.colorUnitPricePerPage
-      : docPrice.unitPricePerPage
-    : null;
+  // The admin price for this template's type, as the server charges it.
+  const unitPrice = templateUnitPrice(pricing, template, isColor);
   const totalPrice = unitPrice === null ? null : unitPrice * copyCount;
 
   // Seed form defaults once the template arrives.

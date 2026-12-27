@@ -13,6 +13,7 @@ import {
   ZoomIn,
   ZoomOut,
   Grid,
+  Hand,
 } from 'lucide-react';
 
 export interface TouchUpModalProps {
@@ -71,6 +72,9 @@ export default function TouchUpModal({
   const [brushSize, setBrushSize] = useState<number>(20);
   const [brushSoftness, setBrushSoftness] = useState<number>(35);
   const [zoom, setZoom] = useState<number>(1.35);
+  // Move mode: a finger scrolls the photo instead of painting on it.
+  const [moving, setMoving] = useState<boolean>(false);
+  const workspaceRef = useRef<HTMLDivElement | null>(null);
   const [showChecker, setShowChecker] = useState<boolean>(false);
   const [peekOriginal, setPeekOriginal] = useState<boolean>(false);
   const [showMaskAlert, setShowMaskAlert] = useState<boolean>(false);
@@ -184,6 +188,16 @@ export default function TouchUpModal({
     }
   }, [ready, showChecker, peekOriginal, redrawDisplay]);
 
+  // Open with the whole photo in view; zoom in from there.
+  useEffect(() => {
+    const area = workspaceRef.current;
+    if (!ready || !area) return;
+    const pad = parseFloat(getComputedStyle(area).paddingLeft) * 2;
+    const fit = Math.min((area.clientWidth - pad) / width, (area.clientHeight - pad) / height);
+    setMoving(false);
+    setZoom(Math.max(0.25, Math.min(1.35, Math.floor(fit * 100) / 100)));
+  }, [ready, width, height]);
+
   const handleUndo = useCallback(() => {
     const fg = fgCanvasRef.current;
     if (!fg || historyRef.current.length === 0) return;
@@ -208,8 +222,10 @@ export default function TouchUpModal({
         setBrushSize((s) => Math.min(72, s + 4));
       } else if (e.key.toLowerCase() === 'e') {
         setTool('erase');
+        setMoving(false);
       } else if (e.key.toLowerCase() === 'r' && origCanvasRef.current) {
         setTool('restore');
+        setMoving(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -282,7 +298,7 @@ export default function TouchUpModal({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!ready || !fgCanvasRef.current) return;
+    if (moving || !ready || !fgCanvasRef.current) return;
     e.currentTarget.setPointerCapture(e.pointerId);
 
     const fgCtx = fgCanvasRef.current.getContext('2d');
@@ -384,11 +400,11 @@ export default function TouchUpModal({
                 ছবির কিনারা ঠিক করুন
                 {needsReview && (
                   <span className="px-2 py-0.5 text-xs rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 font-semibold">
-                    যাচাই দরকার ({removedAreaPct.toFixed(1)}% সরানো হয়েছে)
+                    যাচাই দরকার{removedAreaPct >= 0.05 ? ` (${removedAreaPct.toFixed(1)}% সরানো হয়েছে)` : ''}
                   </span>
                 )}
               </h3>
-              <p className="text-sm text-ink-300">
+              <p className="hidden text-sm text-ink-300 sm:block">
                 <span className="font-medium text-red-300">মুছুন [E]</span> দিয়ে রয়ে যাওয়া ব্যাকগ্রাউন্ড পরিষ্কার করুন,{' '}
                 <span className="font-medium text-secondary">ফেরান [R]</span> দিয়ে কাটা পড়া চুল ফিরিয়ে আনুন।
               </p>
@@ -408,9 +424,9 @@ export default function TouchUpModal({
         <div className="px-5 py-2.5 border-b border-ink-800 bg-ink-950/60 flex flex-wrap items-center justify-between gap-3 text-sm">
           <div className="flex flex-wrap items-center gap-2">
             <button
-              onClick={() => setTool('erase')}
+              onClick={() => { setTool('erase'); setMoving(false); }}
               className={`flex min-h-12 items-center px-3 rounded-lg text-sm font-semibold flex items-center gap-1.5 border transition ${
-                tool === 'erase'
+                tool === 'erase' && !moving
                   ? 'bg-red-600 border-red-500 text-white shadow-sm'
                   : 'bg-ink-800 border-ink-700 text-ink-300 hover:bg-ink-700'
               }`}
@@ -419,16 +435,29 @@ export default function TouchUpModal({
               ব্যাকগ্রাউন্ড মুছুন
             </button>
             <button
-              onClick={() => setTool('restore')}
+              onClick={() => { setTool('restore'); setMoving(false); }}
               disabled={!originalCropUrl}
               className={`flex min-h-12 items-center px-3 rounded-lg text-sm font-semibold flex items-center gap-1.5 border transition disabled:opacity-40 ${
-                tool === 'restore'
+                tool === 'restore' && !moving
                   ? 'bg-primary border-primary text-white shadow-sm'
                   : 'bg-ink-800 border-ink-700 text-ink-300 hover:bg-ink-700'
               }`}
             >
               <Paintbrush className="w-3.5 h-3.5" />
               ছবি ফেরান
+            </button>
+            <button
+              onClick={() => setMoving(true)}
+              aria-pressed={moving}
+              title="আঙুল দিয়ে ছবি সরান"
+              className={`flex min-h-12 items-center px-3 rounded-lg text-sm font-semibold gap-1.5 border transition ${
+                moving
+                  ? 'bg-primary border-primary text-white shadow-sm'
+                  : 'bg-ink-800 border-ink-700 text-ink-300 hover:bg-ink-700'
+              }`}
+            >
+              <Hand className="w-3.5 h-3.5" />
+              সরান
             </button>
 
             <div className="h-5 w-px bg-ink-800 mx-1" />
@@ -462,7 +491,7 @@ export default function TouchUpModal({
             </label>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex w-full items-center gap-2 overflow-x-auto sm:w-auto sm:flex-wrap sm:overflow-visible [&>*]:shrink-0 [&>*]:whitespace-nowrap">
             <button
               onClick={() => setShowChecker((v) => !v)}
               className={`flex min-h-12 items-center px-3 rounded-lg border text-sm flex items-center gap-1 transition ${
@@ -473,7 +502,7 @@ export default function TouchUpModal({
               title="স্বচ্ছ অংশ দেখুন/লুকান"
             >
               <Grid className="w-3.5 h-3.5" />
-              Alpha Grid
+              স্বচ্ছ ছক
             </button>
             {originalCropUrl && (
               <button
@@ -486,7 +515,7 @@ export default function TouchUpModal({
                 title="পেছনে আসল ছবি হালকা করে দেখুন"
               >
                 <Eye className="w-3.5 h-3.5" />
-                Peek Orig
+                আসল দেখুন
               </button>
             )}
             {debugOverlayUrl && (
@@ -499,18 +528,18 @@ export default function TouchUpModal({
                 }`}
               >
                 <AlertTriangle className="w-3.5 h-3.5" />
-                Mask Overlay
+                কাটা অংশ
               </button>
             )}
 
-            <div className="flex items-center gap-1 bg-ink-800 border border-ink-700 rounded-lg px-1.5 py-1">
+            <div className="order-first flex items-center gap-1 bg-ink-800 border border-ink-700 rounded-lg px-1.5 py-1 sm:order-none">
               <button
-                onClick={() => setZoom((z) => Math.max(0.8, +(z - 0.25).toFixed(2)))}
+                onClick={() => setZoom((z) => Math.max(Math.min(z, 0.5), +(z - 0.25).toFixed(2)))}
                 className="flex h-12 w-12 items-center justify-center rounded-lg text-ink-200 hover:bg-ink-700 hover:text-white"
               >
                 <ZoomOut className="w-3.5 h-3.5" />
               </button>
-              <span className="font-mono px-1">{Math.round(zoom * 100)}%</span>
+              <span className="min-w-14 text-center text-sm font-semibold text-white">{Math.round(zoom * 100)}%</span>
               <button
                 onClick={() => setZoom((z) => Math.min(3.0, +(z + 0.25).toFixed(2)))}
                 className="flex h-12 w-12 items-center justify-center rounded-lg text-ink-200 hover:bg-ink-700 hover:text-white"
@@ -525,21 +554,21 @@ export default function TouchUpModal({
               className="flex min-h-12 items-center px-3 rounded-lg bg-ink-800 text-sm border border-ink-700 text-ink-200 hover:bg-ink-700 disabled:opacity-40 flex items-center gap-1"
             >
               <Undo2 className="w-3.5 h-3.5" />
-              Undo
+              আগের ধাপ
             </button>
             <button
               onClick={handleReset}
               className="flex min-h-12 items-center px-3 rounded-lg bg-ink-800 text-sm border border-ink-700 text-ink-200 hover:bg-ink-700 flex items-center gap-1"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              Reset
+              শুরু থেকে
             </button>
           </div>
         </div>
 
         {/* Canvas Workspace */}
-        <div className="flex-1 overflow-auto bg-ink-950 p-6 flex items-center justify-center gap-6">
-          <div className="relative inline-block shadow-lg border border-ink-700 rounded-lg overflow-hidden select-none">
+        <div ref={workspaceRef} className="flex-1 min-h-48 overflow-auto bg-ink-950 p-3 sm:p-6 flex gap-6">
+          <div className="relative m-auto shrink-0 shadow-lg border border-ink-700 rounded-lg overflow-hidden select-none">
             <canvas
               ref={displayCanvasRef}
               width={width}
@@ -547,8 +576,9 @@ export default function TouchUpModal({
               style={{
                 width: `${Math.round(width * zoom)}px`,
                 height: `${Math.round(height * zoom)}px`,
-                cursor: 'crosshair',
-                touchAction: 'none',
+                display: 'block',
+                cursor: moving ? 'grab' : 'crosshair',
+                touchAction: moving ? 'auto' : 'none',
               }}
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
@@ -574,14 +604,14 @@ export default function TouchUpModal({
           </div>
 
           {showMaskAlert && debugOverlayUrl && (
-            <div className="w-72 shrink-0 bg-ink-900 border border-amber-500/40 rounded-xl p-3 space-y-2">
+            <div className="m-auto w-72 shrink-0 bg-ink-900 border border-amber-500/40 rounded-xl p-3 space-y-2">
               <div className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
                 <AlertTriangle className="w-4 h-4" />
-                Envelope Mask Diagnostic
+                কী রাখা হলো, কী কাটা হলো
               </div>
               <img
                 src={debugOverlayUrl}
-                alt="Envelope Debug Overlay"
+                alt="কাটা অংশের ছবি"
                 className="w-full rounded-lg border border-ink-700"
               />
               <p className="text-sm text-ink-300">
@@ -592,8 +622,8 @@ export default function TouchUpModal({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3 border-t border-ink-800 bg-ink-900 flex items-center justify-between">
-          <span className="text-xs text-ink-400">
+        <div className="px-5 py-3 border-t border-ink-800 bg-ink-900 flex items-center justify-end gap-3 sm:justify-between">
+          <span className="hidden text-xs text-ink-400 sm:inline">
             কীবোর্ড: <code className="text-ink-200">E</code> মুছুন &bull;{' '}
             <code className="text-ink-200">R</code> ফেরান &bull;{' '}
             <code className="text-ink-200">[ / ]</code> ব্রাশের মাপ &bull;{' '}

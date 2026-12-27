@@ -9,10 +9,19 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { logoutFromServer } from '@/lib/authActions';
 
 export default function AdminPendingPage() {
-  const { user, setApproved } = useAuthStore();
+  const { user, setAuth } = useAuthStore();
   const [checking, setChecking] = useState(false);
   const [statusNote, setStatusNote] = useState('');
   const router = useRouter();
+
+  // Signing in again after approval can land here (the login link remembers
+  // this page), and a signed-out visitor has nothing to wait for. Read from
+  // the store directly: during hydration `user` is still empty.
+  useEffect(() => {
+    const current = useAuthStore.getState().user;
+    if (!current) router.replace('/admin/login');
+    else if (current.isApproved || current.role === 'SUPER_ADMIN') router.replace('/admin/dashboard');
+  }, [user, router]);
 
   const checkStatus = async () => {
     if (!user) return;
@@ -22,20 +31,21 @@ export default function AdminPendingPage() {
       const updatedUser = res.data;
       
       if (updatedUser.isApproved) {
-        setApproved(true);
+        // The layout reads user.isApproved: replace the whole user.
+        setAuth(updatedUser);
         router.push('/admin/dashboard');
       } else {
-        setStatusNote('Still awaiting approval. We check automatically every 10 seconds.');
+        setStatusNote('এখনো অনুমোদন হয়নি। আধ মিনিট পরপর নিজে থেকেই দেখা হয়।');
       }
     } catch (err) {
-      setStatusNote((err instanceof Error ? err.message : '') || 'Could not check approval status. Please retry.');
+      setStatusNote((err instanceof Error ? err.message : '') || 'অবস্থা দেখা যায়নি। আবার চেষ্টা করুন।');
     } finally {
       setChecking(false);
     }
   };
 
   useEffect(() => {
-    const interval = setInterval(() => { if (!document.hidden) checkStatus(); }, 30000); // Check every 10s
+    const interval = setInterval(() => { if (!document.hidden) checkStatus(); }, 30000); // Every half minute
     return () => clearInterval(interval);
   }, []);
 
@@ -67,11 +77,11 @@ export default function AdminPendingPage() {
           
           <div className="space-y-4 mb-10">
             <p className="text-sm font-bold text-text-dark text-ink-500 leading-relaxed">
-              Hello, <span className="text-primary-dark">{user?.name}</span>. Your account is currently being reviewed by our security team.
+              <span className="text-primary-dark">{user?.name}</span>, আপনার অ্যাকাউন্ট যাচাই করা হচ্ছে। সুপার অ্যাডমিন অনুমোদন দিলে ঢুকতে পারবেন।
             </p>
             <div className="glass-panel py-3 px-4 inline-flex items-center gap-2">
                <ShieldCheck size={16} className="text-primary-dark" />
-               <span className="text-xs font-semibold text-text-dark text-ink-500">Status: Manual Review</span>
+               <span className="text-xs font-semibold text-text-dark text-ink-500">অবস্থা: যাচাই চলছে</span>
             </div>
           </div>
 

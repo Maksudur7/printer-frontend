@@ -1,4 +1,5 @@
 import type { ServiceKey } from './siteConfig';
+import type { ShopFeature } from './pricing';
 import {
   Activity,
   Camera,
@@ -113,6 +114,12 @@ export const SERVICES: ServiceItem[] = [
     drawerOrder: 7,
   },
 ];
+
+/** Which shop lock closes which menu entry. */
+export const SERVICE_FEATURE: Record<string, ShopFeature> = {
+  photo: 'photo', design: 'design', document: 'document',
+  print: 'upload', templates: 'template',
+};
 
 /** Drawer list: same services in drawer order, plus home. */
 export const DRAWER_SERVICES: ServiceItem[] = [

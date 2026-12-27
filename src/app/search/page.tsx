@@ -12,7 +12,7 @@ import { useJobStore } from '@/store/job.store';
 import PhotoJobResult from '@/components/PhotoJobResult';
 import DesignJobResult from '@/components/DesignJobResult';
 import CustomerHistory, { type CustomerData } from '@/components/CustomerHistory';
-import JobCard from '@/components/JobCard';
+import JobCard, { templateJobItem } from '@/components/JobCard';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import OtpVerify from '@/components/OtpVerify';
 import { isBdPhone, normalizePhone, searchJobs, storedSearchToken, type SearchResult } from '@/lib/phoneSearch';
@@ -227,6 +227,11 @@ function SearchPageContent() {
                       />
                     </div>
                   </div>
+                )}
+
+                {/* Template-library order (TP- token) */}
+                {result.type === 'template' && result.job && (
+                  <JobCard job={templateJobItem(result.job)} kioskId={kioskId} />
                 )}
 
                 {/* Result Type 4: Customer History (By Phone) */}

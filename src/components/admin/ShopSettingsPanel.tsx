@@ -49,7 +49,7 @@ const mapDraft = (m?: Record<string, number | null>): Draft =>
 const parsePrice = (raw: string): number | null | undefined => {
   if (raw.trim() === '') return null;
   const n = Number(raw);
-  return Number.isFinite(n) && n >= 0 ? n : undefined;
+  return Number.isFinite(n) && n > 0 ? n : undefined;
 };
 
 function PriceInput({
@@ -68,7 +68,7 @@ function PriceInput({
       <input
         id={id}
         type="number"
-        min="0"
+        min="0.5"
         step="0.5"
         inputMode="decimal"
         value={value}
@@ -166,7 +166,7 @@ export default function ShopSettingsPanel({
     const docPrices = buildMap(documentPrices, documentKeys);
     if (bwPrice === undefined || colorPrice === undefined ||
         photo4RPrice === undefined || !designPrices || !docPrices) {
-      setNotice({ type: 'error', text: 'দাম ০ বা তার বেশি হতে হবে। খালি রাখলে সাধারণ দাম চলবে।' });
+      setNotice({ type: 'error', text: 'দাম ০-এর বেশি হতে হবে। খালি রাখলে সাধারণ দাম চলবে।' });
       return;
     }
     setSaving(true);

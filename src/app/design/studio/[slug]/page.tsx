@@ -18,7 +18,7 @@ import { buildDesignSvg, rasterize, saveBlob, toDataUrl, toPdf } from '@/lib/des
 import { formatBdt, usePricing } from '@/lib/pricing';
 import {
   createTemplateOrder, extractPageSizeMm, friendlyTemplateError, getTemplate, paperDimensionsMm,
-  uploadTemplatePhoto, type TemplateField,
+  templateUnitPrice, uploadTemplatePhoto, type TemplateField,
 } from '@/lib/templates';
 import { useJobStore } from '@/store/job.store';
 import { isBdPhone, normalizePhone } from '@/lib/phoneSearch';
@@ -154,8 +154,7 @@ function StudioContent() {
   const [done, setDone] = useState<{ token: string; jobId: string; totalAmount?: number } | null>(null);
   const attempt = useOrderAttempt();
   const { pricing, loading: pricingLoading, error: pricingError, retry: retryPricing } = usePricing();
-  const doc = pricing?.document.GENERAL_TYPING;
-  const unit = doc ? (isColor ? doc.colorUnitPricePerPage : doc.unitPricePerPage) : null;
+  const unit = templateUnitPrice(pricing, template, isColor);
   const total = unit === null ? null : unit * copies;
 
   const order = async () => {

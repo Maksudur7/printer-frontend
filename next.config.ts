@@ -25,6 +25,10 @@ const apiProxyTarget = (
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // The /api rewrite proxy gives up after 30s by default, which turned
+  // slow (but successful) AI photo jobs into a 500 in the browser. Keep
+  // this above the backend's 240s AI timeout so the backend answers first.
+  experimental: { proxyTimeout: 250_000 },
   output: 'standalone',
   images: {
     formats: ['image/avif', 'image/webp'],

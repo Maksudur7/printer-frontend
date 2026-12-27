@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Activity, Check, History, Lock, LockOpen, Printer, Star, Percent } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import { toast } from '@/lib/toast';
+import { serviceLabel } from '@/lib/serviceLabels';
 import { adminKeys, KIOSK_STATUS, useInvalidate, useKioskFleet } from '@/lib/adminApi';
 import {
   AdminPage, Badge, btn, Card, Empty, field, PageSkeleton, QueryError, RefreshButton,
@@ -155,19 +156,17 @@ function normalizeLocks(detail: Record<string, unknown>): Locks {
   };
 }
 
-const TYPE_LABELS: Record<string, string> = {
-  photo: 'ছবি', print: 'আপলোড প্রিন্ট', upload: 'আপলোড প্রিন্ট',
-  design: 'ডিজাইন', document: 'ডকুমেন্ট', template: 'টেমপ্লেট', reprint: 'আবার প্রিন্ট',
-};
-
 function normalizeActivity(raw: unknown, index: number): ActivityItem {
   const o = asRecord(raw);
   const type = (pickStr(o, ['type', 'jobType', 'feature', 'serviceType', 'kind']) ?? '').toLowerCase();
-  const token = pickStr(o, ['token', 'orderNumber', 'code']);
+  const token = pickStr(o, ['token', 'code']);
+  // Plain file prints have no token, only the order number.
+  const orderNumber = pickNum(o, ['orderNumber']);
+  const reference = token ? `টোকেন ${token}` : orderNumber ? `অর্ডার #${orderNumber}` : '';
   return {
     id: pickStr(o, ['id', 'jobId', 'orderId']) ?? `activity-${index}`,
-    label: TYPE_LABELS[type] ?? (type || 'কাজ'),
-    detail: pickStr(o, ['fileName', 'title', 'name']) ?? (token ? `টোকেন ${token}` : ''),
+    label: serviceLabel(type),
+    detail: pickStr(o, ['fileName', 'title', 'name']) ?? reference,
     status: (pickStr(o, ['status', 'printStatus', 'state']) ?? '').toUpperCase(),
     amount: pickNum(o, ['totalAmount', 'amount', 'price']),
     createdAt: pickStr(o, ['createdAt', 'time', 'at', 'updatedAt']),
@@ -188,7 +187,8 @@ function normalizeDetail(data: unknown, deviceId: string): Detail {
     revenueToday: pickNum(o, ['revenueToday', 'todayRevenue']) ?? pickNum(usage, ['revenueToday']),
     paperLevel: pickNum(o, ['paperLevel']),
     inkLevel: pickNum(o, ['inkLevel']),
-    features: normalizeFeatureUse(o),
+    // The detail response keeps the counts in its `usage` row.
+    features: normalizeFeatureUse(o.usage ?? o),
     locks: normalizeLocks(o),
     priceOverrides: (o.priceOverrides ?? null) as ShopPriceOverrides | null,
     paymentMethods: o.paymentMethods,
@@ -226,7 +226,7 @@ function LockToggle({
         {locked
           ? <Lock className="h-4 w-4 shrink-0 text-red-600" aria-hidden />
           : <LockOpen className="h-4 w-4 shrink-0 text-ink-400" aria-hidden />}
-        <span className="truncate">{label}</span>
+        <span className="min-w-0 leading-snug">{label}</span>
       </span>
       <span className={`relative h-5 w-9 shrink-0 rounded-full transition ${locked ? 'bg-ink-200' : 'bg-primary'}`} aria-hidden>
         <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all ${locked ? 'left-0.5' : 'left-[18px]'}`} />
@@ -381,7 +381,7 @@ export default function KioskDetailPage({
     ['আজ অর্ডার', detail.ordersToday ?? '—'],
     ['আজ আয়', detail.revenueToday === null ? '—' : formatBdt(detail.revenueToday)],
     ['মোট অর্ডার', detail.totalOrders ?? '—'],
-    ['কাগজ / কালি', `${detail.paperLevel ?? '—'}% / ${detail.inkLevel ?? '—'}%`],
+    ['কাগজ / কালি', [detail.paperLevel, detail.inkLevel].map((v) => (v == null ? '—' : `${v}%`)).join(' / ')],
     ['শেষ যোগাযোগ', formatWhen(detail.lastHeartbeat)],
     ['সফটওয়্যার', detail.softwareVersion ?? '—'],
   ];

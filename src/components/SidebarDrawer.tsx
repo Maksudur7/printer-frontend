@@ -6,7 +6,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Printer, ChevronRight, ShieldCheck } from 'lucide-react';
 import { useDrawerStore } from '@/store/useDrawerStore';
 import { useOrderStore } from '@/store/useOrderStore';
-import { DRAWER_SERVICES, serviceEnabled } from '@/lib/services';
+import { DRAWER_SERVICES, SERVICE_FEATURE, serviceEnabled } from '@/lib/services';
+import { usePricing } from '@/lib/pricing';
 import { useSiteConfig, type ServiceKey } from '@/lib/siteConfig';
 import { trackEvent } from '@/lib/analytics';
 
@@ -48,8 +49,14 @@ export default function SidebarDrawer() {
   // Same service list as the home grid: src/lib/services.ts.
   // Admin-disabled services are hidden here too (home always shows).
   const { isEnabled } = useSiteConfig();
+  // ...and so are services this shop has locked.
+  const { shopLocked, lockedFeatures } = usePricing(currentKiosk || null);
+  const lockedHere = (id: string) => {
+    const feature = SERVICE_FEATURE[id];
+    return !!feature && (shopLocked || lockedFeatures.includes(feature));
+  };
   const navItems = DRAWER_SERVICES.filter(
-    (item) => item.id === 'home' || serviceEnabled(item.id, isEnabled),
+    (item) => item.id === 'home' || (serviceEnabled(item.id, isEnabled) && !lockedHere(item.id)),
   );
 
   const handleNavigate = (path: string, serviceId?: string) => {
@@ -169,7 +176,7 @@ export default function SidebarDrawer() {
                   <div className="flex-1 min-w-0 pr-1">
                     <div className="flex items-center justify-between gap-1 mb-0.5">
                       <span
-                        className={`text-sm font-semibold tracking-tight truncate ${
+                        className={`text-sm font-semibold tracking-tight leading-snug ${
                           isActive ? 'text-white' : 'text-text-dark'
                         }`}
                       >
@@ -188,7 +195,7 @@ export default function SidebarDrawer() {
                       </span>
                     </div>
                     <p
-                      className={`text-xs leading-tight line-clamp-1 font-medium ${
+                      className={`text-xs leading-snug font-medium ${
                         isActive ? 'text-white/80' : 'text-text-dark/75'
                       }`}
                     >

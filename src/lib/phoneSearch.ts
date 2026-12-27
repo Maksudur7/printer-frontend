@@ -95,7 +95,7 @@ export interface SearchJob {
 }
 
 export interface SearchResult {
-  type: 'photo' | 'design' | 'document' | 'customer' | 'not_found';
+  type: 'photo' | 'design' | 'document' | 'template' | 'customer' | 'not_found';
   token?: string;
   job?: SearchJob;
   customer?: { id?: string; phone?: string; name?: string; [key: string]: unknown };

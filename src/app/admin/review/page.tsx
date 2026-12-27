@@ -1,29 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { Check, Loader2, RefreshCw, ShieldAlert, Wand2, X } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
-import { adminKeys, useCachedQuery } from '@/lib/adminApi';
+import {
+  EMPTY_REVIEW_QUEUE, adminKeys, fetchReviewQueue, useCachedQuery,
+  type ReviewJob, type ReviewQueue,
+} from '@/lib/adminApi';
 import { formatBdt } from '@/lib/pricing';
-
-interface ReviewJob {
-  id: string;
-  token: string;
-  status: string;
-  kioskId: string;
-  preset: string;
-  copyCount: number;
-  totalAmount: number;
-  customerName: string | null;
-  customerPhone: string | null;
-  orderNumber: number | null;
-  paymentStatus: string | null;
-  previewUrl: string | null;
-  processedUrl: string | null;
-  originalUrl: string | null;
-  createdAt: string;
-}
+import ReviewTouchUp, { touchUpSource } from '@/components/admin/ReviewTouchUp';
 
 const PRESET_LABELS: Record<string, string> = {
   passport: 'পাসপোর্ট',
@@ -42,17 +27,21 @@ const PRESET_LABELS: Record<string, string> = {
  * exactly once (server-side idempotent); reject is terminal.
  */
 export default function AdminReviewPage() {
-  const { data: jobs, setData: setJobs, loading, error: loadError, reload: load } = useCachedQuery<ReviewJob[]>(
-    adminKeys.review,
-    async () => (await apiClient.get<{ jobs: ReviewJob[] }>('/v1/photo-studio/review')).data.jobs ?? [],
-    [],
+  const { data: queue, setData: setQueue, loading, error: loadError, reload: load } = useCachedQuery<ReviewQueue>(
+    adminKeys.review, fetchReviewQueue, EMPTY_REVIEW_QUEUE,
   );
+  const { jobs, stalled } = queue;
+  const drop = (id: string) => setQueue((prev) => ({
+    jobs: prev.jobs.filter((j) => j.id !== id),
+    stalled: prev.stalled.filter((j) => j.id !== id),
+  }));
   const [actionError, setError] = useState('');
   const error = actionError || loadError;
   const [notice, setNotice] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmRejectId, setConfirmRejectId] = useState<string | null>(null);
   const [showOriginalId, setShowOriginalId] = useState<string | null>(null);
+  const [touchUpJob, setTouchUpJob] = useState<ReviewJob | null>(null);
 
 
   const act = async (job: ReviewJob, action: 'approve' | 'reject' | 'reprocess') => {
@@ -63,12 +52,12 @@ export default function AdminReviewPage() {
     try {
       if (action === 'reprocess') {
         await apiClient.post(`/v1/photo-studio/process/${job.id}`);
-        setJobs((prev) => prev.filter((j) => j.id !== job.id));
+        drop(job.id);
         setNotice(`${job.token}: আবার AI প্রসেসিং শুরু হয়েছে। তৈরি হলে প্রয়োজনে আবার এই তালিকায় আসবে।`);
         return;
       }
       const res = await apiClient.post(`/v1/photo-studio/review/${job.id}/${action}`);
-      setJobs((prev) => prev.filter((j) => j.id !== job.id));
+      drop(job.id);
       setConfirmRejectId(null);
       if (action === 'approve') {
         setNotice(
@@ -135,6 +124,38 @@ export default function AdminReviewPage() {
         </div>
       )}
 
+      {touchUpJob && (
+        <ReviewTouchUp
+          job={touchUpJob}
+          onClose={() => setTouchUpJob(null)}
+          onError={setError}
+          onSaved={() => {
+            drop(touchUpJob.id);
+            setNotice(`${touchUpJob.token}: ঠিক করা ছবি সেভ হয়েছে। দোকানের কম্পিউটার নতুন শিট বানাবে; টাকা দেওয়া থাকলে নিজে থেকেই প্রিন্ট হবে।`);
+          }}
+        />
+      )}
+
+      {stalled.length > 0 && (
+        <section role="alert" className="mt-4 rounded-2xl border-2 border-red-300 bg-red-50 p-4">
+          <h2 className="font-semibold text-red-800">টাকা দেওয়া হয়েছে কিন্তু ছবি তৈরি হয়নি ({stalled.length})</h2>
+          <p className="text-sm font-medium text-red-800">দোকানের কম্পিউটার চালু আছে কিনা দেখুন, তারপর আবার প্রসেস করুন। তৈরি হলে নিজে থেকেই প্রিন্ট হবে।</p>
+          <ul className="mt-3 space-y-2">
+            {stalled.map((job) => (
+              <li key={job.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3">
+                <span className="font-medium">
+                  <strong>{job.token}</strong> · {job.status === 'FAILED' ? 'প্রসেসিং ব্যর্থ' : 'এখনো শেষ হয়নি'} · {formatBdt(Number(job.totalAmount) || 0)} · কিয়স্ক: {job.kioskId}
+                  {job.customerPhone ? ` · ${job.customerPhone}` : ''}
+                </span>
+                <button type="button" disabled={busyId === job.id} onClick={() => act(job, 'reprocess')} className="min-h-12 rounded-xl bg-red-100 px-3 text-sm font-semibold text-red-800 disabled:opacity-50">
+                  আবার প্রসেস করুন
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {loading ? (
         <p role="status" className="mt-8 flex items-center gap-2 font-bold">
           <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> যাচাইয়ের ছবি লোড হচ্ছে…
@@ -152,7 +173,7 @@ export default function AdminReviewPage() {
             const paid = job.paymentStatus === 'COMPLETED';
             const imgUrl =
               showOriginalId === job.id
-                ? job.originalUrl || job.previewUrl
+                ? job.restoreUrl || job.originalUrl || job.previewUrl
                 : job.previewUrl;
             return (
               <li key={job.id} className="glass-card overflow-hidden">
@@ -206,12 +227,16 @@ export default function AdminReviewPage() {
                         {showOriginalId === job.id ? 'তৈরি ছবি দেখুন' : 'আসল ছবি দেখুন'}
                       </button>
                     )}
-                    <Link
-                      href={`/photo-studio?mode=pro&kiosk=${encodeURIComponent(job.kioskId)}`}
-                      className="flex min-h-12 items-center gap-1.5 rounded-xl bg-white px-3 text-sm font-semibold"
-                    >
-                      <Wand2 className="h-4 w-4" aria-hidden /> টাচ-আপ (প্রো স্টুডিও)
-                    </Link>
+                    {touchUpSource(job) && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => { setError(''); setNotice(''); setTouchUpJob(job); }}
+                        className="flex min-h-12 items-center gap-1.5 rounded-xl bg-white px-3 text-sm font-semibold disabled:opacity-50"
+                      >
+                        <Wand2 className="h-4 w-4" aria-hidden /> টাচ-আপ
+                      </button>
+                    )}
                     <button
                       type="button"
                       disabled={busy}

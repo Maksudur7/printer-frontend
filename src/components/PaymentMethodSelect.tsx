@@ -26,11 +26,11 @@ export default function PaymentMethodSelect({
   selected: PaymentMethod | null;
   onSelect: (m: PaymentMethod) => void;
   disabled?: boolean;
-  /** Shop's active methods (cash first). null/undefined/empty =
-   *  backend did not say -> show all, never block payment. */
+  /** Methods to offer (cash first). null/undefined = backend did not
+   *  say -> show all, never block payment. Empty = none. */
   methods?: ShopPaymentMethod[] | null;
 }) {
-  const options = methods && methods.length > 0
+  const options = methods
     ? OPTIONS.filter((o) => methods.includes(o.shopMethod))
     : OPTIONS;
   return (

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Lock } from 'lucide-react';
 import { SHOP_FEATURE_LABELS, usePricing, type ShopFeature } from '@/lib/pricing';
 
@@ -31,6 +32,15 @@ export function lockedFeatureForPath(pathname: string | null): ShopFeature | nul
 
 export function ShopLockBanner() {
   const { shop, shopLocked } = usePricing();
+  // The home page already says so under the shop's name.
+  const onHome = usePathname() === '/';
+  if (!shopLocked && shop && !shop.online && !onHome) {
+    return (
+      <p role="status" className="bg-amber-100 px-4 py-3 text-center text-sm font-semibold text-amber-900 sm:text-base">
+        দোকানের কম্পিউটার এখন সংযুক্ত নেই — প্রিন্ট হতে দেরি হতে পারে। দোকানে জিজ্ঞেস করুন।
+      </p>
+    );
+  }
   if (!shopLocked) return null;
   return (
     <p

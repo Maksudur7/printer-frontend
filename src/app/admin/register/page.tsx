@@ -33,7 +33,7 @@ export default function AdminRegisterPage() {
       setTimeout(() => router.push('/admin/login'), 5000);
     } catch (err) {
       const e = err as Error;
-      setError(e.message || 'Registration failed. Please try again.');
+      setError(e.message || 'আবেদন পাঠানো যায়নি। আবার চেষ্টা করুন।');
     } finally {
       setLoading(false);
     }
@@ -48,11 +48,11 @@ export default function AdminRegisterPage() {
           </div>
           <h2 className="page-title">আবেদন পাঠানো হয়েছে!</h2>
           <p className="text-sm font-bold text-ink-500 mb-10 leading-relaxed">
-            Your administrative access request has been received. <br/>
-            <strong>Note:</strong> A Super Admin must approve your account before you can log in.
+            আপনার অ্যাডমিন আবেদন পাওয়া গেছে। <br/>
+            <strong>মনে রাখুন:</strong> সুপার অ্যাডমিন অনুমোদন দেওয়ার পরে লগইন করতে পারবেন।
           </p>
           <div className="flex items-center justify-center gap-3 text-xs font-semibold text-primary-dark bg-secondary/30 py-4 rounded-2xl animate-pulse">
-            <Loader2 size={18} className="animate-spin" /> Redirecting to Login...
+            <Loader2 size={18} className="animate-spin" /> লগইন পাতায় নেওয়া হচ্ছে…
           </div>
         </motion.div>
       </div>
@@ -93,7 +93,7 @@ export default function AdminRegisterPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="input-field !pl-12"
-                  placeholder="Manager Name"
+                  placeholder="আপনার পুরো নাম"
                 />
               </div>
             </div>
@@ -126,7 +126,7 @@ export default function AdminRegisterPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="input-field !pl-12"
-                  placeholder="At least 8 characters"
+                  placeholder="অন্তত ৮ অক্ষর"
                 />
               </div>
             </div>
@@ -134,7 +134,7 @@ export default function AdminRegisterPage() {
             <div className="bg-white p-4 rounded-2xl border border-ink-100 flex gap-3">
                <Info size={20} className="text-primary-dark shrink-0" />
                <p className="text-xs font-bold text-ink-500 leading-relaxed tracking-tighter">
-                 By registering, you request access to the management dashboard. Account approval takes 24-48 hours.
+                 আবেদন করলে অ্যাডমিন প্যানেলে ঢোকার অনুরোধ যাবে। অনুমোদনে ২৪–৪৮ ঘণ্টা লাগতে পারে।
                </p>
             </div>
 
@@ -155,7 +155,7 @@ export default function AdminRegisterPage() {
 
           <div className="mt-8 text-center">
              <button onClick={() => router.push('/admin/login')} className="text-xs font-semibold text-text-dark text-ink-500 hover:opacity-100 transition-opacity">
-                Already have an account? Log In
+                অ্যাকাউন্ট আছে? লগইন করুন
              </button>
           </div>
         </div>

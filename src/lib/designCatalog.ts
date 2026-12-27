@@ -47,3 +47,10 @@ export const DESIGN_GROUPS: { id: string; label: string; subs: string[] }[] = [
 
 export const designSubLabel = (sub?: string | null) =>
   DESIGN_SUBCATEGORIES.find((s) => s.value === sub)?.label ?? '';
+
+/** Subcategories that have templates, in catalog order; ones added by
+ *  import (unknown to the catalog) come last so they are not lost. */
+export function orderDesignSubs(present: string[]): string[] {
+  const known = DESIGN_SUBCATEGORIES.map((s) => s.value);
+  return [...known.filter((v) => present.includes(v)), ...present.filter((v) => !known.includes(v))];
+}

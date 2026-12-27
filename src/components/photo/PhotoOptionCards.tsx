@@ -29,6 +29,8 @@ const hexRgb = (hex: string) => {
 const rgb = (c: number[]) => `rgb(${c.map((v) => Math.round(Math.min(255, Math.max(0, v)))).join(',')})`;
 
 export function backdropStyle(theme: string, hex: string): CSSProperties {
+  // A little outdoor scene stands for the photo's own background.
+  if (theme === 'original') return { background: 'linear-gradient(180deg, rgb(190,220,240) 0 45%, rgb(120,165,105) 45% 70%, rgb(150,185,125) 70%)' };
   const palette = THEME_PALETTES[theme];
   if (palette) return { background: `linear-gradient(180deg, ${palette[0]}, ${palette[1]})` };
   const base = hexRgb(hex);

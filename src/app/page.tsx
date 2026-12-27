@@ -10,18 +10,13 @@ import type { Kiosk } from '@/lib/types';
 import StatusBadge from '@/components/StatusBadge';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { useOrderStore } from '@/store/useOrderStore';
-import { SERVICES, serviceEnabled } from '@/lib/services';
+import { SERVICES, serviceEnabled, SERVICE_FEATURE } from '@/lib/services';
 import { useSiteConfig, type ServiceKey } from '@/lib/siteConfig';
 import TrustBadges from '@/components/TrustBadges';
-import { usePricing, type ShopFeature } from '@/lib/pricing';
+import { usePricing } from '@/lib/pricing';
 import { trackEvent } from '@/lib/analytics';
 
 // Service list is shared with the drawer: src/lib/services.ts
-
-const SERVICE_FEATURE: Record<string, ShopFeature> = {
-  photo: 'photo', design: 'design', document: 'document',
-  print: 'upload', templates: 'template',
-};
 
 function ServiceGrid({ deviceId }: { deviceId?: string | null }) {
   const { isEnabled } = useSiteConfig();
@@ -51,7 +46,7 @@ function ServiceGrid({ deviceId }: { deviceId?: string | null }) {
             </span>
             <div>
               <div className="mt-3 text-[15px] font-bold leading-tight">{s.title}</div>
-              <div className="mt-0.5 truncate text-xs font-medium opacity-90">
+              <div className="mt-0.5 text-xs font-medium leading-snug opacity-90">
                 {locked ? 'এই দোকানে বন্ধ আছে' : s.subtitle}
               </div>
             </div>
@@ -98,6 +93,7 @@ function LandingContent() {
   const [kiosk, setKiosk] = useState<Kiosk | null>(null);
   const [loading, setLoading] = useState(!!deviceId);
   const [error, setError] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
 
   const { setKioskId, setKioskDeviceId } = useOrderStore();
 
@@ -112,7 +108,10 @@ function LandingContent() {
         setKioskId(res.data.id);
         setKioskDeviceId(res.data.deviceId);
       })
-      .catch((err: Error) => setError(err.message))
+      .catch((err: Error & { status?: number }) => {
+        setNotFound(err.status === 404);
+        setError(err.message);
+      })
       .finally(() => setLoading(false));
   }, [deviceId, setKioskId, setKioskDeviceId]);
 
@@ -157,10 +156,12 @@ function LandingContent() {
             <AlertTriangle size={40} className="text-red-600" />
           </div>
           <h2 className="page-title">
-            দোকানে যোগাযোগ হয়নি
+            {notFound ? 'দোকানটি পাওয়া যায়নি' : 'দোকানে যোগাযোগ হয়নি'}
           </h2>
           <p className="text-sm text-red-600/80 mb-8 leading-relaxed font-bold">
-            দোকানের মেশিন বন্ধ থাকতে পারে, বা ইন্টারনেট নেই। দোকানে বলুন, অথবা আবার চেষ্টা করুন।
+            {notFound
+              ? 'এই QR কোড বা লিংকের কোনো দোকান নেই, অথবা দোকানটি বন্ধ হয়ে গেছে। দোকানের নতুন QR কোড স্ক্যান করুন।'
+              : 'দোকানের মেশিন বন্ধ থাকতে পারে, বা ইন্টারনেট নেই। দোকানে বলুন, অথবা আবার চেষ্টা করুন।'}
           </p>
           <button
             className="btn-primary w-full !bg-red-700"

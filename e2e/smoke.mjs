@@ -14,7 +14,7 @@
  *   Real stack:      BASE_URL=http://localhost:3000 \
  *                    API_BASE_URL=http://localhost:5000 \
  *                    E2E_KIOSK_ID=<deviceId> \
- *                    E2E_KIOSK_SECRET=<secret>  (or E2E_ADMIN_JWT=<jwt>) \
+ *                    E2E_KIOSK_SECRET=<secret> \
  *                    node e2e/smoke.mjs
  *
  * WARNING (real mode): this creates a real photo order and confirms cash
@@ -45,7 +45,6 @@ const MOCK_KIOSK_ID = 'mock-kiosk-001';
 const MOCK_KIOSK_SECRET = 'mock-kiosk-secret';
 const kioskId = env.E2E_KIOSK_ID || (mockMode ? MOCK_KIOSK_ID : '');
 const kioskSecret = env.E2E_KIOSK_SECRET || (mockMode ? MOCK_KIOSK_SECRET : '');
-const adminJwt = env.E2E_ADMIN_JWT || '';
 
 // ---------------------------------------------------------------- mock ---
 function startMock() {
@@ -124,11 +123,10 @@ function startMock() {
           totalAmount: state.order.totalAmount,
         });
       }
-      // POST /v1/payments/cash-confirm — KioskOrAdminGuard + operatorConfirmed
+      // POST /v1/payments/cash-confirm — KioskAuthGuard + operatorConfirmed
       if (req.method === 'POST' && path === '/v1/payments/cash-confirm') {
         const body = JSON.parse((await readBody(req)).toString() || '{}');
-        const authed = req.headers['x-kiosk-secret'] === MOCK_KIOSK_SECRET ||
-          (req.headers.authorization || '').startsWith('Bearer ');
+        const authed = req.headers['x-kiosk-secret'] === MOCK_KIOSK_SECRET;
         if (!authed) return json(res, 401, { message: 'Invalid kiosk secret', statusCode: 401 });
         if (body.operatorConfirmed !== true) {
           return json(res, 400, { message: 'operatorConfirmed=true is required', statusCode: 400 });
@@ -214,8 +212,8 @@ async function main() {
     frontendBase = env.BASE_URL.replace(/\/+$/, '');
     apiBase = (env.API_BASE_URL || 'http://localhost:5000').replace(/\/+$/, '');
     if (!kioskId) throw new Error('Real mode requires E2E_KIOSK_ID=<deviceId of a registered test kiosk>');
-    if (!SKIP_CONFIRM && !kioskSecret && !adminJwt) {
-      throw new Error('Real mode requires E2E_KIOSK_SECRET or E2E_ADMIN_JWT for operator cash-confirm (or E2E_SKIP_CASH_CONFIRM=1)');
+    if (!SKIP_CONFIRM && !kioskSecret) {
+      throw new Error('Real mode requires E2E_KIOSK_SECRET for the shop counter cash-confirm (or E2E_SKIP_CASH_CONFIRM=1)');
     }
   }
   console.log(`SmartPrint E2E smoke — mode=${mockMode ? 'MOCK' : 'REAL'} frontend=${frontendBase} api=${apiBase} kiosk=${kioskId}`);
@@ -245,6 +243,8 @@ async function main() {
     });
 
     let orderId; let token; let totalAmount;
+    // Order routes need the key the upload answered with.
+    let orderKey = {};
     await step('photo order create', async () => {
       const { blob, filename } = await photoBlob();
       const form = new FormData();
@@ -264,6 +264,7 @@ async function main() {
       assert(r.body?.orderId, 'response has no orderId (checkout cannot start)');
       assert(r.body?.token, 'response has no token');
       ({ orderId, token, totalAmount } = r.body);
+      if (r.body.accessKey) orderKey = { 'x-order-key': r.body.accessKey };
       return `orderId=${orderId} token=${token} total=৳${totalAmount}`;
     });
 
@@ -271,7 +272,7 @@ async function main() {
     await step('checkout page + order fetch (unpaid)', async () => {
       const page = await req(`${frontendBase}/checkout?orderId=${encodeURIComponent(orderId)}&token=${encodeURIComponent(token)}`);
       assert(page.status === 200, `GET /checkout -> ${page.status}`);
-      const r = await req(`${apiBase}/v1/order/${encodeURIComponent(orderId)}`);
+      const r = await req(`${apiBase}/v1/order/${encodeURIComponent(orderId)}`, { headers: orderKey });
       assert(r.status === 200, `GET /v1/order/${orderId} -> ${r.status}`);
       assert(r.body.id === orderId, 'order id mismatch');
       assert(r.body.paymentStatus !== 'COMPLETED', `order already paid before payment: ${r.body.paymentStatus}`);
@@ -281,10 +282,10 @@ async function main() {
 
     // 5. Cash intent: recorded, but must NOT mark paid or queue printing
     await step('cash-intent does not mark paid', async () => {
-      const r = await postJson(`${apiBase}/v1/payments/cash-intent`, { orderId });
+      const r = await postJson(`${apiBase}/v1/payments/cash-intent`, { orderId }, orderKey);
       assert(r.status === 200 || r.status === 201, `POST cash-intent -> ${r.status} ${r.text.slice(0, 200)}`);
       assert(r.body?.success === true, 'cash-intent success !== true');
-      const after = await req(`${apiBase}/v1/order/${encodeURIComponent(orderId)}`);
+      const after = await req(`${apiBase}/v1/order/${encodeURIComponent(orderId)}`, { headers: orderKey });
       assert(after.body.paymentStatus !== 'COMPLETED',
         `REGRESSION: cash-intent marked order paid (${after.body.paymentStatus})`);
       assert(!['QUEUED', 'PRINTING', 'COMPLETED'].includes(after.body.printStatus),
@@ -302,11 +303,9 @@ async function main() {
         return `-> ${r.status}`;
       });
 
-      // 7. Operator cash-confirm (kiosk secret or admin JWT)
+      // 7. Shop counter cash-confirm (the shop PC secret only)
       await step('operator cash-confirm', async () => {
-        const headers = adminJwt
-          ? { authorization: `Bearer ${adminJwt}` }
-          : { 'x-kiosk-secret': kioskSecret, 'x-device-id': kioskId };
+        const headers = { 'x-kiosk-secret': kioskSecret, 'x-device-id': kioskId };
         const r = await postJson(`${apiBase}/v1/payments/cash-confirm`,
           { orderId, operatorConfirmed: true }, headers);
         assert(r.status === 200 || r.status === 201, `POST cash-confirm -> ${r.status} ${r.text.slice(0, 300)}`);
@@ -319,7 +318,7 @@ async function main() {
         const deadline = Date.now() + POLL_MS;
         let last = null;
         while (Date.now() <= deadline) {
-          const r = await req(`${apiBase}/v1/order/${encodeURIComponent(orderId)}`);
+          const r = await req(`${apiBase}/v1/order/${encodeURIComponent(orderId)}`, { headers: orderKey });
           assert(r.status === 200, `GET /v1/order/${orderId} -> ${r.status}`);
           last = r.body;
           if (last.paymentStatus === 'COMPLETED' &&

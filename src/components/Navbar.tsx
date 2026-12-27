@@ -1,17 +1,24 @@
 'use client';
 
+import { useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Printer, Menu } from 'lucide-react';
 import { useDrawerStore } from '@/store/useDrawerStore';
+import { useOrderStore } from '@/store/useOrderStore';
 
 export default function Navbar() {
   const toggleDrawer = useDrawerStore((s) => s.toggleDrawer);
   // Keep the shop binding: navbar links used to drop ?kiosk=, silently
   // unbinding the customer from the shop whose QR they scanned.
   const searchParams = useSearchParams();
-  const kiosk = searchParams.get('kiosk') || searchParams.get('deviceId') || '';
+  // Checkout and tracking addresses carry no ?kiosk=: use the shop saved
+  // when the QR was scanned. After mount only, to match the server HTML.
+  const savedKiosk = useOrderStore((s) => s.kioskDeviceId);
+  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
+  const kiosk = searchParams.get('kiosk') || searchParams.get('deviceId') ||
+    (mounted ? savedKiosk : '') || '';
   const withKiosk = (path: string) =>
     kiosk ? `${path}?kiosk=${encodeURIComponent(kiosk)}` : path;
 

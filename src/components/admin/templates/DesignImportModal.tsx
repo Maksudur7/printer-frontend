@@ -22,6 +22,18 @@ const SIZE_PRESETS = [
   { id: 'a3', label: 'A3 পোস্টার — 297 × 420 মিমি', mm: { widthMm: 297, heightMm: 420 } },
 ] as const;
 
+/** What the picture is meant to be, when the file only knows pixels. */
+const SUBCATEGORY_SIZE: Record<string, (typeof SIZE_PRESETS)[number]['id']> = {
+  'visiting-card': 'card',
+  'id-card-student': 'idcard',
+  'id-card-office': 'idcard',
+  'id-card-member': 'idcard',
+};
+const CARD_SHAPE_TOLERANCE = 0.08;
+
+const longToShort = (d: { widthMm: number; heightMm: number }) =>
+  Math.max(d.widthMm, d.heightMm) / Math.min(d.widthMm, d.heightMm);
+
 /**
  * Figma / Canva SVG import. The file is parsed in the browser: text
  * layers become editable text, large images become photo slots, size
@@ -38,20 +50,30 @@ export function DesignImportModal({ open, onClose, onSaved }: { open: boolean; o
   const [subcategory, setSubcategory] = useState('visiting-card');
   const [language, setLanguage] = useState('bn');
   const [labels, setLabels] = useState<Record<string, string>>({});
-  const [active, setActive] = useState(true);
+  const [active, setActive] = useState(false);
   const [dragOver, setDragOver] = useState(false);
 
   const reset = () => {
     setFile(null); setSvgText(''); setDesign(null); setParseError(''); setTitle('');
-    setLabels({}); setPreset('auto'); setActive(true);
+    setLabels({}); setPreset('auto'); setActive(false);
   };
   const close = () => { reset(); onClose(); };
 
-  const parse = async (text: string, presetId = preset) => {
+  const parse = async (text: string, presetId = preset, sub = subcategory) => {
     setParseError('');
     try {
-      const mm = SIZE_PRESETS.find((p) => p.id === presetId)?.mm ?? undefined;
-      const result = await importDesignSvg(text, mm ?? undefined);
+      let result = await importDesignSvg(text);
+      // A card is charged as a card, so a card-shaped file is printed at card
+      // size even when its pixels work out to a much bigger sheet.
+      const card = SIZE_PRESETS.find((p) => p.id === SUBCATEGORY_SIZE[sub])?.mm;
+      const wanted = SIZE_PRESETS.find((p) => p.id === presetId)?.mm
+        ?? (card && Math.abs(longToShort(result) / longToShort(card) - 1) <= CARD_SHAPE_TOLERANCE ? card : null);
+      if (wanted) {
+        // Keep the file's own direction: a wide design stays wide.
+        const turn = (result.widthMm > result.heightMm) !== (wanted.widthMm > wanted.heightMm);
+        result = await importDesignSvg(text, turn
+          ? { widthMm: wanted.heightMm, heightMm: wanted.widthMm } : wanted);
+      }
       setDesign(result);
       setLabels(Object.fromEntries(result.layers.map((l) => [l.key, l.label])));
     } catch (e) {
@@ -187,7 +209,7 @@ export function DesignImportModal({ open, onClose, onSaved }: { open: boolean; o
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor="d-sub" className={field.label}>ধরন</label>
-                <select id="d-sub" value={subcategory} onChange={(e) => setSubcategory(e.target.value)} className={field.input}>
+                <select id="d-sub" value={subcategory} onChange={(e) => { setSubcategory(e.target.value); if (svgText) parse(svgText, preset, e.target.value); }} className={field.input}>
                   {DESIGN_SUBCATEGORIES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </select>
               </div>
@@ -209,7 +231,7 @@ export function DesignImportModal({ open, onClose, onSaved }: { open: boolean; o
               >
                 {SIZE_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
               </select>
-              <p className={field.hint}>ডিজাইনটি এই মাপে হুবহু প্রিন্ট হবে।</p>
+              <p className={field.hint}>{design ? `প্রিন্ট হবে ${design.widthMm} × ${design.heightMm} মিমি মাপে।` : 'ডিজাইনটি এই মাপে হুবহু প্রিন্ট হবে।'}</p>
             </div>
 
             <div>

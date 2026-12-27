@@ -14,16 +14,19 @@ export function AdminPage({
   description,
   actions,
   back,
+  wide = false,
   children,
 }: {
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   back?: { href: string; label: string };
+  /** Use the whole content width (image galleries). */
+  wide?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6">
+    <div className={`mx-auto w-full space-y-6 ${wide ? '' : 'max-w-7xl'}`}>
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           {back && (

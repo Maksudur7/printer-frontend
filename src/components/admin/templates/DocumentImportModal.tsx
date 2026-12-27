@@ -73,15 +73,15 @@ export function DocumentImportModal({ open, onClose, onSaved }: { open: boolean;
       await uploadTemplateAsset({
         file, title: title.trim(), slug: `${slugify(title) || category}-${Date.now().toString(36)}`,
         category, subcategory: slugify(subcategory) || 'general', language, description: '',
-        paper, orientation: 'portrait', fields, active: true, featured: false,
+        paper, orientation: 'portrait', fields, active: false, featured: false,
       });
       return { bulk: null };
     },
     onSuccess: ({ bulk }) => {
       if (bulk) {
-        toast.success('ইমপোর্ট সম্পন্ন', `নতুন ${bulk.created}টি, আপডেট ${bulk.updated}টি${bulk.failed ? `, ব্যর্থ ${bulk.failed}টি` : ''}`);
+        toast.success('ইমপোর্ট সম্পন্ন', `নতুন ${bulk.created}টি (খসড়া), আপডেট ${bulk.updated}টি${bulk.failed ? `, ব্যর্থ ${bulk.failed}টি` : ''}`);
       } else {
-        toast.success('টেমপ্লেট যোগ হয়েছে', title);
+        toast.success('খসড়া হিসেবে রাখা হয়েছে', `${title} — যাচাই করে «গ্রাহকদের দেখান» চাপুন।`);
       }
       onSaved();
       close();
@@ -96,7 +96,7 @@ export function DocumentImportModal({ open, onClose, onSaved }: { open: boolean;
       onClose={close}
       size="lg"
       title="ডকুমেন্ট টেমপ্লেট ইমপোর্ট"
-      description="সিভি, আবেদনপত্র, চিঠি বা দলিলের টেমপ্লেট যোগ করুন।"
+      description="সিভি, আবেদনপত্র, চিঠি বা দলিলের টেমপ্লেট যোগ করুন। নতুন টেমপ্লেট খসড়া হিসেবে থাকে; আপনি দেখালে তবেই গ্রাহক পাবেন।"
       footer={
         <>
           <button type="button" className={btn.secondary} onClick={close}>বাতিল</button>

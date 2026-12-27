@@ -17,6 +17,8 @@ import {
 import { env } from '@/lib/env';
 import { ensureBrowserImage, isHeicFile, isPhotoFile, HEIC_ACCEPT } from '@/lib/heic';
 import { useSiteConfig } from '@/lib/siteConfig';
+import { aiErrorMessage } from '@/lib/aiError';
+import { suitTypeOf, useSuits } from '@/lib/suits';
 
 interface StudioWorkspaceProps {
   initialKioskId?: string;
@@ -68,6 +70,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
   // follows the same admin switch as the customer page.
   const { isEnabled } = useSiteConfig();
   const suitEnabled = isEnabled('suit');
+  const uploadedSuits = useSuits(suitEnabled);
   const [autoRetouch, setAutoRetouch] = useState<boolean>(true);
   const [brightness, setBrightness] = useState<number>(2);
   const [contrast, setContrast] = useState<number>(0);
@@ -196,6 +199,11 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
     });
   }, [paperWidthPx, paperHeightPx, photoWidthPx, photoHeightPx, cuttingGap, requestedCopies]);
 
+  // Which generation options the current AI result was made with.
+  const optionsKey = [photoWidthPx, photoHeightPx, bgColor, backdropStyle, suitType].join('|');
+  const [resultKey, setResultKey] = useState<string>('');
+  const resultIsStale = Boolean(processedUrl) && resultKey !== optionsKey;
+
   // Handle Drag & Drop File Upload
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -211,6 +219,8 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
   };
 
   const processSelectedFile = async (file: File) => {
+    // A result still in flight belongs to the previous photo.
+    if (isProcessing) return;
     if (!isPhotoFile(file) || file.size > 12 * 1024 * 1024) {
       setStudioError('ছবির ফাইল দিন (JPG/PNG/HEIC), সর্বোচ্চ ১২ MB।');
       return;
@@ -293,10 +303,11 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
       });
 
       if (!res.ok) {
-        const errText = await res.text().catch(() => res.statusText);
-        throw new Error(`Vision microservice error: ${errText || res.statusText}`);
+        setStudioError(aiErrorMessage(res.status));
+        return;
       }
 
+      setResultKey(optionsKey);
       const contentType = res.headers.get('content-type') || '';
       if (contentType.includes('application/json')) {
         const data = await res.json();
@@ -313,8 +324,11 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
         setReviewReasons(Array.isArray(data.review_reasons) ? data.review_reasons : []);
         setRemovedAreaPct(Number(data.removed_area_pct || 0));
         setRemovedMaxBlobPx(Number(data.removed_max_component_px || 0));
+        const lowRes = Array.isArray(data.warnings) && data.warnings.includes('low_resolution');
         setProcessingStatus(
-          flagged
+          lowRes
+            ? 'মুখটি ছবিতে ছোট — ছাপা ঝাপসা হতে পারে। কাছ থেকে তোলা ছবি নিন।'
+            : flagged
             ? `Edge review recommended (${Number(data.removed_area_pct || 0).toFixed(1)}% clutter stripped)`
             : `Biometric Portrait Generated (${data.model_used || 'AI'}) @ 300 DPI`,
         );
@@ -338,7 +352,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
         setProcessingStatus('ছবি তৈরি হয়েছে।');
       }
     } catch {
-      setStudioError('ছবি তৈরি করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+      setStudioError(aiErrorMessage());
     } finally {
       setIsProcessing(false);
     }
@@ -361,7 +375,12 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     for (const slot of layoutPlan.slots) {
-      ctx.drawImage(img, slot.x, slot.y, slot.width, slot.height);
+      // Centre-crop to the slot's shape: faces must never be stretched.
+      const scale = Math.max(slot.width / img.naturalWidth, slot.height / img.naturalHeight);
+      const sw = slot.width / scale;
+      const sh = slot.height / scale;
+      ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh,
+        slot.x, slot.y, slot.width, slot.height);
       if (drawBorder) {
         ctx.strokeStyle = '#333333';
         ctx.lineWidth = 1;
@@ -554,7 +573,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                 ))}
               </select>
               <p className="text-xs opacity-80 px-1">
-                300 DPI Locked: {photoWidthPx} × {photoHeightPx} px
+                প্রিন্টের মাপ (300 DPI): {photoWidthPx} × {photoHeightPx} px
               </p>
             </div>
           ) : (
@@ -599,7 +618,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                 </div>
               </div>
               <p className="text-xs text-primary-dark px-1">
-                Exact 300 DPI Target: {photoWidthPx} × {photoHeightPx} px
+                প্রিন্টের মাপ (300 DPI): {photoWidthPx} × {photoHeightPx} px
               </p>
             </div>
           )}
@@ -643,7 +662,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                   : 'bg-white border-ink-200 opacity-80 hover:text-text-dark'
                 }`}
             >
-              💡 Studio Flash (Radial)
+              স্টুডিও আলো
             </button>
             <button
               onClick={() => setBackdropStyle('flat')}
@@ -652,7 +671,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                   : 'bg-white border-ink-200 opacity-80 hover:text-text-dark'
                 }`}
             >
-              🎨 Pure Flat Color
+              এক রঙ
             </button>
           </div>
         </div>
@@ -668,10 +687,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
           </div>
           <div className="grid grid-cols-2 gap-2 text-xs">
             {[
-              { id: 'suit_navy', label: 'নেভি স্যুট ও টাই', icon: '👔' },
-              { id: 'suit_black', label: 'কালো ব্লেজার', icon: '🤵' },
-              { id: 'suit_female', label: 'মহিলাদের ব্লেজার', icon: '👩‍💼' },
-              { id: 'panjabi', label: 'পাঞ্জাবি ও কটি', icon: '🥻' },
+              ...uploadedSuits.map((u) => ({ id: suitTypeOf(u.id), label: u.name, icon: '👔' })),
               { id: 'none', label: 'আসল পোশাকই থাকুক', icon: '👕' },
             ].map((s) => (
               <button
@@ -702,7 +718,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
               className="text-xs opacity-80 hover:text-primary-dark flex items-center gap-1"
             >
               <RotateCcw className="w-3 h-3" />
-              Reset Auto
+              আগের মতো করুন
             </button>
           </div>
 
@@ -824,6 +840,12 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
           {isProcessing ? 'ব্যাকগ্রাউন্ড সরানো হচ্ছে…' : 'ছবি তৈরি করুন'}
         </button>
 
+        {resultIsStale && (
+          <p role="status" className="rounded-xl bg-amber-100 p-3 text-sm font-bold text-amber-900">
+            সেটিং বদলেছে — নতুন সেটিং লাগাতে আবার «ছবি তৈরি করুন» চাপুন।
+          </p>
+        )}
+
         {/* Edge Review Warning Banner + Instant Brush Touch-Up */}
         {needsReview && (
           <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/40 space-y-2.5 text-xs">
@@ -844,7 +866,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                   className="btn-accent min-h-12 flex-1 text-sm"
                 >
                   <Eraser className="w-3.5 h-3.5" />
-                  Fix Edges (Brush)
+                  ধার ঠিক করুন
                 </button>
               )}
               {debugOverlayUrl && (
@@ -853,7 +875,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                   className="py-2 px-3 rounded-lg bg-white hover:bg-ink-50 border border-ink-200 text-text-dark font-medium flex items-center gap-1 transition"
                 >
                   <Eye className="w-3.5 h-3.5" />
-                  Inspect Mask
+                  কাটা অংশ দেখুন
                 </button>
               )}
             </div>
@@ -1017,11 +1039,11 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                     <img
                       src={activePhotoSource}
                       alt="সাজানো ছবি"
-                      className="w-full h-full object-fill"
+                      className="w-full h-full object-cover"
                     />
                   ) : (
                     <div className="w-full h-full bg-white flex flex-col items-center justify-center opacity-80 text-xs">
-                      <span>Slot #{slot.index + 1}</span>
+                      <span>ঘর {slot.index + 1}</span>
                       <span className="text-xs text-text-dark">
                         {slot.width}x{slot.height}
                       </span>
@@ -1084,7 +1106,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
               className="w-full rounded-xl border border-ink-200"
             />
             <p className="text-xs opacity-80">
-              Green contour = allowed head, hair &amp; shoulder envelope. Red highlight = stray object pixels automatically removed before alpha matting.
+              সবুজ দাগের ভেতরের অংশ (মাথা, চুল, কাঁধ) থাকবে। লাল অংশ বাদ দেওয়া হয়েছে।
             </p>
           </div>
         </div>

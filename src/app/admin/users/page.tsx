@@ -149,7 +149,7 @@ export default function AdminUsersPage() {
             </div>
             <h1 className="page-title">এই পেজে ঢোকার অনুমতি নেই</h1>
             <p className="text-sm font-bold text-ink-500 max-w-sm mx-auto leading-relaxed">
-               This sector is reserved for Super Administrators only. Please return to the main dashboard.
+               এই পেজ শুধু সুপার অ্যাডমিনের জন্য।
             </p>
          </div>
       );
@@ -167,14 +167,14 @@ export default function AdminUsersPage() {
                   <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-500" size={18} />
                   <input 
                      type="text" 
-                     placeholder="Search users..." 
+                     placeholder="নাম বা ইমেইল খুঁজুন" 
                      value={search}
                      onChange={(e) => setSearch(e.target.value)}
-                     aria-label="Search users"
+                     aria-label="ব্যবহারকারী খুঁজুন"
                      className="w-full bg-white border border-ink-200 rounded-2xl py-4 pl-12 pr-6 text-xs font-semibold outline-none focus:border-primary transition-all sm:min-w-[300px]" 
                   />
                </div>
-               <button type="button" aria-label="Refresh user list" onClick={fetchUsers} className="p-4 glass-panel hover:bg-ink-50 transition-all">
+               <button type="button" aria-label="তালিকা নতুন করে আনুন" onClick={fetchUsers} className="p-4 glass-panel hover:bg-ink-50 transition-all">
                   <RefreshCw size={20} className={loading ? 'animate-spin' : ''} />
                </button>
             </div>
@@ -254,7 +254,7 @@ export default function AdminUsersPage() {
                                     {u.isApproved ? 'অনুমোদিত' : 'অপেক্ষমাণ'}
                                  </span>
                                  {u.role && (
-                                    <span className="rounded-lg bg-ink-100 px-2 py-0.5 text-xs font-semibold">{u.role}</span>
+                                    <span className="rounded-lg bg-ink-100 px-2 py-0.5 text-xs font-semibold">{u.role === 'SUPER_ADMIN' ? 'সুপার অ্যাডমিন' : u.role === 'ADMIN' ? 'অ্যাডমিন' : u.role}</span>
                                  )}
                                  {u.id === currentUser?.id && (
                                     <span className="rounded-lg bg-secondary/30 px-2 py-0.5 text-xs font-semibold text-primary-dark">আপনি</span>
@@ -265,13 +265,13 @@ export default function AdminUsersPage() {
                                     <Mail size={12} /> {u.email}
                                  </div>
                                  <div className="flex items-center gap-1.5 text-text-dark opacity-75 text-xs font-semibold">
-                                    <Clock size={12} /> Registered {new Date(u.createdAt).toLocaleDateString()}
+                                    <Clock size={12} /> আবেদন: {new Date(u.createdAt).toLocaleDateString('bn-BD')}
                                  </div>
                               </div>
                            </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-3 w-full">
+                        <div className="flex flex-wrap items-center gap-3 md:w-auto md:shrink-0">
                            {!u.isApproved && (
                               <button
                                  onClick={() => handleSetApproved(u.id, true)}
@@ -327,8 +327,8 @@ export default function AdminUsersPage() {
                                  {u.role && u.role !== 'ADMIN' && u.role !== 'SUPER_ADMIN' && (
                                     <option value={u.role}>{u.role}</option>
                                  )}
-                                 <option value="ADMIN">ADMIN</option>
-                                 <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                                 <option value="ADMIN">অ্যাডমিন</option>
+                                 <option value="SUPER_ADMIN">সুপার অ্যাডমিন</option>
                               </select>
                               {(pendingRole[u.id] && pendingRole[u.id] !== u.role) && (
                                  confirmAction?.id === u.id && confirmAction.kind === 'role' ? (

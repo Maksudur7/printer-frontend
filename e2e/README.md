@@ -60,11 +60,6 @@ API_BASE_URL=http://localhost:5000 \
 E2E_KIOSK_ID=<test-kiosk-deviceId> \
 E2E_KIOSK_SECRET=<test-kiosk-secret> \
 node e2e/smoke.mjs
-
-# …or with an admin JWT instead of the kiosk secret:
-BASE_URL=http://localhost:3000 API_BASE_URL=http://localhost:5000 \
-E2E_KIOSK_ID=<test-kiosk-deviceId> E2E_ADMIN_JWT=<admin-jwt> \
-node e2e/smoke.mjs
 ```
 
 ### Environment variables
@@ -75,7 +70,6 @@ node e2e/smoke.mjs
 | `API_BASE_URL` | no | `http://localhost:5000` | Backend origin (matches `NEXT_PUBLIC_API_URL` default) |
 | `E2E_KIOSK_ID` | real mode | `mock-kiosk-001` (mock) | Registered kiosk `deviceId` (the QR `?kiosk=` value) |
 | `E2E_KIOSK_SECRET` | real mode* | mock secret (mock) | Kiosk `apiSecret`, sent as `x-kiosk-secret` |
-| `E2E_ADMIN_JWT` | real mode* | — | Admin JWT alternative to the kiosk secret |
 | `E2E_SKIP_CASH_CONFIRM` | no | — | `1` = stop after cash-intent, leave order unpaid |
 | `E2E_PHONE` / `E2E_NAME` | no | fake test values | Customer identity on the order |
 | `E2E_PHOTO_PATH` | no | generated 1×1 PNG | Real jpg/png/webp to upload instead |
@@ -83,9 +77,9 @@ node e2e/smoke.mjs
 | `E2E_POLL_MS` | no | `15000` | Budget for final status poll |
 | `SMOKE_MOCK` | no | — | `1` forces mock mode even if `BASE_URL` is set |
 
-\* One of `E2E_KIOSK_SECRET` / `E2E_ADMIN_JWT` is required in real mode
-unless `E2E_SKIP_CASH_CONFIRM=1`. Never commit real secrets/JWTs — pass them
-via the shell/CI secret store only.
+\* `E2E_KIOSK_SECRET` is required in real mode unless
+`E2E_SKIP_CASH_CONFIRM=1` (only the shop PC may confirm cash). Never commit
+real secrets — pass them via the shell/CI secret store only.
 
 ## What this does not cover (gaps)
 

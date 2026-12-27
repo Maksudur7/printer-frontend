@@ -39,8 +39,46 @@ export interface UnifiedJobItem {
   paperSize?: string;
   copyCount?: number;
   templateId?: string;
+  /** Design orders: VISITING_CARD, CASH_MEMO… */
+  designType?: string;
   docType?: string;
   fileName?: string;
+  /** Template-library orders: which template was printed. */
+  title?: string;
+  /** false hides the reprint buttons (the server would refuse). */
+  reprintable?: boolean;
+}
+
+/** A template-library order (TP- token) as a history card: it sits with
+ *  design or document work, by what kind of template it was. */
+export function templateJobItem(j: {
+  id?: string;
+  token?: string;
+  status?: string;
+  createdAt?: string;
+  totalAmount?: number;
+  reprintCount?: number;
+  copyCount?: number;
+  kioskId?: string;
+  templateTitle?: unknown;
+  templateCategory?: unknown;
+}): UnifiedJobItem {
+  const type = j.templateCategory === 'design' ? 'design' : 'document';
+  return {
+    id: j.id ?? '',
+    token: j.token ?? '',
+    type,
+    serviceType: 'TEMPLATE_STUDIO',
+    status: j.status || 'PENDING',
+    createdAt: j.createdAt ?? '',
+    totalAmount: j.totalAmount,
+    reprintCount: j.reprintCount || 0,
+    copyCount: j.copyCount,
+    kioskId: j.kioskId,
+    title: typeof j.templateTitle === 'string' ? j.templateTitle : undefined,
+    // Same rule as the server: there is no print file before this.
+    reprintable: ['READY', 'PRINTING', 'COMPLETED'].includes(j.status ?? ''),
+  };
 }
 
 interface JobCardProps {
@@ -59,7 +97,12 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(
     null
   );
-  const { isFeatureLocked } = usePricing();
+  const { isFeatureLocked, pricing } = usePricing();
+  // The server refuses fewer than the service's minimum; an older order with
+  // fewer copies may still be repeated as it was.
+  const minCopies = job.type === 'design' && job.serviceType !== 'TEMPLATE_STUDIO'
+    ? Math.min(pricing?.design?.[job.designType ?? '']?.minQuantity ?? 1, job.copyCount || 1)
+    : 1;
   const reprintLocked = isFeatureLocked('reprint');
 
   const apiBase = env.API_URL;
@@ -147,7 +190,7 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
 
   const isCompleted = job.status === 'COMPLETED' || job.status === 'READY';
   const failed = isJobFailed(job.status);
-  const canReprint = Boolean(job.token);
+  const canReprint = Boolean(job.token) && job.reprintable !== false;
 
   const dateStr = new Date(job.createdAt).toLocaleDateString('bn-BD', {
     day: 'numeric',
@@ -163,7 +206,9 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
 
   return (
     <div className="glass-card hover:bg-ink-50 p-4 transition-all shadow-md">
-      <div className="flex items-start gap-3.5">
+      {/* On phones the buttons take their own row; beside the details
+          they squeezed the token and title to a few letters wide. */}
+      <div className="flex flex-wrap items-start gap-3.5 sm:flex-nowrap">
         {/* Thumbnail or Fallback Icon */}
         <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white border border-ink-100 flex-shrink-0 overflow-hidden flex items-center justify-center relative shadow-inner">
           {thumbnailSrc ? (
@@ -226,6 +271,10 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
             )}
           </div>
 
+          {job.title && (
+            <p className="text-sm font-bold text-text-dark">{job.title}</p>
+          )}
+
           {/* Job Details Meta */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-dark/75 mt-1 font-medium">
             <span>📅 {dateStr}</span>
@@ -245,7 +294,7 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
 
         {/* Action Button */}
         {canReprint && (
-        <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
+        <div className="flex w-full flex-wrap items-center justify-between gap-1.5 sm:w-auto sm:flex-shrink-0 sm:flex-col sm:items-end">
           {/* One click = repeat this exact order (same copies); the
               copy changer below is only for changing the quantity. */}
           <button
@@ -278,17 +327,17 @@ export default function JobCard({ job, kioskId, onReprintSuccess }: JobCardProps
             <span className="font-bold">কপি:</span>
             <div className="flex items-center gap-1 bg-white rounded-xl p-1 border border-ink-200">
               <button
-                onClick={() => setReprintCopies(Math.max(1, reprintCopies - 1))}
+                onClick={() => setReprintCopies(Math.max(minCopies, reprintCopies - 1))}
                 aria-label="কপি কমান"
                 className="flex h-12 w-12 items-center justify-center text-lg font-bold text-text-dark hover:bg-white rounded-lg"
               >
                 -
               </button>
-              <span className="w-6 text-center font-bold font-mono text-primary-dark">
+              <span className="min-w-6 px-1 text-center font-bold font-mono text-primary-dark">
                 {reprintCopies}
               </span>
               <button
-                onClick={() => setReprintCopies(Math.min(100, reprintCopies + 1))}
+                onClick={() => setReprintCopies(Math.min(1000, reprintCopies + 1))}
                 aria-label="কপি বাড়ান"
                 className="flex h-12 w-12 items-center justify-center text-lg font-bold text-text-dark hover:bg-white rounded-lg"
               >

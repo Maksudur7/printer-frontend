@@ -22,8 +22,9 @@ export interface Kiosk {
   name: string;
   location?: string | null;
   status: KioskStatus;
-  paperLevel: number;
-  inkLevel: number;
+  /** null until the shop PC has reported. */
+  paperLevel: number | null;
+  inkLevel: number | null;
   qrCodeUrl?: string | null;
   createdAt: string;
   updatedAt: string;

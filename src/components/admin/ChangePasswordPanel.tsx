@@ -43,8 +43,8 @@ export default function ChangePasswordPanel() {
         currentPassword,
         newPassword,
       });
-      const { token, user } = res.data ?? {};
-      if (token && user) setAuth(user, token);
+      const { user } = res.data ?? {};
+      if (user) setAuth(user);
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');

@@ -7,9 +7,12 @@ import {
 import {
   AdminPage, Badge, Card, Empty, PageSkeleton, QueryError, RefreshButton, StatCard, Table, td, taka,
 } from '@/components/admin/kit';
-import { KIOSK_STATUS, useKioskFleet } from '@/lib/adminApi';
+import {
+  EMPTY_REVIEW_QUEUE, KIOSK_STATUS, adminKeys, fetchReviewQueue, useCachedQuery, useKioskFleet,
+} from '@/lib/adminApi';
 
-function Level({ value }: { value: number }) {
+function Level({ value }: { value: number | null }) {
+  if (value == null) return <span className="text-ink-400">—</span>;
   const v = Math.max(0, Math.min(100, Number(value) || 0));
   const color = v < 20 ? 'bg-red-500' : v < 40 ? 'bg-amber-500' : 'bg-primary';
   return (
@@ -24,17 +27,18 @@ function Level({ value }: { value: number }) {
 
 const QUICK = [
   { href: '/admin/review', icon: ShieldCheck, title: 'ছবি যাচাই', body: 'AI-র অনিশ্চিত ছবি অনুমোদন করুন' },
-  { href: '/admin/cash', icon: Banknote, title: 'নগদ পেমেন্ট', body: 'দোকানে নেওয়া টাকা নিশ্চিত করুন' },
+  { href: '/admin/cash', icon: Banknote, title: 'নগদ বাকি', body: 'কোন দোকানে কোন অর্ডারের টাকা বাকি' },
   { href: '/admin/templates/design', icon: Printer, title: 'টেমপ্লেট', body: 'নতুন ডিজাইন বা ডকুমেন্ট যোগ করুন' },
 ];
 
 export default function AdminDashboardPage() {
   const { data, error, isPending, isFetching, refetch } = useKioskFleet();
+  const { data: review } = useCachedQuery(adminKeys.review, fetchReviewQueue, EMPTY_REVIEW_QUEUE);
 
   if (isPending) return <PageSkeleton />;
 
   const attention = (data?.devices ?? []).filter(
-    (k) => k.status !== 'ONLINE' || k.paperLevel < 20 || k.inkLevel < 20,
+    (k) => k.status !== 'ONLINE' || (k.paperLevel ?? 100) < 20 || (k.inkLevel ?? 100) < 20,
   );
 
   return (
@@ -44,6 +48,13 @@ export default function AdminDashboardPage() {
       actions={<RefreshButton onClick={() => refetch()} spinning={isFetching} />}
     >
       {error && <QueryError error={error} onRetry={() => refetch()} />}
+
+      {review.stalled.length > 0 && (
+        <Link href="/admin/review" role="alert" className="flex items-center gap-3 rounded-2xl border-2 border-red-300 bg-red-50 p-4 font-semibold text-red-800">
+          <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden />
+          {review.stalled.length}টি টাকা-দেওয়া ছবি আটকে আছে — প্রিন্ট হয়নি। এখানে দেখুন।
+        </Link>
+      )}
 
       {data && (
         <>
@@ -65,7 +76,7 @@ export default function AdminDashboardPage() {
             />
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <Card
               className="lg:col-span-2"
               padded={false}
@@ -110,7 +121,7 @@ export default function AdminDashboardPage() {
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-semibold text-text-dark">{q.title}</span>
-                        <span className="block truncate text-xs text-ink-500">{q.body}</span>
+                        <span className="block text-xs text-ink-500">{q.body}</span>
                       </span>
                       <ArrowRight className="h-4 w-4 shrink-0 text-ink-300 transition group-hover:translate-x-0.5 group-hover:text-ink-500" aria-hidden />
                     </Link>

@@ -13,6 +13,7 @@ import {
 import { ConfirmDialog, Modal } from '@/components/admin/Modal';
 
 function pct(v: unknown) {
+  if (v == null) return <span className="text-ink-400">—</span>;
   const n = Math.max(0, Math.min(100, Number(v) || 0));
   return <span className={`tabular-nums ${n < 20 ? 'font-semibold text-red-600' : 'text-ink-600'}`}>{n}%</span>;
 }
@@ -48,9 +49,14 @@ export default function KiosksPage() {
   });
 
   const remove = useMutation({
-    mutationFn: (deviceId: string) => apiClient.post(`/v1/kiosk/admin/delete/${encodeURIComponent(deviceId)}`),
-    onSuccess: async () => {
-      toast.success('দোকান মুছে ফেলা হয়েছে');
+    mutationFn: (deviceId: string) =>
+      apiClient.post<{ unprintedPaidOrders?: number }>(`/v1/kiosk/admin/delete/${encodeURIComponent(deviceId)}`),
+    onSuccess: async (res) => {
+      const unprinted = res.data?.unprintedPaidOrders ?? 0;
+      toast.success(
+        'দোকান সরানো হয়েছে',
+        unprinted ? `${unprinted}টি পেইড অর্ডার এখনো প্রিন্ট হয়নি — রিফান্ড বা প্রিন্টের ব্যবস্থা নিন।` : undefined,
+      );
       setToDelete(null);
       await invalidate(adminKeys.fleet);
     },
@@ -144,8 +150,8 @@ export default function KiosksPage() {
                         type="button"
                         className={`${btn.icon} hover:!border-red-200 hover:!bg-red-50 hover:!text-red-700`}
                         onClick={() => setToDelete(k)}
-                        aria-label={`${k.name} মুছুন`}
-                        title="মুছুন"
+                        aria-label={`${k.name} সরান`}
+                        title="সরান"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden />
                       </button>
@@ -204,9 +210,9 @@ export default function KiosksPage() {
         onConfirm={() => toDelete && remove.mutate(toDelete.deviceId)}
         busy={remove.isPending}
         danger
-        title="দোকানটি মুছে ফেলবেন?"
-        confirmLabel="হ্যাঁ, মুছে ফেলুন"
-        body={<>«{toDelete?.name}» এবং এর সব অর্ডার-ইতিহাস মুছে যাবে। এটি আর ফেরানো যাবে না।</>}
+        title="দোকানটি সরিয়ে ফেলবেন?"
+        confirmLabel="হ্যাঁ, সরান"
+        body={<>«{toDelete?.name}» তালিকা থেকে সরে যাবে, নতুন অর্ডার নেবে না এবং দোকানের PC-র সংযোগ বন্ধ হবে। অর্ডার ও পেমেন্টের ইতিহাস থাকবে। একই মেশিন নম্বর আবার যোগ করলে দোকান ফিরে আসবে।</>}
       />
     </AdminPage>
   );

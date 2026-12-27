@@ -1,20 +1,22 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ChevronLeft, ChevronRight, Copy, Download, Eye, EyeOff, LayoutTemplate, MoreHorizontal,
+  ArrowLeft, ChevronLeft, ChevronRight, Copy, Download, Eye, EyeOff, LayoutTemplate, MoreHorizontal,
   Pencil, Plus, Search, Star, Trash2,
 } from 'lucide-react';
-import TemplateThumbnail from '@/components/TemplateThumbnail';
-import { AdminPage, Badge, btn, Empty, field, QueryError, Skeleton } from '@/components/admin/kit';
+import TemplateThumbnail, { retryWhenBusy } from '@/components/TemplateThumbnail';
+import { TemplateCollection, TemplateShelf, TileSkeletons, type GalleryView } from '@/components/gallery/TemplateCollection';
+import { AdminPage, Badge, btn, Empty, field, QueryError } from '@/components/admin/kit';
 import { ConfirmDialog, Modal } from '@/components/admin/Modal';
 import { DesignImportModal } from './DesignImportModal';
-import { DESIGN_GROUPS, DESIGN_SUBCATEGORIES } from '@/lib/designCatalog';
+import { DESIGN_GROUPS, DESIGN_SUBCATEGORIES, orderDesignSubs } from '@/lib/designCatalog';
 import { DocumentImportModal, DOCUMENT_CATEGORIES } from './DocumentImportModal';
 import {
-  deleteTemplate, duplicateTemplate, exportTemplates, listTemplates, setTemplateFeatured,
-  updateTemplate, type Template,
+  deleteTemplate, duplicateTemplate, exportTemplates, getTemplateCategories, listTemplates,
+  setTemplateFeatured, updateTemplate, type Template,
 } from '@/lib/templates';
 import { toast } from '@/lib/toast';
 
@@ -39,18 +41,44 @@ function CardMenu({ t, onEdit, onDelete, onDuplicate, onToggleActive, onToggleFe
   t: Template; onEdit: () => void; onDelete: () => void; onDuplicate: () => void;
   onToggleActive: () => void; onToggleFeatured: () => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const open = pos !== null;
+  const close = () => setPos(null);
+  // Drawn on <body> at fixed coordinates so a scrolling row cannot clip it.
+  const toggle = () => {
+    const r = trigger.current?.getBoundingClientRect();
+    if (open || !r) return close();
+    const width = 192;
+    const height = 232;
+    setPos({
+      top: r.bottom + height + 8 > window.innerHeight ? Math.max(8, r.top - height - 4) : r.bottom + 4,
+      left: Math.min(window.innerWidth - width - 8, Math.max(8, r.right - width)),
+    });
+  };
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    };
+  }, [open]);
   const item = 'flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-text-dark hover:bg-ink-50';
-  const run = (fn: () => void) => () => { setOpen(false); fn(); };
+  const run = (fn: () => void) => () => { close(); fn(); };
   return (
-    <div className="relative">
-      <button type="button" className={`${btn.icon} !h-8 !w-8`} aria-label="আরও" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+    <>
+      <button ref={trigger} type="button" className={`${btn.icon} shadow-sm`} aria-label={`${t.title} — আরও`} aria-expanded={open} onClick={toggle}>
         <MoreHorizontal className="h-4 w-4" aria-hidden />
       </button>
-      {open && (
+      {pos && createPortal(
         <>
-          <button type="button" aria-label="বন্ধ" className="fixed inset-0 z-10 cursor-default" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-9 z-20 w-48 overflow-hidden rounded-lg border border-ink-100 bg-white py-1 shadow-lg">
+          <button type="button" aria-label="বন্ধ" className="fixed inset-0 z-[60] cursor-default" onClick={close} />
+          <div className="fixed z-[61] w-48 overflow-hidden rounded-lg border border-ink-100 bg-white py-1 shadow-lg" style={pos}>
             <button type="button" className={item} onClick={run(onEdit)}><Pencil className="h-4 w-4 text-ink-400" aria-hidden />সেটিংস</button>
             <button type="button" className={item} onClick={run(onToggleActive)}>
               {t.active ? <EyeOff className="h-4 w-4 text-ink-400" aria-hidden /> : <Eye className="h-4 w-4 text-ink-400" aria-hidden />}
@@ -63,9 +91,10 @@ function CardMenu({ t, onEdit, onDelete, onDuplicate, onToggleActive, onToggleFe
             <div className="my-1 border-t border-ink-100" />
             <button type="button" className={`${item} !text-red-700 hover:!bg-red-50`} onClick={run(onDelete)}><Trash2 className="h-4 w-4" aria-hidden />মুছুন</button>
           </div>
-        </>
+        </>,
+        document.body,
       )}
-    </div>
+    </>
   );
 }
 
@@ -97,7 +126,7 @@ function SettingsModal({ t, scope, onClose, onSaved }: { t: Template | null; sco
     >
       {t && (
         <div className="grid gap-4 sm:grid-cols-[180px_1fr]">
-          <div className="overflow-hidden rounded-lg border border-ink-100"><TemplateThumbnail template={t} admin /></div>
+          <div className="self-start overflow-hidden rounded-lg border border-ink-100"><TemplateThumbnail template={t} admin /></div>
           <div className="space-y-4">
             <div>
               <label htmlFor="s-title" className={field.label}>নাম</label>
@@ -154,28 +183,52 @@ export function TemplateLibrary({ scope }: { scope: Scope }) {
   const [importOpen, setImportOpen] = useState(false);
   const [editing, setEditing] = useState<Template | null>(null);
   const [deleting, setDeleting] = useState<Template | null>(null);
+  // Design only: one kind (e.g. admission form) opened with "সব দেখুন".
+  const [kind, setKind] = useState('');
   const search = useDebounced(q);
 
-  useEffect(() => setPage(1), [search, sub, status]);
+  useEffect(() => setPage(1), [search, sub, status, kind]);
 
-  const category = scope === 'design' ? 'design' : sub || DOC_CATS;
-  const key = ['admin', 'templates', scope, search, sub, status, page];
+  const design = scope === 'design';
+  const group = design ? DESIGN_GROUPS.find((g) => g.id === sub) : undefined;
+  // Browsing shows one row per kind; searching or filtering shows a grid.
+  const shelves = !search && status === 'all' && (design ? !kind : !sub);
+  const category = design ? 'design' : sub || DOC_CATS;
   const list = useQuery({
-    queryKey: key,
+    enabled: !shelves,
+    queryKey: ['admin', 'templates', scope, search, sub, kind, status, page],
     queryFn: () => listTemplates({
       category,
-      subcategory: scope === 'design' && sub ? DESIGN_GROUPS.find((g) => g.id === sub)?.subs.join(',') : undefined,
+      subcategory: design ? kind || group?.subs.join(',') : undefined,
       q: search, page, limit: PAGE_SIZE, includeInactive: true,
       active: status === 'all' ? undefined : status === 'active',
     }),
     placeholderData: keepPreviousData,
   });
+  const categories = useQuery({
+    queryKey: ['admin', 'templates', scope, 'categories'],
+    queryFn: () => getTemplateCategories(true),
+    staleTime: 60_000,
+    ...retryWhenBusy,
+  });
+  const shelfList = design
+    ? orderDesignSubs(categories.data?.find((c) => c.category === 'design')?.subcategories.map((x) => x.subcategory) ?? [])
+        .filter((v) => !group || group.subs.includes(v))
+        .map((v) => ({ id: v, label: DESIGN_SUBCATEGORIES.find((s) => s.value === v)?.label ?? v, params: { category: 'design', subcategory: v } }))
+    : DOCUMENT_CATEGORIES.filter((c) => categories.data?.some((x) => x.category === c.value))
+        .map((c) => ({ id: c.value, label: c.label, params: { category: c.value, subcategory: undefined } }));
+  const openShelf = (id: string) => {
+    if (design) setKind(id); else setSub(id);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const pickFilter = (value: string) => { setSub(value); setKind(''); };
 
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin', 'templates', scope] });
   const onChanged = (msg: string) => () => {
     toast.success(msg);
     refresh();
-    qc.invalidateQueries({ queryKey: ['template-admin'] });
+    // The sheets themselves did not change: mark stale, refetch on next view.
+    qc.invalidateQueries({ queryKey: ['template-admin'], refetchType: 'none' });
   };
   const toggleActive = useMutation({
     mutationFn: (t: Template) => updateTemplate(t.id, { active: !t.active }),
@@ -209,8 +262,46 @@ export function TemplateLibrary({ scope }: { scope: Scope }) {
   const total = list.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
+  const view: GalleryView = {
+    admin: true,
+    suspended: !!editing || !!deleting,
+    meta: (t) => `${subLabel(t)} · ${t.language === 'en' ? 'EN' : 'বাংলা'}`,
+    badges: (t) => (!t.active || t.featured) && (
+      <>
+        {!t.active && <Badge tone="warn">খসড়া</Badge>}
+        {t.featured && <Badge tone="info"><Star className="mr-1 h-3 w-3" aria-hidden />প্রথমে</Badge>}
+      </>
+    ),
+    menu: (t) => (
+      <CardMenu
+        t={t}
+        onEdit={() => setEditing(t)}
+        onDelete={() => setDeleting(t)}
+        onDuplicate={() => duplicate.mutate(t)}
+        onToggleActive={() => toggleActive.mutate(t)}
+        onToggleFeatured={() => toggleFeatured.mutate(t)}
+      />
+    ),
+    actions: (t) => (
+      <>
+        <button type="button" className={btn.primary} onClick={() => setEditing(t)}><Pencil className="h-4 w-4" aria-hidden />সেটিংস</button>
+        <button type="button" className={btn.secondary} disabled={toggleActive.isPending} onClick={() => toggleActive.mutate(t)}>
+          {t.active ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
+          {t.active ? 'গ্রাহকদের থেকে লুকান' : 'গ্রাহকদের দেখান'}
+        </button>
+        <button type="button" className={btn.secondary} disabled={toggleFeatured.isPending} onClick={() => toggleFeatured.mutate(t)}>
+          <Star className={`h-4 w-4 ${t.featured ? 'fill-current text-amber-600' : ''}`} aria-hidden />
+          {t.featured ? 'প্রথমে দেখানো বন্ধ' : 'প্রথমে দেখান'}
+        </button>
+        <button type="button" className={btn.secondary} disabled={duplicate.isPending} onClick={() => duplicate.mutate(t)}><Copy className="h-4 w-4" aria-hidden />কপি করুন</button>
+        <button type="button" className={btn.danger} onClick={() => setDeleting(t)}><Trash2 className="h-4 w-4" aria-hidden />মুছুন</button>
+      </>
+    ),
+  };
+
   return (
     <AdminPage
+      wide
       title={scope === 'design' ? 'ডিজাইন টেমপ্লেট' : 'ডকুমেন্ট টেমপ্লেট'}
       description={scope === 'design'
         ? 'ভিজিটিং কার্ড, আইডি কার্ড, পোস্টার, ব্যানার — Figma বা Canva থেকে SVG ইমপোর্ট করুন, গ্রাহক নিজের মতো সাজিয়ে প্রিন্ট করবেন।'
@@ -242,7 +333,7 @@ export function TemplateLibrary({ scope }: { scope: Scope }) {
           <button
             key={f.value || 'all'}
             type="button"
-            onClick={() => setSub(f.value)}
+            onClick={() => pickFilter(f.value)}
             className={`min-h-9 shrink-0 whitespace-nowrap rounded-lg px-3 text-sm font-medium transition ${
               sub === f.value ? 'bg-text-dark text-white' : 'bg-white text-ink-600 ring-1 ring-inset ring-ink-200 hover:bg-ink-50'
             }`}
@@ -253,55 +344,57 @@ export function TemplateLibrary({ scope }: { scope: Scope }) {
       </div>
       </div>
 
-      {list.error && <QueryError error={list.error} onRetry={() => list.refetch()} />}
+      {!shelves && list.error && <QueryError error={list.error} onRetry={() => list.refetch()} />}
+      {shelves && categories.error && <QueryError error={categories.error} onRetry={() => categories.refetch()} />}
 
-      {list.isPending ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {Array.from({ length: 10 }).map((_, i) => (
-            <div key={i} className="overflow-hidden rounded-xl border border-ink-100 bg-white">
-              <Skeleton className="aspect-[4/3] !rounded-none" />
-              <div className="space-y-2 p-3"><Skeleton className="h-4 w-3/4" /><Skeleton className="h-3 w-1/2" /></div>
-            </div>
-          ))}
+      {design && kind && !search && status === 'all' && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <button type="button" onClick={() => setKind('')} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary-dark hover:underline">
+            <ArrowLeft className="h-4 w-4" aria-hidden /> সব ধরন
+          </button>
+          <h2 className="text-lg font-semibold text-text-dark">{DESIGN_SUBCATEGORIES.find((s) => s.value === kind)?.label ?? kind}</h2>
         </div>
+      )}
+
+      {shelves ? (
+        categories.isPending ? <TileSkeletons layout="row" />
+        : categories.error ? null
+        : shelfList.length === 0 ? (
+          <div className="rounded-xl border border-ink-100 bg-white">
+            <Empty
+              icon={LayoutTemplate}
+              title={sub ? 'কিছু পাওয়া যায়নি' : 'এখনো কোনো টেমপ্লেট নেই'}
+              body={sub ? 'ফিল্টার বদলে দেখুন।' : 'প্রথম টেমপ্লেটটি ইমপোর্ট করুন।'}
+              action={<button type="button" className={btn.primary} onClick={() => setImportOpen(true)}><Plus className="h-4 w-4" aria-hidden /> ইমপোর্ট</button>}
+            />
+          </div>
+        ) : (
+          <div className="space-y-8">
+            {shelfList.map((shelf) => (
+              <TemplateShelf
+                key={shelf.id}
+                title={shelf.label}
+                view={view}
+                queryKey={['admin', 'templates', scope, 'shelf', shelf.id]}
+                params={{ ...shelf.params, includeInactive: true }}
+                onMore={() => openShelf(shelf.id)}
+              />
+            ))}
+          </div>
+        )
+      ) : list.isPending ? (
+        <TileSkeletons />
       ) : list.error ? null : (list.data?.data.length ?? 0) === 0 ? (
         <div className="rounded-xl border border-ink-100 bg-white">
-          <Empty
-            icon={LayoutTemplate}
-            title={search || sub || status !== 'all' ? 'কিছু পাওয়া যায়নি' : 'এখনো কোনো টেমপ্লেট নেই'}
-            body={search || sub || status !== 'all' ? 'ফিল্টার বদলে দেখুন।' : 'প্রথম টেমপ্লেটটি ইমপোর্ট করুন।'}
-            action={<button type="button" className={btn.primary} onClick={() => setImportOpen(true)}><Plus className="h-4 w-4" aria-hidden /> ইমপোর্ট</button>}
-          />
+          <Empty icon={LayoutTemplate} title="কিছু পাওয়া যায়নি" body="ফিল্টার বদলে দেখুন।" />
         </div>
       ) : (
         <>
-          <div className={`grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 transition-opacity ${list.isPlaceholderData ? 'opacity-60' : ''}`}>
-            {list.data!.data.map((t) => (
-              <article key={t.id} className="group overflow-hidden rounded-xl border border-ink-100 bg-white shadow-sm transition hover:border-ink-200 hover:shadow">
-                <button type="button" className="relative block w-full text-left" onClick={() => setEditing(t)} aria-label={`${t.title} — সেটিংস`}>
-                  <TemplateThumbnail template={t} admin />
-                  <span className="absolute left-2 top-2 flex gap-1">
-                    {!t.active && <Badge tone="warn">খসড়া</Badge>}
-                    {t.featured && <Badge tone="info"><Star className="mr-1 h-3 w-3" aria-hidden />প্রথমে</Badge>}
-                  </span>
-                </button>
-                <div className="flex items-start gap-2 p-3">
-                  <div className="min-w-0 flex-1">
-                    <h3 className="truncate text-sm font-semibold text-text-dark" title={t.title}>{t.title}</h3>
-                    <p className="truncate text-xs text-ink-500">{subLabel(t)} · {t.language === 'en' ? 'EN' : 'বাংলা'}</p>
-                  </div>
-                  <CardMenu
-                    t={t}
-                    onEdit={() => setEditing(t)}
-                    onDelete={() => setDeleting(t)}
-                    onDuplicate={() => duplicate.mutate(t)}
-                    onToggleActive={() => toggleActive.mutate(t)}
-                    onToggleFeatured={() => toggleFeatured.mutate(t)}
-                  />
-                </div>
-              </article>
-            ))}
-          </div>
+          <TemplateCollection
+            items={list.data!.data}
+            view={view}
+            className={`transition-opacity ${list.isPlaceholderData ? 'opacity-60' : ''}`}
+          />
 
           <div className="flex items-center justify-between text-sm text-ink-500">
             <span>মোট {total.toLocaleString('bn-BD')}টি</span>

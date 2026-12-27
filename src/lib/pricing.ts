@@ -115,6 +115,18 @@ export interface ShopInfo {
   /** Whole shop locked by admin: customers cannot order. */
   locked: boolean;
   lockedFeatures: ShopFeature[];
+  /** false: the shop PC is not connected just now. */
+  online: boolean;
+  /** What the shop's printers can do; null = not known, offer all. */
+  printOptions: { papers: PaperOption[] } | null;
+}
+
+export interface PaperOption {
+  id: string;
+  color: boolean;
+  /** Two-sided, for a black and white job. */
+  duplex: boolean;
+  colorDuplex: boolean;
 }
 
 export interface PricingTable {
@@ -157,6 +169,9 @@ export interface PricingTable {
   banner?: { title: string; text: string; active: boolean };
   /** Shop context when fetched with ?kiosk= (absent on old backend). */
   paymentMethods?: ShopPaymentMethod[] | null;
+  /** Subset of paymentMethods that can take money right now; may be
+   *  empty. null = backend did not say (older backend). */
+  availablePaymentMethods?: ShopPaymentMethod[] | null;
   shop?: ShopInfo | null;
 }
 
@@ -208,6 +223,15 @@ export function resolveKioskId(): string | null {
 const isNum = (v: unknown): v is number =>
   typeof v === 'number' && Number.isFinite(v);
 
+/** Absent (older backend) or malformed = unknown, never "nothing". */
+function normalizePrintOptions(value: unknown): ShopInfo['printOptions'] {
+  const papers = (value as { papers?: unknown } | null | undefined)?.papers;
+  if (!Array.isArray(papers)) return null;
+  const valid = papers.filter(
+    (p): p is PaperOption => !!p && typeof (p as PaperOption).id === 'string');
+  return valid.length ? { papers: valid } : null;
+}
+
 /** A 200 with the wrong body (proxy HTML, stale backend, ...) must be an
  *  honest error, not a crash on pricing.print.bwPerPage downstream. */
 function assertPricingTable(data: unknown): PricingTable {
@@ -222,6 +246,10 @@ function assertPricingTable(data: unknown): PricingTable {
     throw new Error('Invalid pricing response');
   }
   t.paymentMethods = normalizePaymentMethods(t.paymentMethods);
+  // Unlike the list above, an empty list here is a real answer.
+  t.availablePaymentMethods = Array.isArray(t.availablePaymentMethods)
+    ? normalizePaymentMethods(t.availablePaymentMethods) ?? []
+    : null;
   const raw = t as unknown as Record<string, unknown>;
   const shop = raw.shop as Record<string, unknown> | null | undefined;
   const locks = (shop?.locks ?? raw.locks) as Record<string, unknown> | undefined;
@@ -235,6 +263,8 @@ function assertPricingTable(data: unknown): PricingTable {
           raw.locked, raw.shopLocked,
         ),
         lockedFeatures: normalizeLockedFeatures(shop, locks, raw),
+        online: shop.online !== false,
+        printOptions: normalizePrintOptions(shop.printOptions),
       }
     : null;
   return t;

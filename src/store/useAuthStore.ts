@@ -4,49 +4,44 @@ import { User } from '@/lib/types';
 
 interface AuthState {
   user: User | null;
-  token: string | null;
   isApproved: boolean;
-  
-  setAuth: (user: User, token: string) => void;
+
+  setAuth: (user: User) => void;
   setApproved: (status: boolean) => void;
   logout: () => void;
 }
 
+/**
+ * Who is signed in, for drawing the screens. The token itself is in an
+ * HttpOnly cookie that only the server can read, set or clear.
+ */
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
       user: null,
-      token: null,
       isApproved: false,
 
-      setAuth: (user, token) => {
-        // Set HTTP cookie for Next.js Edge Middleware
-        if (typeof document !== 'undefined') {
-          // Secure only on https: a Secure cookie is dropped on plain-http
-          // LAN deployments, which would bounce admins to login forever.
-          const secure = window.location.protocol === 'https:' ? '; Secure' : '';
-          document.cookie = `print_auth_token=${encodeURIComponent(token)}; path=/; max-age=${7*24*60*60}; SameSite=Lax${secure}`;
-        }
-        set({ 
-          user, 
-          token, 
-          isApproved: user.role === 'SUPER_ADMIN' ? true : Boolean(user.isApproved)
-        });
-      },
-      
+      setAuth: (user) =>
+        set({
+          user,
+          isApproved: user.role === 'SUPER_ADMIN' ? true : Boolean(user.isApproved),
+        }),
+
       setApproved: (isApproved) => set({ isApproved }),
-      
-      logout: () => {
-        // Clear the auth cookie
-        if (typeof document !== 'undefined') {
-          const secure = window.location.protocol === 'https:' ? '; Secure' : '';
-          document.cookie = `print_auth_token=; path=/; max-age=0; SameSite=Lax${secure}`;
-        }
-        set({ user: null, token: null, isApproved: false });
-      },
+
+      logout: () => set({ user: null, isApproved: false }),
     }),
     {
       name: 'printer-auth-store',
+      version: 1,
+      // Older versions kept the token here and in a script-readable
+      // cookie: drop both and sign in again.
+      migrate: () => {
+        if (typeof document !== 'undefined') {
+          document.cookie = 'print_auth_token=; path=/; max-age=0; SameSite=Lax';
+        }
+        return { user: null, isApproved: false } as AuthState;
+      },
     }
   )
 );

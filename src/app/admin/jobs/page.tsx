@@ -6,6 +6,7 @@ import { apiClient } from '@/lib/apiClient';
 import { adminKeys, useCachedQuery } from '@/lib/adminApi';
 import { formatBdt } from '@/lib/pricing';
 import { jobStatusLabel } from '@/lib/jobStatus';
+import { serviceLabel } from '@/lib/serviceLabels';
 import { isBdPhone, normalizePhone, normalizeTokenInput } from '@/lib/phoneSearch';
 
 /**
@@ -21,6 +22,8 @@ import { isBdPhone, normalizePhone, normalizeTokenInput } from '@/lib/phoneSearc
 interface AdminJob {
   id: string;
   token: string;
+  /** "#12": the short number the customer was shown. */
+  orderNumber: string;
   service: string;
   status: string;
   paymentStatus: string;
@@ -31,25 +34,13 @@ interface AdminJob {
   createdAt: string;
 }
 
-const SERVICE_LABELS: Record<string, string> = {
-  PHOTO_STUDIO: 'ছবি',
-  DESIGN_STUDIO: 'ডিজাইন',
-  DOCUMENT_SERVICE: 'ডকুমেন্ট',
-  GENERAL_PRINT: 'ফাইল প্রিন্ট',
-  TEMPLATE: 'টেমপ্লেট',
-  photo: 'ছবি',
-  design: 'ডিজাইন',
-  document: 'ডকুমেন্ট',
-  print: 'ফাইল প্রিন্ট',
-  template: 'টেমপ্লেট',
-};
-
 function normalizeJob(raw: unknown, i: number): AdminJob {
   const o = (raw ?? {}) as Record<string, unknown>;
   const amount = Number(o.totalAmount ?? o.amount ?? o.price);
   return {
     id: String(o.orderId ?? o.id ?? i),
-    token: String(o.token ?? o.orderNumber ?? ''),
+    token: String(o.token ?? ''),
+    orderNumber: o.orderNumber == null ? '' : `#${o.orderNumber}`,
     service: String(o.serviceType ?? o.type ?? o.service ?? ''),
     status: String(o.printStatus ?? o.jobStatus ?? o.status ?? ''),
     paymentStatus: String(o.paymentStatus ?? ''),
@@ -113,7 +104,7 @@ export default function AdminJobsPage() {
     if (!jobs) return [];
     const q = (isBdPhone(query) ? normalizePhone(query) : normalizeTokenInput(query)).toLowerCase();
     return jobs.filter((j) => {
-      if (q && ![j.token, j.phone, j.fileName, j.id].some((v) => v.toLowerCase().includes(q))) {
+      if (q && ![j.token, j.orderNumber, j.phone, j.fileName, j.id].some((v) => v.toLowerCase().includes(q))) {
         return false;
       }
       if (service && j.service && j.service !== service) return false;
@@ -130,7 +121,7 @@ export default function AdminJobsPage() {
             <History className="h-8 w-8 text-primary-dark" aria-hidden />
             কাজের <span className="text-primary-dark">ইতিহাস</span>
           </h1>
-          <p className="text-xs font-semibold text-ink-500">টোকেন, মোবাইল নম্বর বা ফাইলের নাম দিয়ে খুঁজুন</p>
+          <p className="text-xs font-semibold text-ink-500">অর্ডার নম্বর, টোকেন, মোবাইল নম্বর বা ফাইলের নাম দিয়ে খুঁজুন</p>
         </div>
         <button
           type="button"
@@ -152,7 +143,7 @@ export default function AdminJobsPage() {
               type="search"
               value={queryInput}
               onChange={(e) => setQueryInput(e.target.value)}
-              placeholder="টোকেন / মোবাইল / ফাইলের নাম"
+              placeholder="অর্ডার নম্বর / টোকেন / মোবাইল / ফাইলের নাম"
               className="input-field !pl-11"
             />
             <Search className="absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-primary-dark opacity-75" aria-hidden />
@@ -171,7 +162,7 @@ export default function AdminJobsPage() {
             <option value="DESIGN_STUDIO">ডিজাইন</option>
             <option value="DOCUMENT_SERVICE">ডকুমেন্ট</option>
             <option value="GENERAL_PRINT">ফাইল প্রিন্ট</option>
-            <option value="TEMPLATE">টেমপ্লেট</option>
+            <option value="TEMPLATE_STUDIO">টেমপ্লেট</option>
           </select>
         </div>
         <div>
@@ -231,12 +222,12 @@ export default function AdminJobsPage() {
                   {visible.map((j) => (
                     <tr key={j.id}>
                       <td className="py-3 pr-3">
-                        <span className="block font-semibold">{j.token || j.fileName || j.id}</span>
+                        <span className="block font-semibold">{[j.orderNumber, j.token || j.fileName].filter(Boolean).join(' · ') || j.id}</span>
                         {j.token && j.fileName && (
                           <span className="block text-sm font-medium text-ink-500">{j.fileName}</span>
                         )}
                       </td>
-                      <td className="py-3 pr-3 font-bold">{SERVICE_LABELS[j.service] ?? j.service ?? '—'}</td>
+                      <td className="py-3 pr-3 font-bold">{j.service ? serviceLabel(j.service) : '—'}</td>
                       <td className="py-3 pr-3 font-bold">{jobStatusLabel(j.status)}</td>
                       <td className="py-3 pr-3 font-bold">
                         {j.paymentStatus === 'COMPLETED'

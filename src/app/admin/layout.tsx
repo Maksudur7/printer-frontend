@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
-import {
+import { Shirt,
   LayoutDashboard, Printer, Users, Settings, LogOut, Menu, X, Database,
   ShieldCheck, Banknote, History, Calculator, Activity, ScrollText,
   Palette, FileText, type LucideIcon,
@@ -11,7 +11,7 @@ import {
 import { useAuthStore } from '@/store/useAuthStore';
 import { logoutFromServer } from '@/lib/authActions';
 
-type NavItem = { icon: LucideIcon; label: string; href: string };
+type NavItem = { superOnly?: boolean; icon: LucideIcon; label: string; href: string };
 
 const NAV: { group: string; items: NavItem[] }[] = [
   {
@@ -26,7 +26,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { icon: Printer, label: 'দোকান / মেশিন', href: '/admin/kiosks' },
       { icon: ShieldCheck, label: 'ছবি যাচাই', href: '/admin/review' },
-      { icon: Banknote, label: 'নগদ পেমেন্ট', href: '/admin/cash' },
+      { icon: Banknote, label: 'নগদ বাকি', href: '/admin/cash' },
       { icon: History, label: 'কাজের ইতিহাস', href: '/admin/jobs' },
       { icon: Calculator, label: 'দিনের হিসাব', href: '/admin/reports' },
     ],
@@ -36,14 +36,15 @@ const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { icon: Palette, label: 'ডিজাইন টেমপ্লেট', href: '/admin/templates/design' },
       { icon: FileText, label: 'ডকুমেন্ট টেমপ্লেট', href: '/admin/templates/documents' },
+      { icon: Shirt, label: 'পোশাক (স্যুট)', href: '/admin/suits' },
     ],
   },
   {
     group: 'সিস্টেম',
     items: [
-      { icon: Users, label: 'ব্যবহারকারী', href: '/admin/users' },
+      { icon: Users, label: 'ব্যবহারকারী', href: '/admin/users', superOnly: true },
       { icon: ScrollText, label: 'অডিট লগ', href: '/admin/audit-log' },
-      { icon: Database, label: 'ব্যাকআপ', href: '/admin/backup' },
+      { icon: Database, label: 'ব্যাকআপ', href: '/admin/backup', superOnly: true },
       { icon: Settings, label: 'সেটিংস', href: '/admin/settings' },
     ],
   },
@@ -66,13 +67,14 @@ function Brand() {
 }
 
 function AdminNav({ pathname, onNavigate }: { pathname: string | null; onNavigate?: () => void }) {
+  const isSuper = useAuthStore((s) => s.user?.role === 'SUPER_ADMIN');
   return (
     <div className="space-y-6">
       {NAV.map((section) => (
         <div key={section.group}>
           <p className="mb-1.5 px-3 text-xs font-medium text-ink-400">{section.group}</p>
           <ul className="space-y-0.5">
-            {section.items.map((item) => {
+            {section.items.filter((item) => !item.superOnly || isSuper).map((item) => {
               const active = pathname === item.href || pathname?.startsWith(`${item.href}/`);
               const Icon = item.icon;
               return (
@@ -140,6 +142,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   if (!mounted) return null;
   if (isAuthPage) return <>{children}</>;
   if (!user) return null;
+  // On the way to the waiting page: a page rendered here would call the
+  // server, be refused and sign the applicant out.
+  if (user.role === 'ADMIN' && !user.isApproved) return null;
 
   const initials = (user.name || 'A').trim().slice(0, 1).toUpperCase();
 

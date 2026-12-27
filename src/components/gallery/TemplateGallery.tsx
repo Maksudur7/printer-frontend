@@ -4,11 +4,12 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, LayoutTemplate, Palette, Search, Star } from 'lucide-react';
-import TemplateThumbnail from '@/components/TemplateThumbnail';
+import { ArrowLeft, ChevronLeft, ChevronRight, LayoutTemplate, Palette, Search, Star } from 'lucide-react';
+import { retryWhenBusy } from '@/components/TemplateThumbnail';
+import { TemplateCollection, TemplateShelf, TileSkeletons, type GalleryView } from './TemplateCollection';
 import { BackLink, EmptyState, ErrorNotice } from '@/components/ui';
-import { DESIGN_GROUPS, designSubLabel } from '@/lib/designCatalog';
-import { categoryLabel, friendlyTemplateError, listTemplates, type Template } from '@/lib/templates';
+import { DESIGN_GROUPS, designSubLabel, orderDesignSubs } from '@/lib/designCatalog';
+import { categoryLabel, friendlyTemplateError, getTemplateCategories, listTemplates, type Template } from '@/lib/templates';
 
 type Scope = 'design' | 'documents';
 
@@ -22,73 +23,10 @@ const DOC_FILTERS = [
 const DOC_ALL = DOC_FILTERS.map((f) => f.id).join(',');
 const PAGE = 24;
 
-function GalleryCard({ t, href, scope }: { t: Template; href: string; scope: Scope }) {
-  return (
-    <Link
-      href={href}
-      className="group block overflow-hidden rounded-xl border border-ink-100 bg-white transition hover:border-ink-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-    >
-      <div className="relative">
-        <TemplateThumbnail template={t} />
-        {t.featured && (
-          <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-xs font-medium text-amber-700 shadow-sm">
-            <Star className="h-3 w-3 fill-current" aria-hidden /> জনপ্রিয়
-          </span>
-        )}
-      </div>
-      <div className="border-t border-ink-100 px-3 py-2.5">
-        <h2 className="truncate text-sm font-semibold text-text-dark" title={t.title}>{t.title}</h2>
-        <p className="truncate text-xs text-ink-500">
-          {(scope === 'design' ? designSubLabel(t.subcategory) : categoryLabel(t.category)) || categoryLabel(t.category)}
-        </p>
-      </div>
-    </Link>
-  );
-}
-
-/** One category row of the "সব" view (Canva-style shelves). */
-function Shelf({ scope, id, label, language, onMore, href }: {
-  scope: Scope; id: string; label: string; language: string; onMore: () => void; href: (slug: string) => string;
-}) {
-  const q = useQuery({
-    queryKey: ['gallery-shelf', scope, id, language],
-    queryFn: () => listTemplates(scope === 'design'
-      // The row previews the group's lead kind (its first subcategory,
-      // e.g. visiting cards for "কার্ড"); "সব দেখুন" opens the whole group.
-      ? { category: 'design', subcategory: DESIGN_GROUPS.find((g) => g.id === id)?.subs[0], language: language || undefined, limit: 8 }
-      : { category: id, language: language || undefined, limit: 8 }),
-    staleTime: 60_000,
-  });
-  const items = q.data?.data ?? [];
-  if (q.isSuccess && items.length === 0) return null;
-  return (
-    <section aria-labelledby={`shelf-${id}`} className="mt-8 first:mt-4">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 id={`shelf-${id}`} className="truncate text-base font-semibold text-text-dark">{label}</h2>
-        <button type="button" onClick={onMore} className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-medium text-primary-dark hover:underline">
-          সব দেখুন <ChevronRight className="h-4 w-4" aria-hidden />
-        </button>
-      </div>
-      <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-4">
-        {(q.isPending ? Array.from({ length: 4 }, () => null) : items.slice(0, 4)).map((t, i) => (
-          <li key={t?.id ?? i} className="w-[44%] shrink-0 snap-start sm:w-auto">
-            {t ? <GalleryCard t={t} href={href(t.slug)} scope={scope} /> : (
-              <div className="overflow-hidden rounded-xl border border-ink-100 bg-white">
-                <div className="aspect-[4/3] animate-pulse bg-ink-50" />
-                <div className="space-y-2 p-3"><div className="h-3.5 w-3/4 rounded bg-ink-100" /><div className="h-3 w-1/2 rounded bg-ink-50" /></div>
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 /**
- * Canva-style customer gallery. Every card is the real template
- * rendered at its true page ratio; cards stay one line of title + one
- * line of meta so the grid is perfectly even.
+ * Canva-style customer gallery: full width, one row per kind with
+ * "সব দেখুন", and every tile is the real template at its true page
+ * ratio. Tapping one opens it full screen.
  */
 export function TemplateGallery({ scope }: { scope: Scope }) {
   const params = useSearchParams();
@@ -103,30 +41,60 @@ export function TemplateGallery({ scope }: { scope: Scope }) {
   const [q, setQ] = useState('');
   const [language, setLanguage] = useState('');
   const [page, setPage] = useState(1);
+  // Design only: one kind (e.g. visiting cards) opened with "সব দেখুন".
+  const [sub, setSub] = useState('');
 
   useEffect(() => {
     const t = setTimeout(() => { setQ(input.trim()); setPage(1); }, 300);
     return () => clearTimeout(t);
   }, [input]);
 
-  const shelves = !filter && !q;
+  const design = scope === 'design';
+  const group = DESIGN_GROUPS.find((g) => g.id === filter);
+  const shelves = !q && (design ? !sub : !filter);
   const list = useQuery({
     enabled: !shelves,
-    queryKey: ['gallery', scope, filter, q, language, page],
+    queryKey: ['gallery', scope, filter, sub, q, language, page],
     queryFn: () => listTemplates(
-      scope === 'design'
-        ? { category: 'design', subcategory: DESIGN_GROUPS.find((g) => g.id === filter)?.subs.join(','), q, language: language || undefined, page, limit: PAGE }
+      design
+        ? { category: 'design', subcategory: sub || group?.subs.join(','), q, language: language || undefined, page, limit: PAGE }
         : { category: filter || DOC_ALL, q, language: language || undefined, page, limit: PAGE },
     ),
     placeholderData: keepPreviousData,
   });
+  const categories = useQuery({
+    enabled: design,
+    queryKey: ['gallery-categories'],
+    queryFn: () => getTemplateCategories(),
+    staleTime: 5 * 60_000,
+    ...retryWhenBusy,
+  });
+  const present = categories.data?.find((c) => c.category === 'design')?.subcategories.map((x) => x.subcategory) ?? [];
+  const designShelves = orderDesignSubs(present).filter((v) => !group || group.subs.includes(v));
 
   const items = list.data?.data ?? [];
   const total = list.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE));
-  const filters = scope === 'design' ? DESIGN_GROUPS.map((g) => ({ id: g.id, label: g.label })) : DOC_FILTERS;
+  const filters = design ? DESIGN_GROUPS.map((g) => ({ id: g.id, label: g.label })) : DOC_FILTERS;
   const href = (slug: string) =>
-    scope === 'design' ? `/design/studio/${encodeURIComponent(slug)}${kq}` : `/templates/${encodeURIComponent(slug)}${kq}`;
+    design ? `/design/studio/${encodeURIComponent(slug)}${kq}` : `/templates/${encodeURIComponent(slug)}${kq}`;
+  const view: GalleryView = {
+    meta: (t: Template) => (design ? designSubLabel(t.subcategory) : '') || categoryLabel(t.category),
+    href: (t) => href(t.slug),
+    badges: (t) => t.featured && (
+      <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-xs font-medium text-amber-700 shadow-sm">
+        <Star className="h-3 w-3 fill-current" aria-hidden /> জনপ্রিয়
+      </span>
+    ),
+    actions: (t) => (
+      <Link href={href(t.slug)} className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-primary px-6 text-base font-semibold text-white transition hover:bg-primary-dark sm:w-auto">
+        {design ? 'এই ডিজাইনটি ব্যবহার করুন' : 'ফর্ম পূরণ করুন'}
+      </Link>
+    ),
+  };
+  const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+  const pick = (id: string) => { setFilter(id); setSub(''); setPage(1); };
+  const openSub = (value: string) => { setSub(value); setPage(1); toTop(); };
   const chip = (on: boolean) =>
     `inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-medium transition ${
       on ? 'bg-text-dark text-white' : 'bg-white text-ink-600 ring-1 ring-inset ring-ink-200 hover:bg-ink-50'
@@ -134,7 +102,7 @@ export function TemplateGallery({ scope }: { scope: Scope }) {
   const go = (p: number) => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+    <div className="w-full px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
       <BackLink href={`/${kq}`} />
 
       <header className="mt-5 flex items-start gap-3">
@@ -151,8 +119,8 @@ export function TemplateGallery({ scope }: { scope: Scope }) {
         </div>
       </header>
 
-      <div className="sticky top-0 z-10 -mx-4 mt-6 space-y-3 bg-background/95 px-4 py-3 sm:-mx-6 sm:px-6">
-        <div className="flex gap-2">
+      <div className="sticky top-0 z-10 -mx-4 mt-6 space-y-3 bg-background/95 px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
+        <div className="flex max-w-3xl gap-2">
           <label className="relative min-w-0 flex-1">
             <span className="sr-only">খুঁজুন</span>
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden />
@@ -175,33 +143,55 @@ export function TemplateGallery({ scope }: { scope: Scope }) {
           </select>
         </div>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none sm:mx-0 sm:px-0">
-          <button type="button" className={chip(!filter)} onClick={() => { setFilter(''); setPage(1); }}>সব</button>
+          <button type="button" className={chip(!filter)} onClick={() => pick('')}>সব</button>
           {filters.map((f) => (
-            <button key={f.id} type="button" className={chip(filter === f.id)} onClick={() => { setFilter(f.id); setPage(1); }}>
+            <button key={f.id} type="button" className={chip(filter === f.id)} onClick={() => pick(f.id)}>
               {f.label}
             </button>
           ))}
         </div>
       </div>
 
-      {list.isError && (
+      {list.isError && !shelves && (
         <div className="mt-4"><ErrorNotice onRetry={() => list.refetch()}>{friendlyTemplateError(list.error)}</ErrorNotice></div>
+      )}
+      {categories.isError && shelves && (
+        <div className="mt-4"><ErrorNotice onRetry={() => categories.refetch()}>{friendlyTemplateError(categories.error)}</ErrorNotice></div>
+      )}
+
+      {sub && !q && (
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1">
+          <button type="button" onClick={() => setSub('')} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary-dark hover:underline">
+            <ArrowLeft className="h-4 w-4" aria-hidden /> সব ধরন
+          </button>
+          <h2 className="text-lg font-semibold text-text-dark">{designSubLabel(sub) || sub}</h2>
+        </div>
       )}
 
       {shelves ? (
-        filters.map((f) => (
-          <Shelf key={f.id} scope={scope} id={f.id} label={f.label} language={language} href={href}
-            onMore={() => { setFilter(f.id); setPage(1); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
-        ))
-      ) : list.isPending ? (
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="overflow-hidden rounded-xl border border-ink-100 bg-white">
-              <div className="aspect-[4/3] animate-pulse bg-ink-50" />
-              <div className="space-y-2 p-3"><div className="h-3.5 w-3/4 rounded bg-ink-100" /><div className="h-3 w-1/2 rounded bg-ink-50" /></div>
-            </div>
-          ))}
+        <div className="mt-4 space-y-8">
+          {!design ? (
+            filters.filter((f) => !filter || f.id === filter).map((f) => (
+              <TemplateShelf key={f.id} title={f.label} view={view}
+                queryKey={['gallery-shelf', scope, f.id, language]}
+                params={{ category: f.id, language: language || undefined }}
+                onMore={() => { pick(f.id); toTop(); }} />
+            ))
+          ) : categories.isPending ? (
+            <TileSkeletons layout="row" />
+          ) : designShelves.length === 0 && !categories.isError ? (
+            <EmptyState title="কিছু পাওয়া যায়নি" body="এখনো কোনো টেমপ্লেট যোগ হয়নি।" />
+          ) : (
+            designShelves.map((v) => (
+              <TemplateShelf key={v} title={designSubLabel(v) || v} view={view}
+                queryKey={['gallery-shelf', scope, v, language]}
+                params={{ category: 'design', subcategory: v, language: language || undefined }}
+                onMore={() => openSub(v)} />
+            ))
+          )}
         </div>
+      ) : list.isPending ? (
+        <div className="mt-4"><TileSkeletons /></div>
       ) : items.length === 0 && !list.isError ? (
         <div className="mt-6">
           <EmptyState
@@ -211,11 +201,7 @@ export function TemplateGallery({ scope }: { scope: Scope }) {
         </div>
       ) : (
         <>
-          <ul className={`mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 transition-opacity ${list.isPlaceholderData ? 'opacity-60' : ''}`}>
-            {items.map((t) => (
-              <li key={t.id}><GalleryCard t={t} href={href(t.slug)} scope={scope} /></li>
-            ))}
-          </ul>
+          <TemplateCollection items={items} view={view} className={`mt-4 transition-opacity ${list.isPlaceholderData ? 'opacity-60' : ''}`} />
 
           {pages > 1 && (
             <nav className="mt-8 flex items-center justify-center gap-3" aria-label="পাতা">

@@ -25,12 +25,30 @@ import { usePricing, formatBdt } from '@/lib/pricing';
 import PricingNotice from '@/components/PricingNotice';
 import { useOrderStore } from '@/store/useOrderStore';
 import { ensureBrowserImage, isHeicFile, HEIC_ACCEPT } from '@/lib/heic';
+import { isWordFile, wordFileToPdf } from '@/lib/word';
 import { idempotencyHeaders, useOrderAttempt } from '@/lib/idempotency';
 import { trackEvent } from '@/lib/analytics';
 import { isBdPhone, normalizePhone } from '@/lib/phoneSearch';
 import { useJobStore } from '@/store/job.store';
+import { countSelectedPages, normalizePageRange } from '@/lib/pageRange';
+import { loadPrintPrefs, savePrintPrefs } from '@/lib/printPrefs';
 
-const ACCEPTED = ['.pdf', '.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif'];
+const ACCEPTED = ['.pdf', '.doc', '.docx', '.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif'];
+
+/** One order: up to this many files, 50 MB together (server limit). */
+const MAX_FILES = 10;
+const MAX_BYTES = 50 * 1024 * 1024;
+
+/** Page count of a file that is about to be printed; throws if unreadable. */
+async function readPages(f: File): Promise<{ pages: number; landscape: boolean }> {
+  if (!f.name.toLowerCase().endsWith('.pdf')) return { pages: 1, landscape: false };
+  const { PDFDocument } = await import('pdf-lib');
+  const pdfDoc = await PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true });
+  const first = pdfDoc.getPage(0);
+  const { width, height } = first.getSize();
+  const turned = first.getRotation().angle % 180 !== 0;
+  return { pages: pdfDoc.getPageCount(), landscape: turned ? height > width : width > height };
+}
 
 interface PaperSizeOption {
   id: string;
@@ -75,7 +93,10 @@ function UploadContent() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string | null>(null);
   const [isImage, setIsImage] = useState(false);
-  const [pageCount, setPageCount] = useState(0);
+  const [filePages, setFilePages] = useState(0);
+  // Further files for the same order, printed after the first one.
+  const [extras, setExtras] = useState<{ file: File; pages: number }[]>([]);
+  const [pageRange, setPageRange] = useState('');
 
   // Print Configuration States
   const [copyCount, setCopyCount] = useState(1);
@@ -90,11 +111,27 @@ function UploadContent() {
   const [dragging, setDragging] = useState(false);
   const [fileError, setFileError] = useState('');
   const [isParsing, setIsParsing] = useState(false);
-  const [converting, setConverting] = useState(false);
+  const [converting, setConverting] = useState<'photo' | 'word' | null>(null);
   const [uploading, setUploading] = useState(false);
   const attempt = useOrderAttempt();
   const [uploadError, setUploadError] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const addMoreRef = useRef<HTMLInputElement>(null);
+
+  // Start from what this phone chose last time.
+  useEffect(() => {
+    const last = loadPrintPrefs();
+    if (last.phone) setPhone((current) => current || last.phone || '');
+    if (last.isColor !== undefined) setIsColor(last.isColor);
+    if (last.isDuplex !== undefined) setIsDuplex(last.isDuplex);
+    if (last.paperSize) setPaperSize(last.paperSize);
+    if (last.fitMode) setFitMode(last.fitMode);
+  }, []);
+
+  // Pages can be picked from a single PDF; several files print in full.
+  const canPickPages = filePages > 1 && extras.length === 0;
+  const pickedPages = canPickPages ? countSelectedPages(pageRange, filePages) : filePages;
+  const pageCount = (pickedPages ?? 0) + extras.reduce((sum, x) => sum + x.pages, 0);
 
   // Pricing: server price table only — no hardcoded fallback rate.
   const { pricing, shop, loading: pricingLoading, error: pricingError, retry: retryPricing } = usePricing();
@@ -144,15 +181,15 @@ function UploadContent() {
   const total = activeRate === null ? null : pageCount * copyCount * activeRate;
 
   const processFile = useCallback(
-    async (f: File) => {
+    async (f: File): Promise<boolean> => {
       const rawExt = '.' + f.name.split('.').pop()?.toLowerCase();
       if (!ACCEPTED.includes(rawExt) && !isHeicFile(f)) {
         setFileError(`ফাইল ফরম্যাট গ্রহণযোগ্য নয়। গ্রহণযোগ্য: ${ACCEPTED.join(', ')}`);
-        return;
+        return false;
       }
       if (f.size > 50 * 1024 * 1024) {
         setFileError('ফাইল সাইজ ৫০ MB এর বেশি হতে পারবে না।');
-        return;
+        return false;
       }
 
       setFileError('');
@@ -160,20 +197,32 @@ function UploadContent() {
       // iPhone HEIC/HEIF: convert to JPEG in-browser before preview
       // and upload (backend/AI accept JPG/PNG only).
       let fileToUse = f;
-      if (isHeicFile(f)) {
-        setConverting(true);
+      if (isWordFile(f)) {
+        setConverting('word');
+        try {
+          fileToUse = await wordFileToPdf(f, deviceId);
+        } catch (err) {
+          setFileError(err instanceof Error ? err.message : 'Word ফাইলটি নেওয়া যায়নি। PDF হিসেবে দিন।');
+          setIsParsing(false);
+          setConverting(null);
+          return false;
+        }
+        setConverting(null);
+      } else if (isHeicFile(f)) {
+        setConverting('photo');
         try {
           fileToUse = await ensureBrowserImage(f);
         } catch (err) {
           setFileError(err instanceof Error ? err.message : 'HEIC ছবি রূপান্তর করা যায়নি।');
           setIsParsing(false);
-          setConverting(false);
-          return;
+          setConverting(null);
+          return false;
         }
-        setConverting(false);
+        setConverting(null);
       }
       const ext = '.' + fileToUse.name.split('.').pop()?.toLowerCase();
       setFile(fileToUse);
+      setPageRange('');
 
       if (previewUrl) {
         URL.revokeObjectURL(previewUrl);
@@ -202,28 +251,82 @@ function UploadContent() {
       }
 
       try {
-        if (ext === '.pdf') {
-          const { PDFDocument } = await import('pdf-lib');
-          const arrayBuffer = await fileToUse.arrayBuffer();
-          const pdfDoc = await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
-          setPageCount(pdfDoc.getPageCount());
-          const first = pdfDoc.getPage(0);
-          const { width, height } = first.getSize();
-          const turned = first.getRotation().angle % 180 !== 0;
-          if (turned ? height > width : width > height) setOrientation('LANDSCAPE');
-        } else {
-          setPageCount(1);
-        }
+        const { pages, landscape } = await readPages(fileToUse);
+        setFilePages(pages);
+        if (landscape) setOrientation('LANDSCAPE');
+        return true;
       } catch {
         setFileError('ফাইল পড়তে সমস্যা হয়েছে। অনুগ্রহ করে অন্য ফাইল দিয়ে চেষ্টা করুন।');
         setFile(null);
+        setFilePages(0);
         if (previewUrl) setPreviewUrl(null);
+        return false;
       } finally {
         setIsParsing(false);
       }
     },
-    [previewUrl, pdfPreviewUrl]
+    [previewUrl, pdfPreviewUrl, deviceId]
   );
+
+  /** Adds files after the ones already chosen, one by one. */
+  const addExtras = async (list: File[], already: number, alreadyBytes: number) => {
+    if (!list.length) return;
+    let room = MAX_FILES - already;
+    let bytes = alreadyBytes;
+    setIsParsing(true);
+    try {
+      for (const f of list) {
+        const ext = '.' + f.name.split('.').pop()?.toLowerCase();
+        if (!ACCEPTED.includes(ext) && !isHeicFile(f)) {
+          setFileError(`"${f.name}" নেওয়া যায়নি। গ্রহণযোগ্য: ${ACCEPTED.join(', ')}`);
+          continue;
+        }
+        if (room <= 0) {
+          setFileError(`এক অর্ডারে সর্বোচ্চ ${MAX_FILES}টি ফাইল দেওয়া যায়।`);
+          break;
+        }
+        let ready = f;
+        try {
+          if (isWordFile(f)) {
+            setConverting('word');
+            ready = await wordFileToPdf(f, deviceId);
+          } else if (isHeicFile(f)) {
+            setConverting('photo');
+            ready = await ensureBrowserImage(f);
+          }
+        } catch (err) {
+          setFileError(`"${f.name}": ${err instanceof Error ? err.message : 'নেওয়া যায়নি।'}`);
+          continue;
+        } finally {
+          setConverting(null);
+        }
+        try {
+          if (bytes + ready.size > MAX_BYTES) {
+            setFileError('সব ফাইল মিলিয়ে ৫০ MB এর বেশি হতে পারবে না।');
+            break;
+          }
+          const { pages } = await readPages(ready);
+          setExtras((current) => [...current, { file: ready, pages }]);
+          bytes += ready.size;
+          room -= 1;
+        } catch {
+          setFileError(`"${f.name}" পড়া যায়নি। অন্য ফাইল দিন।`);
+        }
+      }
+    } finally {
+      setIsParsing(false);
+    }
+  };
+
+  /** Files picked or dropped on the main box: the first one leads. */
+  const takeFiles = async (list: File[]) => {
+    if (!list.length) return;
+    const [first, ...rest] = list;
+    if (await processFile(first)) {
+      await addExtras(rest, 1 + extras.length,
+        first.size + extras.reduce((sum, x) => sum + x.file.size, 0));
+    }
+  };
 
   const onDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -233,14 +336,22 @@ function UploadContent() {
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setDragging(false);
-    const f = e.dataTransfer.files[0];
-    if (f) processFile(f);
+    void takeFiles(Array.from(e.dataTransfer.files));
   };
 
   const handleClearFile = (e: React.MouseEvent) => {
     e.stopPropagation();
+    setFileError('');
+    // The next file takes its place.
+    if (extras.length) {
+      const [next, ...rest] = extras;
+      setExtras(rest);
+      void processFile(next.file);
+      return;
+    }
     setFile(null);
-    setPageCount(0);
+    setFilePages(0);
+    setPageRange('');
     setIsImage(false);
     if (previewUrl) {
       URL.revokeObjectURL(previewUrl);
@@ -260,6 +371,10 @@ function UploadContent() {
       setFileError('অনুগ্রহ করে প্রিন্ট করার জন্য একটি ফাইল নির্বাচন করুন।');
       return;
     }
+    if (pickedPages === null) {
+      setShowMore(true);
+      return;
+    }
     if (pageCount === 0) {
       setFileError('ফাইল প্রসেসিং সম্পন্ন হওয়া পর্যন্ত অপেক্ষা করুন।');
       return;
@@ -269,6 +384,7 @@ function UploadContent() {
       return;
     }
     const userPhone = phone.trim() ? normalizePhone(phone) : '';
+    const pages = canPickPages ? normalizePageRange(pageRange) : '';
     if (!attempt.lock()) return; // double-tap guard
     setUploading(true);
     setUploadError('');
@@ -276,12 +392,15 @@ function UploadContent() {
       const clientRequestId = attempt.keyFor(JSON.stringify({
         kioskId: deviceId || store.kioskDeviceId || '',
         fileName: file.name, fileSize: file.size, fileModified: file.lastModified,
+        extras: extras.map((x) => [x.file.name, x.file.size, x.file.lastModified]), pages,
         copyCount, isColor: color, isDuplex: duplex, orientation,
         paperSize: selectedPaper.id, fitMode, userPhone,
       }));
       const fd = new FormData();
       fd.append('clientRequestId', clientRequestId);
       fd.append('file', file);
+      extras.forEach((x) => fd.append('files', x.file));
+      if (pages) fd.append('pages', pages);
       fd.append('kioskId', deviceId || store.kioskDeviceId || '');
       fd.append('copyCount', String(copyCount));
       fd.append('isColor', String(color));
@@ -293,13 +412,18 @@ function UploadContent() {
 
       const res = await apiClient.post('/v1/order/upload', fd, {
         headers: { 'Content-Type': 'multipart/form-data', ...idempotencyHeaders(clientRequestId) },
+        // Big files on a slow phone connection need longer than a normal call.
+        timeout: 180_000,
       });
       const order = res.data;
       attempt.rotate();
       trackEvent('order_created', { service: 'print' });
       if (userPhone) setCustomerPhone(userPhone);
+      savePrintPrefs({
+        phone: userPhone, isColor: color, isDuplex, paperSize: selectedPaper.id, fitMode,
+      });
       store.setOrderId(order.id);
-      store.setFileInfo(file.name, pageCount);
+      store.setFileInfo(order.fileName ?? file.name, pageCount);
       store.setSettings(copyCount, color, selectedPaper.id, fitMode);
       // Server-computed total wins over the displayed estimate.
       store.setTotalAmount(Number(order.totalAmount ?? total ?? 0));
@@ -363,11 +487,12 @@ function UploadContent() {
           <input
             ref={inputRef}
             type="file"
+            multiple
             className="hidden"
             accept={`${ACCEPTED.join(',')},${HEIC_ACCEPT}`}
             onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) processFile(f);
+              void takeFiles(Array.from(e.target.files ?? []));
+              e.target.value = '';
             }}
           />
 
@@ -375,7 +500,7 @@ function UploadContent() {
             <div className="flex flex-col items-center gap-3 py-4">
               <Loader2 className="animate-spin text-primary-dark" size={44} />
               <p className="font-semibold text-xs text-primary-dark">
-                {converting ? 'iPhone ছবি (HEIC) রূপান্তর হচ্ছে…' : 'ফাইল পড়া হচ্ছে...'}
+                {converting === 'word' ? 'Word ফাইল তৈরি হচ্ছে, একটু অপেক্ষা করুন…' : converting ? 'iPhone ছবি (HEIC) রূপান্তর হচ্ছে…' : 'ফাইল পড়া হচ্ছে...'}
               </p>
             </div>
           ) : file ? (
@@ -411,7 +536,7 @@ function UploadContent() {
                   {file.name}
                 </p>
                 <p className="text-xs font-bold text-text-dark/75">
-                  {(file.size / 1024 / 1024).toFixed(2)} MB • {pageCount} পৃষ্ঠা
+                  {(file.size / 1024 / 1024).toFixed(2)} MB • {filePages} পৃষ্ঠা
                 </p>
               </div>
 
@@ -433,7 +558,7 @@ function UploadContent() {
                 <UploadCloud size={38} />
               </div>
               <p className="text-sm font-bold text-text-dark/75">
-                PDF, JPG, PNG, WEBP, iPhone HEIC (সর্বোচ্চ 50MB)
+                PDF, Word, JPG, PNG, WEBP, iPhone HEIC (সর্বোচ্চ 50MB)
               </p>
               <button type="button" onClick={(e) => { e.stopPropagation(); inputRef.current?.click(); }} className="btn-primary mt-4">
                 ফাইল বেছে নিন
@@ -441,6 +566,51 @@ function UploadContent() {
             </div>
           )}
         </div>
+
+        {file && !isParsing && (
+          <div className="glass-card p-3 sm:p-4 space-y-2">
+            {extras.map((x, i) => (
+              <div key={`${x.file.name}-${i}`} className="flex items-center gap-3">
+                <FileText size={22} className="shrink-0 text-primary-dark" aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-text-dark">{x.file.name}</p>
+                  <p className="text-xs font-bold text-text-dark/75">{x.pages} পৃষ্ঠা</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setExtras((current) => current.filter((_, at) => at !== i))}
+                  aria-label={`${x.file.name} বাদ দিন`}
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-red-600 hover:bg-red-50"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+            ))}
+            {extras.length + 1 < MAX_FILES && (
+              <button
+                type="button"
+                onClick={() => addMoreRef.current?.click()}
+                className="btn-ghost flex min-h-12 w-full items-center justify-center gap-2"
+              >
+                <Plus size={18} /> আরও ফাইল যোগ করুন
+              </button>
+            )}
+            <input
+              ref={addMoreRef}
+              type="file"
+              multiple
+              className="hidden"
+              aria-label="আরও ফাইল"
+              accept={`${ACCEPTED.join(',')},${HEIC_ACCEPT}`}
+              onChange={(e) => {
+                setFileError('');
+                void addExtras(Array.from(e.target.files ?? []), 1 + extras.length,
+                  file.size + extras.reduce((sum, x) => sum + x.file.size, 0));
+                e.target.value = '';
+              }}
+            />
+          </div>
+        )}
 
         {fileError && (
           <div role="alert" className="flex items-center gap-2 text-red-700 bg-red-50 p-4 rounded-2xl border border-red-100 text-sm font-bold shadow-sm">
@@ -517,6 +687,7 @@ function UploadContent() {
               <span className="block text-sm font-semibold text-primary-dark">আরও অপশন</span>
               <span className="block text-xs font-bold text-text-dark/75">
                 {selectedPaper.id} • {orientation === 'PORTRAIT' ? 'লম্বালম্বি' : 'আড়াআড়ি'}
+                {canPickPages ? ` • ${pageRange.trim() ? `${pickedPages ?? '?'}টি পৃষ্ঠা` : 'সব পৃষ্ঠা'}` : ''}
                 {pageCount > 1 ? ` • ${duplex ? 'দুই পাশে' : 'এক পাশে'}` : ''}
               </span>
             </span>
@@ -529,6 +700,31 @@ function UploadContent() {
 
         {showMore && (
           <div id="more-options" className="space-y-6">
+        {canPickPages && (
+          <div className="glass-card p-4 sm:p-6 space-y-2">
+            <label htmlFor="page-range" className="text-sm font-semibold text-primary-dark">
+              কোন পৃষ্ঠা প্রিন্ট হবে
+            </label>
+            <input
+              id="page-range"
+              autoComplete="off"
+              placeholder={`সব (1-${filePages})`}
+              value={pageRange}
+              onChange={(e) => setPageRange(e.target.value)}
+              aria-invalid={pickedPages === null}
+              aria-describedby="page-range-hint"
+              className="input-field w-full"
+            />
+            <p
+              id="page-range-hint"
+              className={`text-xs font-bold ${pickedPages === null ? 'text-red-600' : 'text-text-dark/75'}`}
+            >
+              {pickedPages === null
+                ? `1 থেকে ${filePages} এর মধ্যে লিখুন, যেমন 1, ${filePages}`
+                : `যেমন 1, ${filePages}। খালি রাখলে সব পৃষ্ঠা।`}
+            </p>
+          </div>
+        )}
         {/* ── Paper Size Selection as Dropdown (Requested) ── */}
         <div className="glass-card p-4 sm:p-6 space-y-3">
           <h3 className="flex items-center gap-2 text-sm font-semibold text-primary-dark">
@@ -734,7 +930,7 @@ function UploadContent() {
           <button
             type="button"
             onClick={handleSubmit}
-            disabled={!file || uploading || pageCount === 0 || total === null}
+            disabled={!file || uploading || isParsing || pageCount === 0 || pickedPages === null || total === null}
             className="btn-primary mt-3 min-h-14 w-full text-lg"
           >
             {uploading ? (
@@ -756,7 +952,7 @@ function UploadContent() {
 
           {!uploading && (!file || pageCount === 0 || total === null) && (
             <p className="mt-3 text-center text-sm font-bold text-text-dark/75" aria-live="polite">
-              {!file ? 'আগে উপরে ফাইল বেছে নিন।' : pageCount === 0 ? 'ফাইলের পৃষ্ঠা পড়া যায়নি — অন্য ফাইল দিন, বা দোকানের সহায়তা নিন।' : pricingError ? 'সার্ভারের সঙ্গে যোগাযোগ হচ্ছে না — উপরে আবার চেষ্টা করুন।' : 'দাম লোড হলে পেমেন্ট করা যাবে।'}
+              {!file ? 'আগে উপরে ফাইল বেছে নিন।' : pickedPages === null ? 'আরও অপশনে পৃষ্ঠার নম্বর ঠিক করুন।' : pageCount === 0 ? 'ফাইলের পৃষ্ঠা পড়া যায়নি — অন্য ফাইল দিন, বা দোকানের সহায়তা নিন।' : pricingError ? 'সার্ভারের সঙ্গে যোগাযোগ হচ্ছে না — উপরে আবার চেষ্টা করুন।' : 'দাম লোড হলে পেমেন্ট করা যাবে।'}
             </p>
           )}
           {uploadError && (

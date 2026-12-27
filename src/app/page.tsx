@@ -15,6 +15,7 @@ import { useSiteConfig, type ServiceKey } from '@/lib/siteConfig';
 import TrustBadges from '@/components/TrustBadges';
 import { usePricing } from '@/lib/pricing';
 import { trackEvent } from '@/lib/analytics';
+import { loadPrintPrefs, savePrintPrefs, type PrintPrefs } from '@/lib/printPrefs';
 
 // Service list is shared with the drawer: src/lib/services.ts
 
@@ -86,6 +87,22 @@ function HomeBanner() {
   );
 }
 
+/** Opened without a QR code: offer the shop used last time. */
+function LastShop() {
+  const [last, setLast] = useState<PrintPrefs>({});
+  useEffect(() => setLast(loadPrintPrefs()), []);
+  if (!last.shopId) return null;
+  return (
+    <Link
+      href={`/?kiosk=${encodeURIComponent(last.shopId)}`}
+      className="btn-primary mb-5 flex min-h-14 w-full items-center justify-center gap-2"
+    >
+      <MapPin size={20} className="shrink-0" aria-hidden />
+      <span className="truncate">আগের দোকান: {last.shopName || last.shopId}</span>
+    </Link>
+  );
+}
+
 function LandingContent() {
   const searchParams = useSearchParams();
   const deviceId = searchParams.get('kiosk') || searchParams.get('deviceId');
@@ -107,6 +124,7 @@ function LandingContent() {
         setKiosk(res.data);
         setKioskId(res.data.id);
         setKioskDeviceId(res.data.deviceId);
+        savePrintPrefs({ shopId: res.data.deviceId, shopName: res.data.name });
       })
       .catch((err: Error & { status?: number }) => {
         setNotFound(err.status === 404);
@@ -129,6 +147,7 @@ function LandingContent() {
 
           <p className="mb-5 mt-1 text-sm font-medium text-text-dark/70">QR স্ক্যান করুন, অথবা সেবা বেছে নিন</p>
 
+          <LastShop />
           <HomeBanner />
           <TrustBadges showCash className="mb-5" />
 

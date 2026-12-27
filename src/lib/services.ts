@@ -82,7 +82,7 @@ export const SERVICES: ServiceItem[] = [
     href: '/upload',
     icon: Printer,
     title: 'ফাইল প্রিন্ট',
-    subtitle: 'PDF · ছবি',
+    subtitle: 'PDF · Word · ছবি',
     badge: 'সরাসরি আপলোড',
     color: 'bg-ink-100 text-ink-800',
     shadow: 'shadow-text-dark/25',

@@ -152,9 +152,13 @@ function TrackContent() {
     const backendMinutes =
       queue?.estMinutes ?? order.estimatedMinutes ?? order.etaMinutes;
     if (typeof backendMinutes === 'number' && Number.isFinite(backendMinutes) && backendMinutes >= 0) {
-      return backendMinutes <= 1
+      const wait = backendMinutes <= 1
         ? 'আনুমানিক ১ মিনিটের মধ্যেই তৈরি হবে'
         : `আনুমানিক ${Math.ceil(backendMinutes)} মিনিট লাগতে পারে`;
+      if (status !== 'QUEUED' || typeof queue?.jobsAhead !== 'number') return wait;
+      return queue.jobsAhead > 0
+        ? `আপনার আগে ${queue.jobsAhead}টি কাজ — ${wait}`
+        : `আপনিই পরের — ${wait}`;
     }
     const ahead =
       queue?.jobsAhead ??

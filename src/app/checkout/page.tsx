@@ -73,6 +73,21 @@ function CheckoutContent() {
 
   const alreadyPaid = order?.paymentStatus === 'COMPLETED';
 
+  // The shopkeeper ticks "money received" on the shop's PC: move this
+  // screen on by itself, so nobody pays twice at an "unpaid" message.
+  useEffect(() => {
+    if (!cashPending) return;
+    const timer = setInterval(() => {
+      if (document.hidden) return;
+      apiClient.get<Order>(`/v1/order/${encodeURIComponent(orderId)}`)
+        .then((res) => {
+          if (res.data?.paymentStatus === 'COMPLETED') router.replace(`/track?orderId=${encodeURIComponent(orderId)}`);
+        })
+        .catch(() => { /* offline: try again on the next turn */ });
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [cashPending, orderId, router]);
+
   const handlePay = async () => {
     if (!effectiveSelected || paying) return;
     if (!attempt.lock()) return; // double-tap guard (state lags a tick)

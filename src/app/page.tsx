@@ -12,6 +12,7 @@ import LoadingSpinner from '@/components/LoadingSpinner';
 import { useOrderStore } from '@/store/useOrderStore';
 import { SERVICES, serviceEnabled, SERVICE_FEATURE } from '@/lib/services';
 import { useSiteConfig, type ServiceKey } from '@/lib/siteConfig';
+import HowItWorks, { FirstVisitHelp } from '@/components/HowItWorks';
 import TrustBadges from '@/components/TrustBadges';
 import { usePricing } from '@/lib/pricing';
 import { trackEvent } from '@/lib/analytics';
@@ -143,16 +144,19 @@ function LandingContent() {
       >
         <div className="glass-card p-5 sm:p-8">
 
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">দোকানে সহজ প্রিন্ট</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">ফোন থেকে দিন, পাশের দোকানে প্রিন্ট নিন</h1>
 
-          <p className="mb-5 mt-1 text-sm font-medium text-text-dark/70">QR স্ক্যান করুন, অথবা সেবা বেছে নিন</p>
+          <p className="mb-5 mt-1 text-sm font-medium text-text-dark/70">দোকানের QR কোড স্ক্যান করুন, অথবা নিচ থেকে সেবা বেছে নিন।</p>
 
           <LastShop />
           <HomeBanner />
-          <TrustBadges showCash className="mb-5" />
-
-          {/* Service Grid without kiosk param */}
+          <HowItWorks />
           <ServiceGrid />
+          <TrustBadges showCash className="mt-5" />
+          <p className="mt-5 border-t border-ink-100 pt-4 text-sm font-medium">
+            আপনার প্রিন্টের দোকান আছে?{' '}
+            <Link href="/for-shops" className="inline-block py-2 font-bold text-primary-dark underline underline-offset-2">দোকানে চালু করুন</Link>
+          </p>
 
         </div>
       </motion.div>
@@ -230,6 +234,7 @@ function LandingContent() {
           </p>
         )}
         <HomeBanner />
+        <FirstVisitHelp />
         <TrustBadges showCash className="mb-5" />
 
         {/* Service Menu (admin-disabled services are hidden) */}

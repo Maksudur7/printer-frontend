@@ -47,8 +47,10 @@ export function RetentionTable() {
 
 /** Support contact from env only; renders nothing when unset, so a
  *  fake number can never appear. */
-export function SupportContact() {
+export function SupportContact({ forShops = false }: { forShops?: boolean }) {
   if (!env.SUPPORT_PHONE && !env.SUPPORT_EMAIL) {
+    // A shop owner has no counter to ask at.
+    if (forShops) return null;
     return (
       <p>
         সহায়তার জন্য যে দোকান থেকে প্রিন্ট করছেন, সেখানকার অপারেটরকে বলুন —
@@ -78,6 +80,10 @@ export function SupportContact() {
   );
 }
 
+/** Set to true once a lawyer has approved /terms, /privacy and /refund:
+ *  the "draft" notice on those pages goes away. */
+const LEGAL_REVIEWED = false;
+
 export function LegalSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-6">
@@ -105,8 +111,13 @@ export default function LegalPage({
       <BackLink href="/" />
       <h1 className="mt-4 text-3xl font-semibold">{title}</h1>
       <p className="mt-1 text-sm font-bold text-text-dark/75">
-        সর্বশেষ হালনাগাদ: ১৮ ডিসেম্বর ২০২৬
+        সর্বশেষ হালনাগাদ: ২৯ ডিসেম্বর ২০২৬
       </p>
+      {!LEGAL_REVIEWED && (
+        <p className="mt-3 rounded-lg bg-amber-100 p-3 text-sm font-semibold text-amber-900">
+          খসড়া: এই লেখা এখনো আইনজীবী যাচাই করেননি।
+        </p>
+      )}
       <div className="glass-card mt-5 p-5 sm:p-7">
         <p className="leading-relaxed">{intro}</p>
         {children}

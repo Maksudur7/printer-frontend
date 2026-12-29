@@ -18,6 +18,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: '/photo-studio', changeFrequency: 'weekly', priority: 0.8 },
     { path: '/design', changeFrequency: 'weekly', priority: 0.8 },
     { path: '/templates', changeFrequency: 'weekly', priority: 0.8 },
+    { path: '/for-shops', changeFrequency: 'monthly', priority: 0.8 },
+    { path: '/contact', changeFrequency: 'monthly', priority: 0.4 },
+    { path: '/refund', changeFrequency: 'monthly', priority: 0.3 },
     { path: '/terms', changeFrequency: 'monthly', priority: 0.3 },
     { path: '/privacy', changeFrequency: 'monthly', priority: 0.3 },
   ];

@@ -19,6 +19,10 @@ export const adminKeys = {
   cashPending: ['admin', 'cash-pending'] as const,
   jobs: (q: string, service: string) => ['admin', 'jobs', q, service] as const,
   dayEnd: (date: string, kioskId: string) => ['admin', 'day-end', date, kioskId] as const,
+  issues: ['admin', 'issues'] as const,
+  accounts: ['admin', 'shop-accounts'] as const,
+  leads: ['admin', 'shop-leads'] as const,
+  insights: ['admin', 'insights'] as const,
   users: ['admin', 'users'] as const,
   config: ['admin', 'config'] as const,
   backup: ['admin', 'backup'] as const,
@@ -63,6 +67,19 @@ export function useKioskFleet() {
         devices: Array.isArray(d.devices) ? d.devices : [],
       };
     },
+  });
+}
+
+/** Is the product working? The last 30 days over every shop. */
+export interface Insights {
+  days: number; created: number; paid: number; printed: number; stuck: number;
+  income: number; openIssues: number; issues: number; customers: number; returning: number;
+}
+
+export function useInsights() {
+  return useQuery({
+    queryKey: adminKeys.insights,
+    queryFn: async () => (await apiClient.get<Insights>('/v1/reports/insights?days=30')).data,
   });
 }
 

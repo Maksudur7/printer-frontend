@@ -29,6 +29,7 @@ import { suitImageUrl, suitTypeOf, useSuits } from '@/lib/suits';
 const PHOTO_TYPES = [
   { preset: 'passport', label: 'পাসপোর্ট', spec: '৩৫×৪৫ মিমি', w: 413, h: 531, photoType: 'single' },
   { preset: 'nid', label: 'NID / ই-পাসপোর্ট', spec: '৪০×৫০ মিমি', w: 472, h: 591, photoType: 'single' },
+  { preset: 'bd_passport_45x55', label: 'বাংলাদেশি পাসপোর্ট ফর্ম', spec: '৪৫×৫৫ মিমি', w: 531, h: 650, photoType: 'single' },
   { preset: 'stamp', label: 'স্ট্যাম্প', spec: '১৫×১৮ মিমি', w: 177, h: 213, photoType: 'single' },
   { preset: 'job', label: 'চাকরি / CV', spec: '৩৫×৪৫ মিমি', w: 413, h: 531, photoType: 'single' },
   { preset: 'us_visa', label: 'US ভিসা', spec: '৫১×৫১ মিমি', w: 602, h: 602, photoType: 'single' },
@@ -455,7 +456,7 @@ function PhotoStudioContent() {
                 </OptionTile>
               ))}
             </div>
-            {suit !== 'none' && ['passport', 'nid', 'us_visa'].includes(type.preset) && (
+            {suit !== 'none' && ['passport', 'nid', 'bd_passport_45x55', 'us_visa'].includes(type.preset) && (
               <div className="mt-3">
                 <Alert tone="warning">সরকারি ছবিতে পোশাক বদলানো গ্রহণযোগ্য নাও হতে পারে — নিশ্চিত হয়ে নিন।</Alert>
               </div>

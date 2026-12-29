@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import type { Order, PrintStatus } from '@/lib/types';
+import ReportProblem from '@/components/ReportProblem';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { useOrderStore } from '@/store/useOrderStore';
 import { env } from '@/lib/env';
@@ -305,6 +306,10 @@ function TrackContent() {
           >
             পেমেন্ট করুন
           </button>
+        )}
+
+        {order && (
+          <ReportProblem orderId={orderId} paid={order.paymentStatus === 'COMPLETED' || order.paymentStatus === 'REFUNDED'} />
         )}
 
         {/* Polling Indicator */}

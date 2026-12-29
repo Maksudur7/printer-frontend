@@ -70,7 +70,10 @@ export default function Footer() {
           <p className="text-xs font-semibold text-white/85">
             © {new Date().getFullYear()} SmartPrint
           </p>
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 sm:gap-x-6">
+            <Link href="/for-shops" className="flex min-h-12 items-center px-2 text-sm font-bold text-white/90 underline-offset-4 hover:underline">দোকানদারদের জন্য</Link>
+            <Link href="/contact" className="flex min-h-12 items-center px-2 text-sm font-bold text-white/90 underline-offset-4 hover:underline">যোগাযোগ</Link>
+            <Link href="/refund" className="flex min-h-12 items-center px-2 text-sm font-bold text-white/90 underline-offset-4 hover:underline">টাকা ফেরত</Link>
             <Link href="/terms" className="flex min-h-12 items-center px-2 text-sm font-bold text-white/90 underline-offset-4 hover:underline">শর্তাবলি</Link>
             <Link href="/privacy" className="flex min-h-12 items-center px-2 text-sm font-bold text-white/90 underline-offset-4 hover:underline">গোপনীয়তা</Link>
             <Link href="/admin/login" className="flex min-h-12 items-center px-2 text-sm font-bold text-white/90 underline-offset-4 hover:underline">অ্যাডমিন লগইন</Link>

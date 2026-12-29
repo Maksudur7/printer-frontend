@@ -27,6 +27,7 @@ export type FunnelEvent =
   | 'payment_success'
   | 'payment_fail'
   | 'print_track'
+  | 'shop_lead'
   | 'design_download';
 
 const BLOCKED_KEY = /phone|name|email|file|token|order|kiosk|address|nid|password|secret/i;

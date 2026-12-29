@@ -8,7 +8,8 @@ import {
   AdminPage, Badge, Card, Empty, PageSkeleton, QueryError, RefreshButton, StatCard, Table, td, taka,
 } from '@/components/admin/kit';
 import {
-  EMPTY_REVIEW_QUEUE, KIOSK_STATUS, adminKeys, fetchReviewQueue, useCachedQuery, useKioskFleet,
+  EMPTY_REVIEW_QUEUE, KIOSK_STATUS, adminKeys, fetchReviewQueue, useCachedQuery, useInsights, useKioskFleet,
+  type Insights,
 } from '@/lib/adminApi';
 
 function Level({ value }: { value: number | null }) {
@@ -25,6 +26,31 @@ function Level({ value }: { value: number | null }) {
   );
 }
 
+const percent = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : '—');
+
+function LastMonth({ data: d }: { data: Insights }) {
+  const rows = [
+    { label: 'অর্ডার এসেছে', value: d.created, hint: `${percent(d.paid, d.created)} টাকা দিয়েছে` },
+    { label: 'টাকা দেওয়া অর্ডার', value: d.paid, hint: `${taka(d.income)} আয়` },
+    { label: 'প্রিন্ট হয়েছে', value: d.printed, hint: `টাকা দেওয়াদের ${percent(d.printed, d.paid)}` },
+    { label: 'টাকা দিয়েও আটকে', value: d.stuck, hint: d.stuck ? 'দোকানে ফোন করুন' : 'কেউ আটকে নেই', bad: d.stuck > 0 },
+    { label: 'আবার এসেছেন', value: d.returning, hint: `নম্বর দেওয়া ${d.customers} জনের ${percent(d.returning, d.customers)}` },
+  ];
+  return (
+    <Card title="গত ৩০ দিন" description="কতজন অর্ডার করে, টাকা দেয়, প্রিন্ট পায় আর ফিরে আসে" padded={false}>
+      <dl className="grid grid-cols-2 gap-px bg-ink-100 md:grid-cols-5">
+        {rows.map((r) => (
+          <div key={r.label} className="bg-white p-5 last:col-span-2 md:last:col-span-1">
+            <dt className="text-sm text-ink-500">{r.label}</dt>
+            <dd className={`mt-1 text-2xl font-bold tabular-nums ${r.bad ? 'text-red-700' : ''}`}>{r.value}</dd>
+            <dd className="mt-1 text-xs text-ink-500">{r.hint}</dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
+  );
+}
+
 const QUICK = [
   { href: '/admin/review', icon: ShieldCheck, title: 'ছবি যাচাই', body: 'AI-র অনিশ্চিত ছবি অনুমোদন করুন' },
   { href: '/admin/cash', icon: Banknote, title: 'নগদ বাকি', body: 'কোন দোকানে কোন অর্ডারের টাকা বাকি' },
@@ -34,6 +60,8 @@ const QUICK = [
 export default function AdminDashboardPage() {
   const { data, error, isPending, isFetching, refetch } = useKioskFleet();
   const { data: review } = useCachedQuery(adminKeys.review, fetchReviewQueue, EMPTY_REVIEW_QUEUE);
+
+  const insights = useInsights();
 
   if (isPending) return <PageSkeleton />;
 
@@ -56,6 +84,13 @@ export default function AdminDashboardPage() {
         </Link>
       )}
 
+      {insights.data && insights.data.openIssues > 0 && (
+        <Link href="/admin/issues" className="flex items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 font-semibold text-amber-900">
+          <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden />
+          {insights.data.openIssues} জন গ্রাহকের সমস্যার উত্তর বাকি। এখানে দেখুন।
+        </Link>
+      )}
+
       {data && (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -75,6 +110,9 @@ export default function AdminDashboardPage() {
               hint={data.errorCount > 0 ? 'কাগজ/কালি শেষ বা মেশিনে ত্রুটি' : 'সব ঠিক আছে'}
             />
           </div>
+
+          {insights.data && <LastMonth data={insights.data} />}
+          {insights.error && <QueryError error={insights.error} onRetry={() => insights.refetch()} />}
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <Card

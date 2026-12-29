@@ -31,7 +31,7 @@ export function rememberOrderKey(data: unknown): void {
 
 /** The key for the order a request is about, if this browser placed it. */
 export function orderKeyFor(url = '', body?: unknown): string | undefined {
-  const inPath = url.match(/\/v1\/(?:order|jobs\/queue|payments\/init)\/([^/?]+)/)?.[1];
+  const inPath = url.match(/\/v1\/(?:order|jobs\/queue|payments\/init|issues\/order)\/([^/?]+)/)?.[1];
   const orderId = inPath
     ? decodeURIComponent(inPath)
     : (body as { orderId?: string } | undefined)?.orderId;

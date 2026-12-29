@@ -13,6 +13,7 @@ import ReviewTouchUp, { touchUpSource } from '@/components/admin/ReviewTouchUp';
 const PRESET_LABELS: Record<string, string> = {
   passport: 'পাসপোর্ট',
   nid: 'NID / ই-পাসপোর্ট',
+  bd_passport_45x55: 'বাংলাদেশি পাসপোর্ট ফর্ম (৪৫×৫৫)',
   stamp: 'স্ট্যাম্প',
   job: 'চাকরি / CV',
   us_visa: 'US ভিসা',

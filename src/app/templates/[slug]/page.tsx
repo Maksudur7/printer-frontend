@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Loader2, Printer } from 'lucide-react';
+import { Camera, Loader2, Printer, X } from 'lucide-react';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import PricingNotice from '@/components/PricingNotice';
 import TemplatePreview, {
@@ -21,12 +21,14 @@ import {
   templateUnitPrice,
   type Template,
   type TemplateField,
+  uploadTemplatePhoto,
   friendlyTemplateError,
 } from '@/lib/templates';
 import { useJobStore } from '@/store/job.store';
 import { isBdPhone, normalizePhone } from '@/lib/phoneSearch';
 import { useOrderAttempt } from '@/lib/idempotency';
 import { trackEvent } from '@/lib/analytics';
+import { ensureBrowserImage, HEIC_ACCEPT, isHeicFile, isPhotoFile } from '@/lib/heic';
 
 /**
  * Use one template: dynamic form from `fields`, live preview at the
@@ -67,6 +69,11 @@ function TemplateUseContent() {
 
   const [values, setValues] = useState<Record<string, string>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  // The preview shows the customer's own file (url); the order names the
+  // server's copy (stored), which is missing until the upload is done.
+  const [photos, setPhotos] = useState<Record<string, { url: string; stored?: string }>>({});
+  const valueOf = (f: TemplateField) =>
+    (f.type === 'image' ? photos[f.key]?.stored ?? '' : values[f.key] ?? '').trim();
   const [copyCount, setCopyCount] = useState(1);
   // Designs are drawn in colour, so they start on colour; documents on B&W.
   const [colorChoice, setIsColor] = useState<boolean | null>(null);
@@ -106,16 +113,41 @@ function TemplateUseContent() {
     return Object.fromEntries(
       template.fields.map((f) => [
         f.key,
-        values[f.key]?.trim() ? values[f.key] : BLANK,
+        f.type === 'image' ? photos[f.key]?.url ?? ''
+          : values[f.key]?.trim() ? values[f.key] : BLANK,
       ]),
     );
-  }, [template, values]);
+  }, [template, values, photos]);
+
+  const removePhoto = (key: string) => {
+    if (photos[key]) URL.revokeObjectURL(photos[key].url);
+    setPhotos((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => k !== key)));
+  };
+  const pickPhoto = async (key: string, picked: File | undefined) => {
+    if (!picked) return;
+    const problem = (text: string) => setFieldErrors((prev) => ({ ...prev, [key]: text }));
+    if (!isPhotoFile(picked)) return problem('ছবির ফাইল দিন (JPG, PNG বা iPhone HEIC)।');
+    if (picked.size > 15 * 1024 * 1024) return problem('ছবি ১৫ MB-এর বেশি হতে পারবে না।');
+    problem('');
+    try {
+      const file = isHeicFile(picked) ? await ensureBrowserImage(picked) : picked;
+      const url = URL.createObjectURL(file);
+      removePhoto(key);
+      setPhotos((prev) => ({ ...prev, [key]: { url } }));
+      const { key: stored } = await uploadTemplatePhoto(file);
+      // Unless it was removed or replaced meanwhile.
+      setPhotos((prev) => (prev[key]?.url === url ? { ...prev, [key]: { url, stored } } : prev));
+    } catch {
+      removePhoto(key);
+      problem('ছবি দেওয়া যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
+    }
+  };
 
   const validate = (): boolean => {
     if (!template) return false;
     const errors: Record<string, string> = {};
     for (const f of template.fields) {
-      const v = (values[f.key] ?? '').trim();
+      const v = valueOf(f);
       if (f.required && !v) {
         errors[f.key] = 'এই ঘরটি পূরণ করা আবশ্যক।';
       } else if (v && f.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
@@ -157,6 +189,10 @@ function TemplateUseContent() {
       setOrderError('টোকেন ও রিপ্রিন্টের জন্য সঠিক মোবাইল নম্বর দিন (01 দিয়ে শুরু, +880-ও চলবে)।');
       return;
     }
+    if (Object.values(photos).some((p) => !p.stored)) {
+      setOrderError('ছবি এখনো যাচ্ছে। কয়েক সেকেন্ড পর আবার চাপুন।');
+      return;
+    }
     if (!attempt.lock()) return; // double-tap guard
     const phone = normalizePhone(orderPhone);
     setSubmitting(true);
@@ -173,7 +209,7 @@ function TemplateUseContent() {
       // Tel field values go to the backend/print in canonical form.
       const orderValues = Object.fromEntries(
         template.fields.map((f) => {
-          const v = (values[f.key] ?? '').trim();
+          const v = valueOf(f);
           return [f.key, f.type === 'tel' && isBdPhone(v) ? normalizePhone(v) : v];
         }),
       );
@@ -292,7 +328,25 @@ function TemplateUseContent() {
           {f.label}
           {f.required && <span className="text-red-700"> *</span>}
         </label>
-        {f.type === 'checkbox' ? (
+        {f.type === 'image' ? (
+          <div className="flex items-center gap-3">
+            {photos[f.key] && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={photos[f.key].url} alt="আপনার দেওয়া ছবি" className="h-20 w-16 shrink-0 rounded-lg object-cover ring-1 ring-ink-200" />
+            )}
+            <label className="btn-ghost min-h-12 flex-1 cursor-pointer focus-within:ring-2 focus-within:ring-primary">
+              <input id={id} type="file" accept={`image/*,${HEIC_ACCEPT}`} className="sr-only"
+                onChange={(e) => { void pickPhoto(f.key, e.target.files?.[0]); e.target.value = ''; }} />
+              {photos[f.key] && !photos[f.key].stored ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Camera className="h-5 w-5" aria-hidden />}
+              {photos[f.key] && !photos[f.key].stored ? 'ছবি যাচ্ছে…' : photos[f.key] ? 'ছবি বদলান' : 'ছবি দিন'}
+            </label>
+            {photos[f.key] && (
+              <button type="button" onClick={() => removePhoto(f.key)} aria-label="ছবি বাদ দিন" className="btn-ghost min-h-12 shrink-0 px-3">
+                <X className="h-5 w-5" aria-hidden />
+              </button>
+            )}
+          </div>
+        ) : f.type === 'checkbox' ? (
           <label className="flex min-h-12 items-center gap-2 font-bold">
             <input
               id={id}
@@ -342,7 +396,6 @@ function TemplateUseContent() {
       <div className="mb-6 mt-4 text-center">
         <div className="mb-2 flex flex-wrap justify-center gap-1.5">
           <span className="badge">{categoryLabel(template.category)}</span>
-          {template.subcategory && <span className="badge">{template.subcategory}</span>}
           <span className="badge">{languageLabel(template.language)}</span>
           <span className="badge">
             {template.paper}

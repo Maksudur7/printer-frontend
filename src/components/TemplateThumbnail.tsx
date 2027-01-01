@@ -94,7 +94,7 @@ export function useTemplatePreview(template: Template, admin: boolean, enabled: 
       Object.fromEntries(
         (full?.fields ?? []).map((f) => [
           f.key,
-          f.type === 'image' ? '' : f.type === 'style' ? (f.placeholder ?? '') : f.placeholder?.trim() || f.label || f.key,
+          f.type === 'image' ? '' : f.type === 'style' ? (f.placeholder ?? '') : f.defaultValue?.trim() || f.placeholder?.trim() || f.label || f.key,
         ]),
       ),
     [full],

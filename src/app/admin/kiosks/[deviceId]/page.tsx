@@ -2,7 +2,7 @@
 
 import { use, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Activity, Check, History, Lock, LockOpen, Printer, Star, Percent } from 'lucide-react';
+import { Activity, Check, History, KeyRound, Lock, LockOpen, Printer, Star, Percent } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import { toast } from '@/lib/toast';
 import { serviceLabel } from '@/lib/serviceLabels';
@@ -18,6 +18,8 @@ import {
   asRecord, formatWhen, normalizeFeatureUse, pickNum, pickStr, unwrap,
   type FeatureUse,
 } from '@/lib/shopUsage';
+import { ConfirmDialog } from '@/components/admin/Modal';
+import { ShopKeyDialog, type ShopKey } from '@/components/admin/ShopKeyDialog';
 import ShopSettingsPanel, { type ShopPriceOverrides } from '@/components/admin/ShopSettingsPanel';
 
 /**
@@ -309,6 +311,61 @@ function CommissionEditor({ deviceId, name }: { deviceId: string; name: string }
   );
 }
 
+/** Name and address as customers see them, and the secret the shop PC logs in with. */
+function ShopIdentity({ deviceId, name, location }: { deviceId: string; name: string; location: string }) {
+  const invalidate = useInvalidate();
+  const [draft, setDraft] = useState({ name, location });
+  const [asking, setAsking] = useState(false);
+  const [newKey, setNewKey] = useState<ShopKey | null>(null);
+  const save = useMutation({
+    mutationFn: () => apiClient.patch(`/v1/kiosk/admin/update/${encodeURIComponent(deviceId)}`, draft),
+    onSuccess: async () => {
+      toast.success('দোকানের তথ্য সংরক্ষিত হয়েছে');
+      await invalidate(adminKeys.fleet, adminKeys.kiosk(deviceId));
+    },
+  });
+  const renew = useMutation({
+    mutationFn: () => apiClient.post<ShopKey>(`/v1/kiosk/admin/rotate-secret/${encodeURIComponent(deviceId)}`),
+    onSuccess: ({ data }) => setNewKey(data),
+    onSettled: () => setAsking(false),
+  });
+  const changed = draft.name.trim() !== name || draft.location.trim() !== location;
+  return (
+    <div className="space-y-5">
+      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+        {([['name', 'দোকানের নাম'], ['location', 'ঠিকানা']] as const).map(([k, label]) => (
+          <div key={k}>
+            <label htmlFor={`shop-${k}`} className={field.label}>{label}</label>
+            <input id={`shop-${k}`} required={k === 'name'} maxLength={200} value={draft[k]}
+              onChange={(e) => setDraft((d) => ({ ...d, [k]: e.target.value }))} className={field.input} />
+          </div>
+        ))}
+        <button type="submit" className={btn.primary} disabled={!changed || !draft.name.trim() || save.isPending}>
+          {save.isPending ? 'সংরক্ষণ…' : 'সংরক্ষণ'}
+        </button>
+      </form>
+      <div className="border-t border-ink-100 pt-5">
+        <p className={field.label}>কিয়স্ক সিক্রেট</p>
+        <p className="mb-3 text-sm leading-6 text-ink-500">এটি দিয়েই দোকানের PC সার্ভারে ঢোকে। হারিয়ে গেলে বা অন্য কেউ জেনে গেলে নতুন বানান।</p>
+        <button type="button" className={btn.secondary} onClick={() => setAsking(true)}>
+          <KeyRound className="h-4 w-4" aria-hidden /> নতুন সিক্রেট বানান
+        </button>
+      </div>
+      <ConfirmDialog
+        open={asking}
+        onClose={() => setAsking(false)}
+        onConfirm={() => renew.mutate()}
+        busy={renew.isPending}
+        danger
+        title="নতুন সিক্রেট বানাবেন?"
+        confirmLabel="নতুন বানান"
+        body="পুরনো সিক্রেট সঙ্গে সঙ্গে বাতিল হবে। দোকানের PC-তে নতুনটি না বসানো পর্যন্ত প্রিন্ট বন্ধ থাকবে।"
+      />
+      <ShopKeyDialog shop={newKey} onClose={() => setNewKey(null)} />
+    </div>
+  );
+}
+
 export default function KioskDetailPage({
   params,
 }: {
@@ -504,6 +561,10 @@ export default function KioskDetailPage({
               />
             </div>
           </div>
+        </Card>
+
+        <Card title="দোকানের তথ্য ও PC-র সংযোগ">
+          <ShopIdentity key={`${detail.name}|${detail.location ?? ''}`} deviceId={deviceId} name={detail.name} location={detail.location ?? ''} />
         </Card>
 
         <div className="space-y-6">

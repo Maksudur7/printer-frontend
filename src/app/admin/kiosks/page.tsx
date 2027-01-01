@@ -11,6 +11,7 @@ import {
   AdminPage, Badge, btn, Card, Empty, field, PageSkeleton, QueryError, RefreshButton, Table, td,
 } from '@/components/admin/kit';
 import { ConfirmDialog, Modal } from '@/components/admin/Modal';
+import { ShopKeyDialog, type ShopKey } from '@/components/admin/ShopKeyDialog';
 
 function pct(v: unknown) {
   if (v == null) return <span className="text-ink-400">—</span>;
@@ -37,11 +38,13 @@ export default function KiosksPage() {
   const [registerOpen, setRegisterOpen] = useState(false);
   const [form, setForm] = useState({ name: '', deviceId: '', location: '' });
   const [toDelete, setToDelete] = useState<FleetKiosk | null>(null);
+  const [newKey, setNewKey] = useState<ShopKey | null>(null);
 
   const register = useMutation({
-    mutationFn: () => apiClient.post('/v1/kiosk/register', form),
-    onSuccess: async () => {
+    mutationFn: () => apiClient.post<ShopKey>('/v1/kiosk/register', form),
+    onSuccess: async ({ data }) => {
       toast.success('নতুন দোকান যোগ হয়েছে', form.name);
+      setNewKey(data);
       setRegisterOpen(false);
       setForm({ name: '', deviceId: '', location: '' });
       await invalidate(adminKeys.fleet);
@@ -203,6 +206,8 @@ export default function KiosksPage() {
           ))}
         </form>
       </Modal>
+
+      <ShopKeyDialog shop={newKey} onClose={() => setNewKey(null)} />
 
       <ConfirmDialog
         open={!!toDelete}

@@ -6,7 +6,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { Shirt,
   LayoutDashboard, Printer, Users, Settings, LogOut, Menu, X, Database,
   ShieldCheck, Banknote, History, Calculator, Activity, ScrollText,
-  Palette, FileText, MessageSquareWarning, Undo2, Store, Wallet, type LucideIcon,
+  Palette, FileText, MessageSquareWarning, Undo2, UserSearch, Store, Wallet, type LucideIcon,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { logoutFromServer } from '@/lib/authActions';
@@ -30,6 +30,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { icon: MessageSquareWarning, label: 'গ্রাহকের সমস্যা', href: '/admin/issues' },
       { icon: Undo2, label: 'টাকা ফেরত', href: '/admin/refunds' },
       { icon: History, label: 'কাজের ইতিহাস', href: '/admin/jobs' },
+      { icon: UserSearch, label: 'গ্রাহকের তথ্য', href: '/admin/customers' },
       { icon: Calculator, label: 'দিনের হিসাব', href: '/admin/reports' },
       { icon: Wallet, label: 'কমিশন ও দেনা-পাওনা', href: '/admin/accounts' },
       { icon: Store, label: 'নতুন দোকানের আবেদন', href: '/admin/leads' },

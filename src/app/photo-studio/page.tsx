@@ -3,15 +3,15 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Camera, Check, Minus, Plus, Sparkles, Upload } from 'lucide-react';
+import { Camera, Check, Minus, Plus, RotateCcw, Upload } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
-import { aiErrorMessage } from '@/lib/aiError';
+import { usePhotoPreview } from '@/lib/usePhotoPreview';
 import { useJobStore } from '@/store/job.store';
 import TokenSuccessScreen from '@/components/TokenSuccessScreen';
 import StudioWorkspace from '@/components/studio/StudioWorkspace';
 import TouchUpModal from '@/components/studio/TouchUpModal';
 import FacePicker from '@/components/studio/FacePicker';
-import { cropPhoto, turnPhoto, personRect, type FaceBox } from '@/lib/cropFace';
+import { cropPhoto, turnPhoto, personRect } from '@/lib/cropFace';
 import { usePricing, formatBdt } from '@/lib/pricing';
 import PricingNotice from '@/components/PricingNotice';
 import TrustBadges from '@/components/TrustBadges';
@@ -56,26 +56,12 @@ const BG_THEMES = [
   { id: 'vignette', label: 'ভিনিয়েট' },
 ];
 
+/** Ordinary photos are done by then; harder ones take about a minute. */
+const SLOW_AFTER_SECONDS = 15;
+
 /** Keep the photo's own background. Not for ID photos, which need a plain one. */
 const ORIGINAL_THEME = { id: 'original', label: 'আসল ব্যাকগ্রাউন্ড' };
 const ORIGINAL_THEME_PRESETS = new Set(['4r', 'family_4r', 'frame_8x10']);
-
-interface AiResult {
-  image_base64: string;
-  /** The group fits the paper better sideways, so the preview is turned. */
-  turned?: boolean;
-  foreground_rgba_base64?: string;
-  backdrop_base64?: string;
-  original_crop_base64?: string | null;
-  needs_review?: boolean;
-  review_reasons?: string[];
-  warnings?: string[];
-  faces?: FaceBox[];
-  removed_area_pct?: number;
-  removed_max_component_px?: number;
-  width?: number;
-  height?: number;
-}
 
 const asDataUrl = (blob: Blob) => new Promise<string>((resolve, reject) => {
   const reader = new FileReader();
@@ -111,12 +97,8 @@ function PhotoStudioContent() {
   const [copies, setCopies] = useState(1);
   const [phone, setPhone] = useState(customerPhone || '');
   const [name, setName] = useState('');
-  const [ai, setAi] = useState<AiResult | null>(null);
-  const [editedBlob, setEditedBlob] = useState<Blob | null>(null);
   const [showTouchUp, setShowTouchUp] = useState(false);
-  const [processing, setProcessing] = useState(false);
   const [converting, setConverting] = useState(false);
-  const [progress, setProgress] = useState(0);
   const [compare, setCompare] = useState(50);
   const [submitting, setSubmitting] = useState(false);
   const attempt = useOrderAttempt();
@@ -141,6 +123,14 @@ function PhotoStudioContent() {
     { id: 'none', label: 'নিজের পোশাক', image: '' },
     ...uploadedSuits.map((s) => ({ id: suitTypeOf(s.id), label: s.name, image: suitImageUrl(s.id) })),
   ];
+  const preview = usePhotoPreview(file, {
+    preset: type.preset, photoType: type.photoType, theme, bgColor,
+    suit: isFamily || !suitEnabled || keepsBackground ? 'none' : suit,
+    width: type.w, height: type.h, final: keepsBackground,
+  });
+  const { ai, finished: editedBlob } = preview;
+  // Quick once the person is cut out; never claims to be done before it is.
+  const progress = Math.round(97 * (1 - Math.exp(-(preview.seconds + 0.5) / (ai ? 2 : 9))));
   const presetPrice = pricing?.photo.presets[type.preset]?.unitPrice ?? null;
   const photoTotal = presetPrice === null ? null : presetPrice * copies;
 
@@ -196,51 +186,7 @@ function PhotoStudioContent() {
     setFile(fileToUse);
     setGroupFile(null);
     setOriginalUrl(URL.createObjectURL(fileToUse));
-    setAi(null);
-    setEditedBlob(null);
     setError('');
-  };
-
-  const processPhoto = async (source: File | null = file) => {
-    if (!source) return;
-    setProcessing(true);
-    setProgress(8);
-    setError('');
-    const timer = setInterval(() => setProgress((v) => v + (97 - v) * 0.04), 1200);
-    try {
-      const form = new FormData();
-      form.append('file', source);
-      form.append('preset', type.preset);
-      form.append('photo_type', type.photoType);
-      form.append('backdrop_style', theme);
-      form.append('bg_color_hex', bgColor);
-      form.append('suit_type', isFamily || !suitEnabled || keepsBackground ? 'none' : suit);
-      form.append('copies', String(copies));
-      form.append('paper', 'auto');
-      form.append('target_width_px', String(type.w));
-      form.append('target_height_px', String(type.h));
-      form.append('auto_retouch', 'true');
-      form.append('response_format', 'json');
-      const res = await apiClient.post<AiResult>('/v1/photo-studio/ai-process', form, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-        timeout: 240000,
-      });
-      if (!res.data?.image_base64) {
-        setError(aiErrorMessage(res.status));
-        return;
-      }
-      // With its own background kept, the preview is already the final print.
-      const finished = theme === ORIGINAL_THEME.id
-        ? await (await fetch(res.data.image_base64)).blob() : null;
-      setAi(res.data);
-      setEditedBlob(finished);
-    } catch (err) {
-      setError(aiErrorMessage((err as { status?: number }).status));
-    } finally {
-      clearInterval(timer);
-      setProgress(100);
-      setProcessing(false);
-    }
   };
 
   // An ID photo is of one person: crop to the chosen one and run again. The
@@ -258,9 +204,6 @@ function PhotoStudioContent() {
     setFile(person);
     setGroupFile(file);
     setOriginalUrl(URL.createObjectURL(person));
-    setAi(null);
-    setEditedBlob(null);
-    await processPhoto(person);
   };
 
   // Family prints and prints with their own background need everybody again.
@@ -272,7 +215,7 @@ function PhotoStudioContent() {
   };
 
   const submitOrder = async () => {
-    if (!file || !ai) return;
+    if (!file || !ai || !preview.ready) return;
     if (!kioskId) {
       setError('দোকানের QR কোড স্ক্যান করে আসুন — কোন দোকানে প্রিন্ট হবে তা জানা দরকার।');
       return;
@@ -358,15 +301,35 @@ function PhotoStudioContent() {
 
   const phoneOk = isBdPhone(phone);
   // The picked person's crop still shows neighbours, so ask only once.
-  const needsFaceChoice = !isFamily && !keepsBackground && !groupFile && (ai?.faces?.length ?? 0) > 1;
+  const needsFaceChoice = preview.ready && !isFamily && !keepsBackground && !groupFile && (ai?.faces?.length ?? 0) > 1;
   // "More than one face" is settled once the customer has picked the person.
   const reviewReasons = (ai?.review_reasons ?? [])
     .filter((reason) => !(groupFile && reason === 'multiple_faces_single_mode'));
   const needsReview = !!ai?.needs_review && (reviewReasons.length > 0 || !ai.review_reasons?.length);
-  const orderDisabledReason = needsFaceChoice
+  const orderDisabledReason = !preview.ready
+    ? (preview.error ? 'ছবি তৈরি হয়নি। «আবার চেষ্টা করুন» চাপুন।' : 'ছবি তৈরি হচ্ছে, একটু অপেক্ষা করুন।')
+    : needsFaceChoice
     ? 'ছবিতে একাধিক মানুষ — আগে উপরে একজনকে বেছে নিন।'
     : !phone.trim() ? 'অর্ডার করতে আপনার মোবাইল নম্বর লিখুন।'
     : !phoneOk ? 'সঠিক মোবাইল নম্বর দিন (01 দিয়ে শুরু, +880-ও চলবে)' : '';
+
+  // Next to the photo the first time, next to the result after that.
+  const status = preview.making ? (
+    <div className="mt-3">
+      <div role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="ছবি তৈরির অগ্রগতি">
+        <div className="h-3 overflow-hidden rounded-full bg-[#f6f7f4]"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${progress}%` }} /></div>
+      </div>
+      <p className="mt-2 font-medium" role="status">{ai ? 'ছবি বদলানো হচ্ছে…' : 'আপনার ছবি তৈরি হচ্ছে। এর মধ্যে নিচে মাপ ও রঙ বেছে নিন।'}</p>
+      {preview.seconds > SLOW_AFTER_SECONDS && !keepsBackground && (
+        <p className="mt-1 text-sm" role="status">এই ছবিতে প্রায় ১ মিনিট লাগতে পারে। পেজ বন্ধ করবেন না। সাদা দেয়ালের সামনে তোলা ছবি তাড়াতাড়ি হয়।</p>
+      )}
+    </div>
+  ) : preview.error ? (
+    <div className="mt-3">
+      <Alert tone="error">{preview.error}</Alert>
+      <button type="button" onClick={preview.retry} className="btn-primary mt-3 min-h-14 w-full"><RotateCcw className="h-5 w-5" /> আবার চেষ্টা করুন</button>
+    </div>
+  ) : null;
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-6">
@@ -379,27 +342,24 @@ function PhotoStudioContent() {
       <section className="mt-5 rounded-2xl bg-white p-4">
         <h2 className="text-lg font-semibold">১. ছবি দিন</h2>
         <input ref={fileRef} type="file" accept={`image/*,${HEIC_ACCEPT}`} className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
-        <button type="button" disabled={converting || processing} onClick={() => fileRef.current?.click()} className="btn-primary mt-3 min-h-14 w-full disabled:opacity-50">
+        <button type="button" disabled={converting} onClick={() => fileRef.current?.click()} className="btn-primary mt-3 min-h-14 w-full disabled:opacity-50">
           {file ? <Camera className="h-5 w-5" /> : <Upload className="h-5 w-5" />}
           {converting ? 'iPhone ছবি (HEIC) রূপান্তর হচ্ছে…' : file ? 'ছবি বদলান' : 'ছবি আপলোড / ক্যামেরা'}
         </button>
-        <p className="mt-2 text-sm font-medium text-text-dark/75">JPG, PNG বা iPhone-এর HEIC ছবি — সবই চলবে।</p>
+        <p className="mt-2 text-sm font-medium text-text-dark/75">JPG, PNG বা iPhone-এর HEIC ছবি — সবই চলবে। সাদা বা এক রঙের দেয়ালের সামনে তোলা ছবি সবচেয়ে তাড়াতাড়ি ও সুন্দর হয়।</p>
         {originalUrl && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={originalUrl} alt="আপনার দেওয়া ছবি" className="mx-auto mt-3 max-h-64 rounded-2xl object-contain" />
         )}
+        {!ai && status}
       </section>
 
       <section className="mt-4 rounded-2xl bg-white p-4">
         <h2 className="text-lg font-semibold">২. মাপ ও স্টাইল</h2>
-        {/* Locked while the AI runs, so a late result can never be shown
-            (or ordered) against options it was not made with. */}
-        <fieldset disabled={processing} className="m-0 min-w-0 border-0 p-0">
         <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           {PHOTO_TYPES.map((t, i) => (
             <OptionTile key={t.preset} selected={i === typeIdx} onClick={() => {
                 setTypeIdx(i);
-                setAi(null);
                 if (t.photoType === 'family') bringBackGroup();
                 if (!ORIGINAL_THEME_PRESETS.has(t.preset) && theme === ORIGINAL_THEME.id) setTheme('flat');
               }} ratio="4 / 3"
@@ -415,7 +375,7 @@ function PhotoStudioContent() {
         <h3 className="mt-6 text-sm font-semibold text-text-dark">ব্যাকগ্রাউন্ড</h3>
         <div className="mt-2 grid grid-cols-3 gap-2.5 sm:grid-cols-6">
           {themes.map((t) => (
-            <OptionTile key={t.id} selected={theme === t.id} onClick={() => { setTheme(t.id); setAi(null); if (t.id === ORIGINAL_THEME.id) bringBackGroup(); }} label={t.label}>
+            <OptionTile key={t.id} selected={theme === t.id} onClick={() => { setTheme(t.id); if (t.id === ORIGINAL_THEME.id) bringBackGroup(); }} label={t.label}>
               <span className="flex h-full w-full items-end justify-center" style={backdropStyle(t.id, bgColor)}>
                 <Portrait outfit={isFamily || !suitEnabled ? 'none' : suit} className="h-[82%]" />
               </span>
@@ -430,7 +390,7 @@ function PhotoStudioContent() {
           <div className="mt-2 grid max-w-md grid-cols-6 gap-1.5" role="group" aria-labelledby="bg-color-label">
             {BG_COLORS.map((c) => (
               <button key={c.hex} type="button" aria-pressed={bgColor === c.hex} disabled={keepsBackground || FIXED_PALETTE_THEMES.has(theme)}
-                onClick={() => { setBgColor(c.hex); setAi(null); }}
+                onClick={() => setBgColor(c.hex)}
                 className="flex min-w-0 flex-col items-center gap-1 disabled:opacity-35">
                 <span className={`h-9 w-9 rounded-full ring-1 ring-inset ring-black/15 transition ${bgColor === c.hex ? 'outline outline-2 outline-offset-2 outline-primary' : ''}`} style={{ background: c.hex }} />
                 <span className="w-full truncate text-center text-xs text-ink-600">{c.name}</span>
@@ -444,7 +404,7 @@ function PhotoStudioContent() {
             <h3 className="mt-6 text-sm font-semibold text-text-dark">পোশাক</h3>
             <div className="mt-2 grid grid-cols-3 gap-2.5 sm:grid-cols-6">
               {suits.map((o) => (
-                <OptionTile key={o.id} selected={suit === o.id} onClick={() => { setSuit(o.id); setAi(null); }} label={o.label}>
+                <OptionTile key={o.id} selected={suit === o.id} onClick={() => setSuit(o.id)} label={o.label}>
                   <span className="flex h-full w-full items-end justify-center" style={backdropStyle(theme, bgColor)}>
                     {o.image ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -485,29 +445,16 @@ function PhotoStudioContent() {
           <p className="mt-1 font-bold text-primary-dark">মাপ বা প্রিন্ট ভুল হলে ফ্রি আবার প্রিন্ট।</p>
           </>
         )}
-        <button type="button" disabled={!file || processing} onClick={() => processPhoto()}
-          className="btn-accent mt-4 min-h-14 w-full">
-          <Sparkles className="h-5 w-5" />
-          {processing ? (keepsBackground ? 'ছবি সাজানো হচ্ছে…' : 'ব্যাকগ্রাউন্ড সরানো হচ্ছে, একটু অপেক্ষা করুন…') : 'ছবি তৈরি করুন'}
-        </button>
-        {!file && <p className="mt-2 font-medium"></p>}
-        {processing && (
-          <div className="mt-3" role="progressbar" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100} aria-label="ছবি তৈরির অগ্রগতি">
-            <div className="h-3 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${progress}%` }} /></div>
-            <p className="mt-1 font-medium" aria-live="polite">{keepsBackground ? '' : 'ব্যাকগ্রাউন্ড সরানো ও '}ছবি সাজানো হচ্ছে… {Math.round(progress)}%</p>
-            {progress > 60 && !keepsBackground && <p className="mt-1 text-sm">কঠিন বা কয়েকজনের ছবিতে একটু বেশি সময় লাগে — পেজ বন্ধ করবেন না।</p>}
-          </div>
-        )}
-        </fieldset>
       </section>
 
       {ai && (
         <section className="mt-4 rounded-2xl bg-white p-4">
           <h2 className="text-lg font-semibold">৩. তৈরি ছবি দেখুন</h2>
+          {status}
           <div className="relative mx-auto mt-3 w-fit max-w-full overflow-hidden rounded-2xl">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={ai.image_base64} alt="তৈরি ছবির প্রিভিউ" className="max-h-96 object-contain" />
-            {originalUrl && (
+            <img src={ai.image_base64} alt="তৈরি ছবির প্রিভিউ" className={`max-h-96 object-contain ${preview.ready ? '' : 'opacity-40'}`} />
+            {originalUrl && preview.ready && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={ai.original_crop_base64 || originalUrl} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover" style={{ clipPath: `inset(0 ${100 - compare}% 0 0)` }} />
             )}
@@ -536,7 +483,7 @@ function PhotoStudioContent() {
             <div className="mt-3 rounded-2xl bg-amber-100 p-3 font-bold text-amber-900">
               ছবিটি একবার ভালো করে দেখে নিন। কোনো কিনারা ঠিক না লাগলে নিজে ঠিক করুন, বা দোকানের সহায়তা নিন।
               {ai.foreground_rgba_base64 && ai.backdrop_base64 && (
-                <button type="button" onClick={() => setShowTouchUp(true)} className="mt-2 block min-h-12 rounded-xl bg-white px-4 font-semibold">ঠিক করুন</button>
+                <button type="button" disabled={!preview.ready} onClick={() => setShowTouchUp(true)} className="mt-2 block min-h-12 rounded-xl bg-white px-4 font-semibold">ঠিক করুন</button>
               )}
             </div>
           )}
@@ -560,7 +507,7 @@ function PhotoStudioContent() {
           originalCropUrl={ai.original_crop_base64} needsReview={needsReview}
           removedAreaPct={ai.removed_area_pct ?? 0} removedMaxBlobPx={ai.removed_max_component_px ?? 0}
           reviewReasons={reviewReasons} width={ai.width ?? type.w} height={ai.height ?? type.h}
-          onApply={(blob, url) => { setEditedBlob(blob); setAi({ ...ai, image_base64: url }); setShowTouchUp(false); }} />
+          onApply={(blob, url) => { preview.applyEdit(blob, url); setShowTouchUp(false); }} />
       )}
     </div>
   );

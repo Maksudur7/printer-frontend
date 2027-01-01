@@ -9,6 +9,8 @@ import { retryWhenBusy } from '@/components/TemplateThumbnail';
 import { TemplateCollection, TemplateShelf, TileSkeletons, type GalleryView } from './TemplateCollection';
 import { BackLink, EmptyState, ErrorNotice } from '@/components/ui';
 import { DESIGN_GROUPS, designSubLabel, orderDesignSubs } from '@/lib/designCatalog';
+import { TEMPLATE_KINDS, type TemplateKind } from '@/lib/templateKinds';
+import { PicksScreen, StartScreen, type GalleryLink } from './KindScreens';
 import { categoryLabel, friendlyTemplateError, getTemplateCategories, listTemplates, type Template } from '@/lib/templates';
 
 type Scope = 'design' | 'documents';
@@ -24,21 +26,57 @@ const DOC_ALL = DOC_FILTERS.map((f) => f.id).join(',');
 const PAGE = 24;
 
 /**
- * Canva-style customer gallery: full width, one row per kind with
- * "সব দেখুন", and every tile is the real template at its true page
- * ratio. Tapping one opens it full screen.
+ * First "what do you need?", then six picks, and the whole library only for
+ * those who ask. Each is its own address, so the phone's back button works.
  */
 export function TemplateGallery({ scope }: { scope: Scope }) {
   const params = useSearchParams();
   const kioskId = params.get('kiosk') || params.get('deviceId') || '';
   const kq = kioskId ? `?kiosk=${encodeURIComponent(kioskId)}` : '';
+  const kind = TEMPLATE_KINDS[scope].find((k) => k.id === params.get('kind'));
+  const everything = ['all', 'group', 'category'].some((name) => params.get(name));
 
+  const link: GalleryLink = (settings) => {
+    const query = new URLSearchParams({ ...(kioskId ? { kiosk: kioskId } : {}), ...settings }).toString();
+    return `${scope === 'design' ? '/design' : '/templates'}${query ? `?${query}` : ''}`;
+  };
+  const href = (slug: string) =>
+    scope === 'design' ? `/design/studio/${encodeURIComponent(slug)}${kq}` : `/templates/${encodeURIComponent(slug)}${kq}`;
+  const view: GalleryView = {
+    meta: (t: Template) => (scope === 'design' ? designSubLabel(t.subcategory) : '') || categoryLabel(t.category),
+    href: (t) => href(t.slug),
+    badges: (t) => t.featured && (
+      <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-xs font-medium text-amber-700 shadow-sm">
+        <Star className="h-3 w-3 fill-current" aria-hidden /> জনপ্রিয়
+      </span>
+    ),
+    actions: (t) => (
+      <Link href={href(t.slug)} className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-primary px-6 text-base font-semibold text-white transition hover:bg-primary-dark sm:w-auto">
+        {scope === 'design' ? 'এই ডিজাইনটি ব্যবহার করুন' : 'ফর্ম পূরণ করুন'}
+      </Link>
+    ),
+  };
+
+  if (everything) {
+    return <FullGallery key={kind?.id ?? ''} scope={scope} kind={kind} view={view} back={link(kind ? { kind: kind.id } : {})} />;
+  }
+  if (kind) return <PicksScreen key={kind.id} kind={kind} link={link} view={view} />;
+  return <StartScreen scope={scope} link={link} kq={kq} />;
+}
+
+/**
+ * Canva-style: full width, one row per kind with "সব দেখুন", and every tile
+ * is the real template at its true page ratio. Tapping one opens it full
+ * screen. With `kind`, only the designs for that need.
+ */
+function FullGallery({ scope, kind, view, back }: { scope: Scope; kind?: TemplateKind; view: GalleryView; back: string }) {
+  const params = useSearchParams();
   const initial = params.get('group') ?? params.get('category') ?? '';
   const [filter, setFilter] = useState(
     (scope === 'design' ? DESIGN_GROUPS.map((g) => g.id) : DOC_FILTERS.map((f) => f.id)).includes(initial) ? initial : '',
   );
-  const [input, setInput] = useState('');
-  const [q, setQ] = useState('');
+  const [input, setInput] = useState(params.get('q') ?? '');
+  const [q, setQ] = useState(input.trim());
   const [language, setLanguage] = useState('');
   const [page, setPage] = useState(1);
   // Design only: one kind (e.g. visiting cards) opened with "সব দেখুন".
@@ -51,19 +89,19 @@ export function TemplateGallery({ scope }: { scope: Scope }) {
 
   const design = scope === 'design';
   const group = DESIGN_GROUPS.find((g) => g.id === filter);
-  const shelves = !q && (design ? !sub : !filter);
+  const shelves = !kind && !q && (design ? !sub : !filter);
   const list = useQuery({
     enabled: !shelves,
-    queryKey: ['gallery', scope, filter, sub, q, language, page],
+    queryKey: ['gallery', scope, kind?.id, filter, sub, q, language, page],
     queryFn: () => listTemplates(
-      design
+      kind ? { kind: kind.id, q, language: language || undefined, page, limit: PAGE } : design
         ? { category: 'design', subcategory: sub || group?.subs.join(','), q, language: language || undefined, page, limit: PAGE }
         : { category: filter || DOC_ALL, q, language: language || undefined, page, limit: PAGE },
     ),
     placeholderData: keepPreviousData,
   });
   const categories = useQuery({
-    enabled: design,
+    enabled: design && !kind,
     queryKey: ['gallery-categories'],
     queryFn: () => getTemplateCategories(),
     staleTime: 5 * 60_000,
@@ -76,22 +114,6 @@ export function TemplateGallery({ scope }: { scope: Scope }) {
   const total = list.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE));
   const filters = design ? DESIGN_GROUPS.map((g) => ({ id: g.id, label: g.label })) : DOC_FILTERS;
-  const href = (slug: string) =>
-    design ? `/design/studio/${encodeURIComponent(slug)}${kq}` : `/templates/${encodeURIComponent(slug)}${kq}`;
-  const view: GalleryView = {
-    meta: (t: Template) => (design ? designSubLabel(t.subcategory) : '') || categoryLabel(t.category),
-    href: (t) => href(t.slug),
-    badges: (t) => t.featured && (
-      <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-xs font-medium text-amber-700 shadow-sm">
-        <Star className="h-3 w-3 fill-current" aria-hidden /> জনপ্রিয়
-      </span>
-    ),
-    actions: (t) => (
-      <Link href={href(t.slug)} className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-primary px-6 text-base font-semibold text-white transition hover:bg-primary-dark sm:w-auto">
-        {design ? 'এই ডিজাইনটি ব্যবহার করুন' : 'ফর্ম পূরণ করুন'}
-      </Link>
-    ),
-  };
   const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
   const pick = (id: string) => { setFilter(id); setSub(''); setPage(1); };
   const openSub = (value: string) => { setSub(value); setPage(1); toTop(); };
@@ -103,14 +125,14 @@ export function TemplateGallery({ scope }: { scope: Scope }) {
 
   return (
     <div className="w-full px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
-      <BackLink href={`/${kq}`} />
+      <BackLink href={back} label={kind?.label ?? 'কী লাগবে?'} />
 
       <header className="mt-5 flex items-start gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary-dark">
           {scope === 'design' ? <Palette className="h-5 w-5" aria-hidden /> : <LayoutTemplate className="h-5 w-5" aria-hidden />}
         </span>
         <div className="min-w-0">
-          <h1 className="page-title">{scope === 'design' ? 'ডিজাইন' : 'ডকুমেন্ট টেমপ্লেট'}</h1>
+          <h1 className="page-title">{kind?.label ?? (scope === 'design' ? 'সব ডিজাইন' : 'সব ফর্ম')}</h1>
           <p className="mt-1 text-sm text-ink-500">
             {scope === 'design'
               ? 'একটি ডিজাইন বেছে নিন, নিজের লেখা ও ছবি দিন — তারপর ডাউনলোড বা প্রিন্ট।'
@@ -142,14 +164,14 @@ export function TemplateGallery({ scope }: { scope: Scope }) {
             <option value="en">English</option>
           </select>
         </div>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none sm:mx-0 sm:px-0">
+        {!kind && <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none sm:mx-0 sm:px-0">
           <button type="button" className={chip(!filter)} onClick={() => pick('')}>সব</button>
           {filters.map((f) => (
             <button key={f.id} type="button" className={chip(filter === f.id)} onClick={() => pick(f.id)}>
               {f.label}
             </button>
           ))}
-        </div>
+        </div>}
       </div>
 
       {list.isError && !shelves && (

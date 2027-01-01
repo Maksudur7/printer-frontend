@@ -92,6 +92,8 @@ export interface TemplateInput {
 }
 
 export interface TemplateListParams {
+  /** What the customer needs, e.g. 'leave' (templateKinds.ts). */
+  kind?: string;
   category?: string;
   subcategory?: string;
   language?: string;
@@ -281,10 +283,17 @@ export function friendlyTemplateError(error: unknown): string {
   return msg || 'টেমপ্লেট লোড করা যাচ্ছে না। আবার চেষ্টা করুন।';
 }
 
+/** The six designs to show first for one need; the first is our suggestion. */
+export async function listTemplatePicks(kind: string, language: 'bn' | 'en'): Promise<Template[]> {
+  const res = await apiClient.get('/v1/templates/picks', { params: { kind, language } });
+  return asArray<unknown>(res.data).map(normalizeTemplate);
+}
+
 export async function listTemplates(
   params: TemplateListParams = {},
 ): Promise<TemplateListResult> {
   const query: Record<string, string | number> = {};
+  if (params.kind) query.kind = params.kind;
   if (params.category) query.category = params.category;
   if (params.subcategory) query.subcategory = params.subcategory;
   if (params.language) query.language = params.language;

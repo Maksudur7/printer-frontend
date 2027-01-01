@@ -21,6 +21,7 @@ export const adminKeys = {
   dayEnd: (date: string, kioskId: string) => ['admin', 'day-end', date, kioskId] as const,
   issues: ['admin', 'issues'] as const,
   accounts: ['admin', 'shop-accounts'] as const,
+  refunds: ['admin', 'refunds'] as const,
   leads: ['admin', 'shop-leads'] as const,
   insights: ['admin', 'insights'] as const,
   users: ['admin', 'users'] as const,

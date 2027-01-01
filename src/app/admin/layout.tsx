@@ -31,7 +31,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { icon: Undo2, label: 'টাকা ফেরত', href: '/admin/refunds' },
       { icon: History, label: 'কাজের ইতিহাস', href: '/admin/jobs' },
       { icon: UserSearch, label: 'গ্রাহকের তথ্য', href: '/admin/customers' },
-      { icon: Calculator, label: 'দিনের হিসাব', href: '/admin/reports' },
+      { icon: Calculator, label: 'দিন ও মাসের হিসাব', href: '/admin/reports' },
       { icon: Wallet, label: 'কমিশন ও দেনা-পাওনা', href: '/admin/accounts' },
       { icon: Store, label: 'নতুন দোকানের আবেদন', href: '/admin/leads' },
     ],

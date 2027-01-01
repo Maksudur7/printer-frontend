@@ -17,8 +17,9 @@ export const adminKeys = {
   shopUsage: ['admin', 'shop-usage'] as const,
   review: ['admin', 'photo-review'] as const,
   cashPending: ['admin', 'cash-pending'] as const,
-  jobs: (q: string, service: string) => ['admin', 'jobs', q, service] as const,
+  jobs: (params: Record<string, string | number>) => ['admin', 'jobs', params] as const,
   dayEnd: (date: string, kioskId: string) => ['admin', 'day-end', date, kioskId] as const,
+  month: (month: string, kioskId: string) => ['admin', 'month', month, kioskId] as const,
   issues: ['admin', 'issues'] as const,
   accounts: ['admin', 'shop-accounts'] as const,
   refunds: ['admin', 'refunds'] as const,
@@ -34,6 +35,7 @@ export interface FleetKiosk {
   deviceId: string;
   name: string;
   location?: string | null;
+  contactPhone?: string | null;
   status: string;
   /** null until the shop PC has reported. */
   paperLevel: number | null;
@@ -57,6 +59,8 @@ export interface Fleet {
 export function useKioskFleet() {
   return useQuery({
     queryKey: adminKeys.fleet,
+    // A shop can go off while this page stays open.
+    refetchInterval: 60_000,
     queryFn: async (): Promise<Fleet> => {
       const { data } = await apiClient.get('/v1/kiosk/admin/stats');
       const d = data ?? {};
@@ -73,13 +77,20 @@ export function useKioskFleet() {
 
 /** Is the product working? The last 30 days over every shop. */
 export interface Insights {
+  /** First day counted, YYYY-MM-DD. */
+  from: string;
   days: number; created: number; paid: number; printed: number; stuck: number;
-  income: number; openIssues: number; issues: number; customers: number; returning: number;
+  /** What customers paid; most of it belongs to the shops. */
+  sales: number;
+  /** The platform's own share, since the beginning. */
+  commission: number;
+  openIssues: number; issues: number; customers: number; returning: number;
 }
 
 export function useInsights() {
   return useQuery({
     queryKey: adminKeys.insights,
+    refetchInterval: 60_000,
     queryFn: async () => (await apiClient.get<Insights>('/v1/reports/insights?days=30')).data,
   });
 }

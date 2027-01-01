@@ -137,7 +137,7 @@ export default function MonitoringPage() {
                   <dd className="text-xl font-semibold text-primary-dark">{shop.ordersToday ?? '—'}</dd>
                 </div>
                 <div className="rounded-2xl bg-white px-2 py-3">
-                  <dt className="text-xs font-semibold text-ink-500">আজ আয়</dt>
+                  <dt className="text-xs font-semibold text-ink-500">আজ বিক্রি</dt>
                   <dd className="text-xl font-semibold text-primary-dark">
                     {shop.revenueToday === null ? '—' : formatBdt(shop.revenueToday)}
                   </dd>

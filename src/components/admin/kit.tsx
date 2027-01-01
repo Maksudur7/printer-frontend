@@ -230,6 +230,12 @@ export function Table({ head, children }: { head: ReactNode[]; children: ReactNo
 
 export const td = 'px-5 py-3.5 align-middle text-text-dark';
 
+/** A number staff can tap to call. */
+export function Phone({ number }: { number?: string | null }) {
+  if (!number) return <span className="text-ink-400">—</span>;
+  return <a href={`tel:${number}`} className="whitespace-nowrap font-medium tabular-nums text-primary-dark hover:underline">{number}</a>;
+}
+
 export const taka = (n: unknown) => {
   const v = Number(n);
   return Number.isFinite(v) ? `৳${v.toLocaleString('en-IN', { maximumFractionDigits: 2 })}` : '—';

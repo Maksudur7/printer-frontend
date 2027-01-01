@@ -5,12 +5,13 @@ import {
   AlertTriangle, ArrowRight, Banknote, CircleDollarSign, Printer, ShieldCheck, Wifi,
 } from 'lucide-react';
 import {
-  AdminPage, Badge, Card, Empty, PageSkeleton, QueryError, RefreshButton, StatCard, Table, td, taka,
+  AdminPage, Badge, Card, Empty, PageSkeleton, Phone, QueryError, RefreshButton, StatCard, Table, td, taka,
 } from '@/components/admin/kit';
 import {
   EMPTY_REVIEW_QUEUE, KIOSK_STATUS, adminKeys, fetchReviewQueue, useCachedQuery, useInsights, useKioskFleet,
   type Insights,
 } from '@/lib/adminApi';
+import { formatWhen } from '@/lib/shopUsage';
 
 function Level({ value }: { value: number | null }) {
   if (value == null) return <span className="text-ink-400">—</span>;
@@ -31,9 +32,9 @@ const percent = (part: number, whole: number) => (whole ? `${Math.round((part / 
 function LastMonth({ data: d }: { data: Insights }) {
   const rows = [
     { label: 'অর্ডার এসেছে', value: d.created, hint: `${percent(d.paid, d.created)} টাকা দিয়েছে` },
-    { label: 'টাকা দেওয়া অর্ডার', value: d.paid, hint: `${taka(d.income)} আয়` },
+    { label: 'টাকা দেওয়া অর্ডার', value: d.paid, hint: `${taka(d.sales)} বিক্রি` },
     { label: 'প্রিন্ট হয়েছে', value: d.printed, hint: `টাকা দেওয়াদের ${percent(d.printed, d.paid)}` },
-    { label: 'টাকা দিয়েও আটকে', value: d.stuck, hint: d.stuck ? 'দোকানে ফোন করুন' : 'কেউ আটকে নেই', bad: d.stuck > 0 },
+    { label: 'টাকা দিয়েও আটকে', value: d.stuck, hint: 'কেউ আটকে নেই', stuck: d.stuck > 0 },
     { label: 'আবার এসেছেন', value: d.returning, hint: `নম্বর দেওয়া ${d.customers} জনের ${percent(d.returning, d.customers)}` },
   ];
   return (
@@ -42,8 +43,12 @@ function LastMonth({ data: d }: { data: Insights }) {
         {rows.map((r) => (
           <div key={r.label} className="bg-white p-5 last:col-span-2 md:last:col-span-1">
             <dt className="text-sm text-ink-500">{r.label}</dt>
-            <dd className={`mt-1 text-2xl font-bold tabular-nums ${r.bad ? 'text-red-700' : ''}`}>{r.value}</dd>
-            <dd className="mt-1 text-xs text-ink-500">{r.hint}</dd>
+            <dd className={`mt-1 text-2xl font-bold tabular-nums ${r.stuck ? 'text-red-700' : ''}`}>{r.value}</dd>
+            <dd className="mt-1 text-xs text-ink-500">
+              {r.stuck
+                ? <Link href={`/admin/jobs?status=STUCK&from=${d.from}`} className="font-semibold text-red-700 underline underline-offset-2">কোনগুলো, দেখুন</Link>
+                : r.hint}
+            </dd>
           </div>
         ))}
       </dl>
@@ -72,7 +77,7 @@ export default function AdminDashboardPage() {
   return (
     <AdminPage
       title="ড্যাশবোর্ড"
-      description="সব দোকানের আয়, মেশিনের অবস্থা আর যেগুলোতে নজর দরকার — এক জায়গায়।"
+      description="আপনার আয়, মেশিনের অবস্থা আর যেগুলোতে নজর দরকার — এক জায়গায়।"
       actions={<RefreshButton onClick={() => refetch()} spinning={isFetching} />}
     >
       {error && <QueryError error={error} onRetry={() => refetch()} />}
@@ -94,7 +99,12 @@ export default function AdminDashboardPage() {
       {data && (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard label="মোট আয়" value={taka(data.totalRevenue)} icon={CircleDollarSign} />
+            <StatCard
+              label="আপনার আয় (কমিশন)"
+              value={insights.data ? taka(insights.data.commission) : '—'}
+              icon={CircleDollarSign}
+              hint={`সব দোকানের মোট বিক্রি ${taka(data.totalRevenue)}`}
+            />
             <StatCard label="মোট দোকান" value={data.totalDevices} icon={Printer} />
             <StatCard
               label="চালু আছে"
@@ -107,7 +117,7 @@ export default function AdminDashboardPage() {
               value={data.errorCount}
               icon={AlertTriangle}
               tone={data.errorCount > 0 ? 'bad' : 'good'}
-              hint={data.errorCount > 0 ? 'কাগজ/কালি শেষ বা মেশিনে ত্রুটি' : 'সব ঠিক আছে'}
+              hint={data.errorCount > 0 ? 'কাগজ/কালি শেষ বা মেশিনে ত্রুটি' : 'কাগজ, কালি বা মেশিনের ত্রুটি নেই'}
             />
           </div>
 
@@ -125,7 +135,7 @@ export default function AdminDashboardPage() {
               {attention.length === 0 ? (
                 <Empty icon={ShieldCheck} title="সব দোকান ঠিকঠাক চলছে" body="কোনো দোকানে এখন নজর দেওয়ার কিছু নেই।" />
               ) : (
-                <Table head={['দোকান', 'অবস্থা', 'কাগজ', 'কালি', '']}>
+                <Table head={['দোকান', 'অবস্থা', 'ফোন', 'কাগজ', 'কালি', '']}>
                   {attention.slice(0, 8).map((k) => {
                     const s = KIOSK_STATUS[k.status] ?? { label: k.status, tone: 'neutral' as const };
                     return (
@@ -134,7 +144,15 @@ export default function AdminDashboardPage() {
                           <p className="font-medium">{k.name}</p>
                           <p className="text-xs text-ink-500">{k.deviceId}</p>
                         </td>
-                        <td className={td}><Badge tone={s.tone}>{s.label}</Badge></td>
+                        <td className={td}>
+                          <Badge tone={s.tone}>{s.label}</Badge>
+                          {k.status === 'OFFLINE' && (
+                            <p className="mt-1 whitespace-nowrap text-xs text-ink-500">
+                              {k.lastHeartbeat ? `শেষ সাড়া ${formatWhen(k.lastHeartbeat)}` : 'এখনো চালু হয়নি'}
+                            </p>
+                          )}
+                        </td>
+                        <td className={td}><Phone number={k.contactPhone} /></td>
                         <td className={td}><Level value={k.paperLevel} /></td>
                         <td className={td}><Level value={k.inkLevel} /></td>
                         <td className={`${td} text-right`}>

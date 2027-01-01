@@ -215,7 +215,9 @@ function LandingContent() {
         </div>
 
 
-        <h1 className="mb-4 text-2xl font-bold tracking-tight sm:text-3xl">প্রিন্টের জন্য প্রস্তুত</h1>
+        <h1 className="mb-4 text-2xl font-bold tracking-tight sm:text-3xl">
+          {kiosk && kiosk.status !== 'ONLINE' ? 'দোকান এখন অফলাইন' : 'প্রিন্টের জন্য প্রস্তুত'}
+        </h1>
 
         {kiosk && (
           <div className="mb-5 flex items-center justify-between rounded-lg bg-ink-50 px-4 py-3 text-left">

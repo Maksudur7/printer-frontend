@@ -70,6 +70,7 @@ interface Detail {
   name: string;
   status: string;
   location: string | null;
+  contactPhone: string | null;
   softwareVersion: string | null;
   lastHeartbeat: string | null;
   ordersToday: number | null;
@@ -182,6 +183,7 @@ function normalizeDetail(data: unknown, deviceId: string): Detail {
     name: pickStr(o, ['name', 'shopName', 'kioskName']) ?? deviceId,
     status: (pickStr(o, ['status']) ?? '').toUpperCase(),
     location: pickStr(o, ['location', 'address']),
+    contactPhone: pickStr(o, ['contactPhone']),
     softwareVersion: pickStr(o, ['softwareVersion', 'agentVersion', 'version']),
     lastHeartbeat: pickStr(o, ['lastHeartbeat', 'lastSeenAt', 'heartbeatAt', 'updatedAt']),
     ordersToday: pickNum(o, ['ordersToday', 'todayOrders']) ?? pickNum(usage, ['ordersToday']),
@@ -312,9 +314,9 @@ function CommissionEditor({ deviceId, name }: { deviceId: string; name: string }
 }
 
 /** Name and address as customers see them, and the secret the shop PC logs in with. */
-function ShopIdentity({ deviceId, name, location }: { deviceId: string; name: string; location: string }) {
+function ShopIdentity({ deviceId, name, location, contactPhone }: { deviceId: string; name: string; location: string; contactPhone: string }) {
   const invalidate = useInvalidate();
-  const [draft, setDraft] = useState({ name, location });
+  const [draft, setDraft] = useState({ name, location, contactPhone });
   const [asking, setAsking] = useState(false);
   const [newKey, setNewKey] = useState<ShopKey | null>(null);
   const save = useMutation({
@@ -329,14 +331,14 @@ function ShopIdentity({ deviceId, name, location }: { deviceId: string; name: st
     onSuccess: ({ data }) => setNewKey(data),
     onSettled: () => setAsking(false),
   });
-  const changed = draft.name.trim() !== name || draft.location.trim() !== location;
+  const changed = draft.name.trim() !== name || draft.location.trim() !== location || draft.contactPhone.trim() !== contactPhone;
   return (
     <div className="space-y-5">
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-        {([['name', 'দোকানের নাম'], ['location', 'ঠিকানা']] as const).map(([k, label]) => (
+        {([['name', 'দোকানের নাম'], ['contactPhone', 'দোকানদারের মোবাইল'], ['location', 'ঠিকানা']] as const).map(([k, label]) => (
           <div key={k}>
             <label htmlFor={`shop-${k}`} className={field.label}>{label}</label>
-            <input id={`shop-${k}`} required={k === 'name'} maxLength={200} value={draft[k]}
+            <input id={`shop-${k}`} type={k === 'contactPhone' ? 'tel' : 'text'} required={k === 'name'} maxLength={200} value={draft[k]}
               onChange={(e) => setDraft((d) => ({ ...d, [k]: e.target.value }))} className={field.input} />
           </div>
         ))}
@@ -436,7 +438,7 @@ export default function KioskDetailPage({
 
   const stats: [string, string | number][] = [
     ['আজ অর্ডার', detail.ordersToday ?? '—'],
-    ['আজ আয়', detail.revenueToday === null ? '—' : formatBdt(detail.revenueToday)],
+    ['আজ বিক্রি', detail.revenueToday === null ? '—' : formatBdt(detail.revenueToday)],
     ['মোট অর্ডার', detail.totalOrders ?? '—'],
     ['কাগজ / কালি', [detail.paperLevel, detail.inkLevel].map((v) => (v == null ? '—' : `${v}%`)).join(' / ')],
     ['শেষ যোগাযোগ', formatWhen(detail.lastHeartbeat)],
@@ -564,7 +566,8 @@ export default function KioskDetailPage({
         </Card>
 
         <Card title="দোকানের তথ্য ও PC-র সংযোগ">
-          <ShopIdentity key={`${detail.name}|${detail.location ?? ''}`} deviceId={deviceId} name={detail.name} location={detail.location ?? ''} />
+          <ShopIdentity key={`${detail.name}|${detail.location ?? ''}|${detail.contactPhone ?? ''}`} deviceId={deviceId} name={detail.name}
+            location={detail.location ?? ''} contactPhone={detail.contactPhone ?? ''} />
         </Card>
 
         <div className="space-y-6">

@@ -8,7 +8,7 @@ import { apiClient } from '@/lib/apiClient';
 import { toast } from '@/lib/toast';
 import { adminKeys, KIOSK_STATUS, useInvalidate, useKioskFleet, type FleetKiosk } from '@/lib/adminApi';
 import {
-  AdminPage, Badge, btn, Card, Empty, field, PageSkeleton, QueryError, RefreshButton, Table, td,
+  AdminPage, Badge, btn, Card, Empty, field, PageSkeleton, Phone, QueryError, RefreshButton, Table, td,
 } from '@/components/admin/kit';
 import { ConfirmDialog, Modal } from '@/components/admin/Modal';
 import { ShopKeyDialog, type ShopKey } from '@/components/admin/ShopKeyDialog';
@@ -31,12 +31,14 @@ async function downloadQR(url: string, deviceId: string) {
   }
 }
 
+const EMPTY_FORM = { name: '', deviceId: '', contactPhone: '', location: '' };
+
 export default function KiosksPage() {
   const fleet = useKioskFleet();
   const invalidate = useInvalidate();
   const [search, setSearch] = useState('');
   const [registerOpen, setRegisterOpen] = useState(false);
-  const [form, setForm] = useState({ name: '', deviceId: '', location: '' });
+  const [form, setForm] = useState(EMPTY_FORM);
   const [toDelete, setToDelete] = useState<FleetKiosk | null>(null);
   const [newKey, setNewKey] = useState<ShopKey | null>(null);
 
@@ -46,7 +48,7 @@ export default function KiosksPage() {
       toast.success('নতুন দোকান যোগ হয়েছে', form.name);
       setNewKey(data);
       setRegisterOpen(false);
-      setForm({ name: '', deviceId: '', location: '' });
+      setForm(EMPTY_FORM);
       await invalidate(adminKeys.fleet);
     },
   });
@@ -68,7 +70,7 @@ export default function KiosksPage() {
   const list = useMemo(() => {
     const q = search.trim().toLowerCase();
     const all = fleet.data?.devices ?? [];
-    return q ? all.filter((k) => `${k.name} ${k.deviceId} ${k.location ?? ''}`.toLowerCase().includes(q)) : all;
+    return q ? all.filter((k) => `${k.name} ${k.deviceId} ${k.location ?? ''} ${k.contactPhone ?? ''}`.toLowerCase().includes(q)) : all;
   }, [fleet.data, search]);
 
   if (fleet.isPending) return <PageSkeleton cards={0} />;
@@ -98,7 +100,7 @@ export default function KiosksPage() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="নাম, মেশিন নম্বর বা ঠিকানা"
+              placeholder="নাম, মেশিন নম্বর, ফোন বা ঠিকানা"
               className={`${field.input} pl-9`}
             />
           </label>
@@ -116,7 +118,7 @@ export default function KiosksPage() {
             )}
           />
         ) : (
-          <Table head={['দোকান', 'অবস্থা', 'সংযোগ', 'কাগজ', 'কালি', 'কমিশন', '']}>
+          <Table head={['দোকান', 'অবস্থা', 'ফোন', 'সংযোগ', 'কাগজ', 'কালি', 'কমিশন', '']}>
             {list.map((k) => {
               const s = KIOSK_STATUS[k.status] ?? { label: k.status, tone: 'neutral' as const };
               const href = `/admin/kiosks/${encodeURIComponent(k.deviceId)}`;
@@ -127,6 +129,7 @@ export default function KiosksPage() {
                     <p className="text-xs text-ink-500">{k.deviceId}{k.location ? ` · ${k.location}` : ''}</p>
                   </td>
                   <td className={td}><Badge tone={s.tone}>{s.label}</Badge></td>
+                  <td className={td}><Phone number={k.contactPhone} /></td>
                   <td className={`${td} text-ink-600`}>
                     <span className="inline-flex items-center gap-1.5 text-xs">
                       {k.connectionType === 'ETHERNET'
@@ -190,6 +193,7 @@ export default function KiosksPage() {
           {([
             ['name', 'দোকানের নাম', 'যেমন: নিউ মার্কেট প্রিন্ট পয়েন্ট', true],
             ['deviceId', 'মেশিনের সিরিয়াল নম্বর', 'যেমন: KSK-2026-001', true],
+            ['contactPhone', 'দোকানদারের মোবাইল (ঐচ্ছিক)', 'যেমন: 01712345678', false],
             ['location', 'ঠিকানা (ঐচ্ছিক)', 'যেমন: নিউ মার্কেট, ঢাকা', false],
           ] as const).map(([key, label, ph, req]) => (
             <div key={key}>
@@ -197,6 +201,7 @@ export default function KiosksPage() {
               <input
                 id={`k-${key}`}
                 required={req}
+                type={key === 'contactPhone' ? 'tel' : 'text'}
                 value={form[key]}
                 placeholder={ph}
                 onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}

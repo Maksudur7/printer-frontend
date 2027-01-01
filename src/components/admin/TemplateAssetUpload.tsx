@@ -188,19 +188,19 @@ export default function TemplateAssetUpload({
       <button
         type="button"
         onClick={() => fileRef.current?.click()}
-        className="flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-primary/40 bg-white/60 p-4 font-black text-primary-dark transition hover:bg-white"
+        className="flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-primary/40 bg-white p-4 font-semibold text-primary-dark transition hover:bg-white"
       >
         <UploadCloud className="h-8 w-8" aria-hidden />
         {file ? file.name : 'PNG / JPG / PDF / SVG / HTML / JSON ফাইল বেছে নিন'}
         {file && (
-          <span className="text-sm font-bold opacity-70">
+          <span className="text-sm font-bold text-ink-500">
             {(file.size / 1024 / 1024).toFixed(2)} MB — বদলাতে আবার চাপুন
           </span>
         )}
       </button>
 
       {file && previewUrl && (
-        <div aria-label="ফাইলের প্রিভিউ" className="overflow-hidden rounded-2xl border border-white/70 bg-white">
+        <div aria-label="ফাইলের প্রিভিউ" className="overflow-hidden rounded-2xl border border-ink-200 bg-white">
           {(kind === 'image' || kind === 'svg') && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={previewUrl} alt="আপলোড করা ডিজাইনের প্রিভিউ" className="mx-auto max-h-96 object-contain" />
@@ -323,19 +323,19 @@ export default function TemplateAssetUpload({
 
       <div>
         <div className="flex items-center justify-between">
-          <h3 className="font-black">কাস্টমার যা যা বসাবে (ফিল্ড)</h3>
+          <h3 className="font-semibold">কাস্টমার যা যা বসাবে (ফিল্ড)</h3>
           <button
             type="button"
             onClick={() =>
               setFields([...fields, { key: '', label: '', type: 'text', required: true, placeholder: '' }])
             }
-            className="flex min-h-12 items-center gap-1 rounded-2xl bg-white/70 px-3 font-black"
+            className="flex min-h-12 items-center gap-1 rounded-2xl bg-white px-3 font-semibold"
           >
             <Plus className="h-4 w-4" aria-hidden /> ফিল্ড যোগ
           </button>
         </div>
         {fields.length === 0 && (
-          <p className="mt-1 font-medium opacity-70">
+          <p className="mt-1 font-medium text-ink-500">
             ফিল্ড না থাকলে ডিজাইন যেমন আছে তেমনই প্রিন্ট হবে।
           </p>
         )}
@@ -400,7 +400,7 @@ export default function TemplateAssetUpload({
       </div>
 
       <div className="flex flex-wrap items-center gap-6">
-        <label className="flex min-h-12 items-center gap-2 font-black">
+        <label className="flex min-h-12 items-center gap-2 font-semibold">
           <input
             type="checkbox"
             checked={publish}
@@ -409,7 +409,7 @@ export default function TemplateAssetUpload({
           />
           এখনই প্রকাশ করুন (কাস্টমার দেখতে পাবে)
         </label>
-        <label className="flex min-h-12 items-center gap-2 font-black">
+        <label className="flex min-h-12 items-center gap-2 font-semibold">
           <input
             type="checkbox"
             checked={featured}

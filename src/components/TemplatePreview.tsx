@@ -94,6 +94,14 @@ const TemplatePreview = forwardRef<
         : 'portrait';
     const paper = String(template.paper || 'A4').toUpperCase();
     const font = (template.font || '').trim();
+    // Design layouts fill a fixed box, and the kiosk prints them with the
+    // browser's normal line height: looser lines here would push text off
+    // the card in preview only.
+    const isDesign = /class="design[ "]/.test(template.body);
+    const lineHeight = isDesign ? 'normal' : '1.6';
+    // A design is one fixed sheet. Sub-pixel rounding (86mm = 325.04px)
+    // would otherwise give the preview scrollbars that hide its edges.
+    const noScroll = decorative || isDesign;
     // Template style/font are admin-authored document CSS; they only
     // ever apply inside this sandboxed frame, never to the app itself.
     return `<!DOCTYPE html>
@@ -106,19 +114,23 @@ const TemplatePreview = forwardRef<
   body {
     padding: ${m.top}mm ${m.right}mm ${m.bottom}mm ${m.left}mm;
     font-family: ${font ? `${font}, ` : ''}"Hind Siliguri", "Noto Sans Bengali", sans-serif;
-    font-size: 12pt; line-height: 1.6;
+    font-size: 12pt; line-height: ${lineHeight};
   }
   @media print { body { padding: 0; } }
   ${template.style ?? ''}
+  ${noScroll ? '@media screen { html, body { overflow: hidden !important; } }' : ''}
 </style></head>
 <body>${renderTemplate(template.body, values)}</body></html>`;
-  }, [template, values]);
+  }, [template, values, decorative]);
 
   return (
     <div
       ref={wrapRef}
       aria-hidden={decorative || undefined}
-      className={`relative w-full overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-black/10 ${decorative ? 'pointer-events-none select-none' : ''}`}
+      // Gallery surfaces draw their own frame: keep the sheet edge to edge.
+      className={`relative w-full overflow-hidden bg-white ${
+        decorative ? 'pointer-events-none select-none' : 'rounded-xl shadow-lg ring-1 ring-black/10'
+      }`}
       style={{ aspectRatio: `${widthMm} / ${heightMm}` }}
     >
       {scale > 0 && (

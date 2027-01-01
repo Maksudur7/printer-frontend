@@ -2,13 +2,15 @@
 
 import { Suspense, useEffect, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import {
-  CreditCard, ListOrdered, Printer, CheckCircle2, XCircle, Phone, Loader2, FileText, AlertCircle
+  CreditCard, ListOrdered, Printer, CheckCircle2, XCircle, Phone, Loader2, FileText, AlertCircle, Search
 } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import type { Order, PrintStatus } from '@/lib/types';
+import ReportProblem from '@/components/ReportProblem';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { useOrderStore } from '@/store/useOrderStore';
 import { env } from '@/lib/env';
@@ -40,19 +42,25 @@ function TrackContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const orderId = searchParams.get('orderId') ?? '';
-  const { kioskId, reset } = useOrderStore();
+  const { kioskId, kioskDeviceId, reset } = useOrderStore();
+  // The shop's public code (from the QR link); the home page needs this one.
+  const shopCode = searchParams.get('kiosk') || kioskDeviceId;
+  const shopQuery = shopCode ? `?kiosk=${encodeURIComponent(shopCode)}` : '';
 
   const handlePrintAnother = () => {
-    const targetKiosk = order?.kioskId || kioskId;
+    const fallbackId = order?.kioskId || kioskId;
     reset();
-    if (targetKiosk) {
-      router.replace(`/upload?kiosk=${encodeURIComponent(targetKiosk)}`);
+    // The shop's home page shows which services are switched off.
+    if (shopCode) {
+      router.replace(`/${shopQuery}`);
+    } else if (fallbackId) {
+      router.replace(`/upload?kiosk=${encodeURIComponent(fallbackId)}`);
     } else {
       router.replace('/');
     }
   };
 
-  const { data: order, isLoading, isError } = useQuery<Order>({
+  const { data: order, isLoading, isError, error } = useQuery<Order>({
     queryKey: ['order', orderId],
     queryFn: async () => {
       const res = await apiClient.get<Order>(`/v1/order/${encodeURIComponent(orderId)}`);
@@ -102,15 +110,23 @@ function TrackContent() {
           <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
             <AlertCircle className="text-primary-dark" size={40} />
           </div>
-          <h2 className="text-2xl font-extrabold tracking-tight mb-2">অর্ডার পাওয়া যায়নি</h2>
-          <p className="text-sm font-bold opacity-75 mb-10 leading-relaxed">এখন কোনো চলমান অর্ডার নেই। টোকেন দিয়ে খুঁজুন বা নতুন অর্ডার করুন।</p>
-          <button className="btn-primary w-full py-5 text-lg flex items-center justify-center gap-2" onClick={handlePrintAnother}><Printer size={20} /> আপলোডে যান</button>
+          <h2 className="text-2xl font-bold tracking-tight mb-2">অর্ডার পাওয়া যায়নি</h2>
+          <p className="text-sm font-bold opacity-75 mb-10 leading-relaxed">এখন কোনো চলমান অর্ডার নেই। টোকেন বা মোবাইল নম্বর দিয়ে খুঁজুন, বা নতুন অর্ডার করুন।</p>
+          <Link href={`/search${shopQuery}`} className="btn-primary w-full min-h-14 text-lg flex items-center justify-center gap-2">
+            <Search size={20} /> অর্ডার খুঁজুন
+          </Link>
+          <Link href={`/${shopQuery}`} className="btn-ghost mt-3 w-full min-h-14 flex items-center justify-center gap-2">
+            <Printer size={20} /> নতুন অর্ডার করুন
+          </Link>
         </motion.div>
       </div>
     );
   }
 
   if (isLoading) return <LoadingSpinner fullPage message="অর্ডার খোঁজা হচ্ছে…" />;
+
+  // 401: this order was placed from another phone or browser.
+  const notYours = (error as (Error & { status?: number }) | null)?.status === 401;
 
   if (isError) {
     return (
@@ -120,7 +136,7 @@ function TrackContent() {
             <XCircle size={56} className="text-red-500" />
           </div>
           <h2 className="page-title">অর্ডার পাওয়া যায়নি</h2>
-          <p className="text-base text-red-800 mb-10 leading-relaxed font-bold">ইন্টারনেট দেখে আবার চেষ্টা করুন। টাকা দিয়ে থাকলে আবার দেবেন না — দোকানের সহায়তা নিন।</p>
+          <p className="text-base text-red-800 mb-10 leading-relaxed font-bold">{notYours ? error?.message : 'ইন্টারনেট দেখে আবার চেষ্টা করুন। টাকা দিয়ে থাকলে আবার দেবেন না — দোকানের সহায়তা নিন।'}</p>
           <button className="btn-ghost w-full min-h-14" onClick={() => router.back()}>ফিরে যান</button>
         </motion.div>
       </div>
@@ -137,9 +153,13 @@ function TrackContent() {
     const backendMinutes =
       queue?.estMinutes ?? order.estimatedMinutes ?? order.etaMinutes;
     if (typeof backendMinutes === 'number' && Number.isFinite(backendMinutes) && backendMinutes >= 0) {
-      return backendMinutes <= 1
+      const wait = backendMinutes <= 1
         ? 'আনুমানিক ১ মিনিটের মধ্যেই তৈরি হবে'
         : `আনুমানিক ${Math.ceil(backendMinutes)} মিনিট লাগতে পারে`;
+      if (status !== 'QUEUED' || typeof queue?.jobsAhead !== 'number') return wait;
+      return queue.jobsAhead > 0
+        ? `আপনার আগে ${queue.jobsAhead}টি কাজ — ${wait}`
+        : `আপনিই পরের — ${wait}`;
     }
     const ahead =
       queue?.jobsAhead ??
@@ -175,8 +195,10 @@ function TrackContent() {
           অর্ডারের <span className="text-accent-dark">অবস্থা</span>
         </h1>
         <div className="inline-flex items-center gap-2 glass-panel py-2 px-4">
-          <span className="text-sm font-black">অর্ডার নম্বর:</span>
-          <span className="text-xs font-black text-primary-dark">{orderId.slice(-12).toUpperCase()}</span>
+          <span className="text-sm font-semibold">অর্ডার নম্বর:</span>
+          <span className="text-base font-semibold text-primary-dark">
+            {order?.orderNumber ? `#${order.orderNumber}` : orderId.slice(-12).toUpperCase()}
+          </span>
         </div>
       </div>
 
@@ -206,7 +228,7 @@ function TrackContent() {
                 <motion.div
                   animate={{ y: [0, -10, 0] }}
                   transition={{ repeat: Infinity, duration: 3 }}
-                  className="w-40 h-40 bg-primary rounded-xl flex items-center justify-center mx-auto mb-10 shadow-sm "
+                  className="w-40 h-40 bg-primary rounded-xl flex items-center justify-center mx-auto mb-10 shadow-sm"
                 >
                   <CheckCircle2 size={84} className="text-white drop-shadow-lg" />
                 </motion.div>
@@ -219,7 +241,7 @@ function TrackContent() {
             ) : (
               <motion.div key="steps" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-0 relative pl-4">
                 {/* Vertical Line Background */}
-                <div className="absolute left-[20px] top-6 bottom-6 w-1 bg-white/40 rounded-full" />
+                <div className="absolute left-[20px] top-6 bottom-6 w-1 bg-white rounded-full" />
 
                 <div className="space-y-12 relative">
                   {STEPS.map((step, idx) => {
@@ -237,7 +259,7 @@ function TrackContent() {
                             transition={{ repeat: Infinity, duration: 2.5 }}
                             className={`w-12 h-12 rounded-2xl flex items-center justify-center z-10 transition-all duration-700 shadow-lg ${isDone ? 'bg-primary text-white ' :
                                 isActive ? 'bg-primary text-white ' :
-                                  'bg-white/80 text-text-dark/75'
+                                  'bg-white text-text-dark/75'
                               }`}
                           >
                             {isDone ? <CheckCircle2 size={24} className="animate-pulse" /> : step.icon}
@@ -250,15 +272,15 @@ function TrackContent() {
                         </div>
 
                         <div className="flex-1 pt-1">
-                          <h3 className={`text-xl font-black tracking-tight mb-1 uppercase ${isDone ? 'text-primary-dark' : isActive ? 'text-primary-dark' : 'text-ink-400'}`}>
-                            {step.label}
+                          <h3 className={`text-xl font-semibold tracking-tight mb-1  ${isDone ? 'text-primary-dark' : isActive ? 'text-primary-dark' : 'text-ink-400'}`}>
+                            {step.key === 'WAITING_FOR_PAYMENT' && isDone ? 'পেমেন্ট হয়েছে' : step.label}
                           </h3>
                         </div>
 
                         {isActive && (
-                          <div className="flex items-center gap-2 self-center bg-white/80 px-4 py-2 rounded-2xl shadow-sm border border-primary/20">
+                          <div className="flex items-center gap-2 self-center bg-white px-4 py-2 rounded-2xl shadow-sm border border-primary/20">
                             <Loader2 size={16} className="animate-spin text-primary-dark" />
-                            <span className="text-xs font-black text-primary-dark">চলছে</span>
+                            <span className="text-xs font-semibold text-primary-dark">চলছে</span>
                           </div>
                         )}
                       </div>
@@ -271,7 +293,7 @@ function TrackContent() {
         </div>
 
         {queueEstimate && (
-          <p role="status" className="rounded-2xl bg-secondary/30 p-4 text-center text-lg font-black text-primary-dark">
+          <p role="status" className="rounded-2xl bg-secondary/30 p-4 text-center text-lg font-semibold text-primary-dark">
             ⏱ {queueEstimate}
           </p>
         )}
@@ -286,6 +308,10 @@ function TrackContent() {
           </button>
         )}
 
+        {order && (
+          <ReportProblem orderId={orderId} paid={order.paymentStatus === 'COMPLETED' || order.paymentStatus === 'REFUNDED'} />
+        )}
+
         {/* Polling Indicator */}
         {!isCompleted && !isFailed && (
           <div className="flex items-center justify-center gap-3 py-4 glass-panel border-ink-100">
@@ -294,7 +320,7 @@ function TrackContent() {
               <div className="w-2 h-2 rounded-full bg-primary animate-pulse delay-75" />
               <div className="w-2 h-2 rounded-full bg-primary animate-pulse delay-150" />
             </div>
-            <p className="text-xs font-black text-primary-dark opacity-60">অবস্থা নিজে নিজে হালনাগাদ হচ্ছে</p>
+            <p className="text-xs font-semibold text-primary-dark text-ink-500">অবস্থা নিজে নিজে হালনাগাদ হচ্ছে</p>
           </div>
         )}
 
@@ -306,9 +332,9 @@ function TrackContent() {
                 <FileText size={32} className="text-primary-dark" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-black mb-1">আপনার ফাইল</p>
-                <p className="text-base font-black truncate text-text-dark pr-2">{order.fileName}</p>
-                <p className="text-xs font-bold opacity-60">{order.pageCount} পৃষ্ঠা • {order.isColor ? 'রঙিন' : 'সাদা-কালো'}</p>
+                <p className="text-sm font-semibold mb-1">আপনার ফাইল</p>
+                <p className="text-base font-semibold truncate text-text-dark pr-2">{order.fileName}</p>
+                <p className="text-xs font-bold text-ink-500">{order.pageCount} পৃষ্ঠা • {order.isColor ? 'রঙিন' : 'সাদা-কালো'}</p>
               </div>
             </div>
           )}
@@ -318,7 +344,7 @@ function TrackContent() {
               <Phone size={32} className="text-accent-dark" aria-hidden />
             </div>
             <div>
-              <p className="text-sm font-black mb-1">সাহায্য লাগবে?</p>
+              <p className="text-sm font-semibold mb-1">সাহায্য লাগবে?</p>
               <p className="text-base font-bold leading-tight">দোকানে অর্ডার নম্বরটি বলুন, তারাই দেখে দেবেন।</p>
             </div>
           </div>

@@ -4,36 +4,28 @@ import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Printer,
-  MapPin,
-  AlertTriangle,
-  QrCode,
-} from 'lucide-react';
+import { MapPin, AlertTriangle } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import type { Kiosk } from '@/lib/types';
 import StatusBadge from '@/components/StatusBadge';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { useOrderStore } from '@/store/useOrderStore';
-import { SERVICES } from '@/lib/services';
+import { SERVICES, serviceEnabled, SERVICE_FEATURE } from '@/lib/services';
 import { useSiteConfig, type ServiceKey } from '@/lib/siteConfig';
+import HowItWorks, { FirstVisitHelp } from '@/components/HowItWorks';
 import TrustBadges from '@/components/TrustBadges';
-import { usePricing, type ShopFeature } from '@/lib/pricing';
+import { usePricing } from '@/lib/pricing';
 import { trackEvent } from '@/lib/analytics';
+import { loadPrintPrefs, savePrintPrefs, type PrintPrefs } from '@/lib/printPrefs';
 
 // Service list is shared with the drawer: src/lib/services.ts
-
-const SERVICE_FEATURE: Record<string, ShopFeature> = {
-  photo: 'photo', design: 'design', document: 'document',
-  print: 'upload', templates: 'template',
-};
 
 function ServiceGrid({ deviceId }: { deviceId?: string | null }) {
   const { isEnabled } = useSiteConfig();
   const { shopLocked, lockedFeatures } = usePricing();
   // Admin service switches: a service turned off in settings must not
   // be offered here (defaults keep everything on except suit).
-  const visible = SERVICES.filter((s) => isEnabled(s.id as ServiceKey));
+  const visible = SERVICES.filter((s) => serviceEnabled(s.id, isEnabled));
   if (visible.length === 0) {
     return (
       <p role="status" className="rounded-2xl bg-amber-100 p-4 font-bold text-amber-900">
@@ -55,8 +47,8 @@ function ServiceGrid({ deviceId }: { deviceId?: string | null }) {
               <Icon className="h-5 w-5" aria-hidden />
             </span>
             <div>
-              <div className="mt-3 text-[15px] font-extrabold leading-tight">{s.title}</div>
-              <div className="mt-0.5 truncate text-xs font-medium opacity-90">
+              <div className="mt-3 text-[15px] font-bold leading-tight">{s.title}</div>
+              <div className="mt-0.5 text-xs font-medium leading-snug opacity-90">
                 {locked ? 'এই দোকানে বন্ধ আছে' : s.subtitle}
               </div>
             </div>
@@ -90,9 +82,25 @@ function HomeBanner() {
       aria-label="বিশেষ অফার"
       className="mb-5 rounded-xl bg-primary p-5 text-left text-white shadow-sm"
     >
-      <p className="text-xl font-black leading-tight">{banner.title}</p>
+      <p className="text-xl font-semibold leading-tight">{banner.title}</p>
       {banner.subtitle && <p className="mt-1 font-medium">{banner.subtitle}</p>}
     </section>
+  );
+}
+
+/** Opened without a QR code: offer the shop used last time. */
+function LastShop() {
+  const [last, setLast] = useState<PrintPrefs>({});
+  useEffect(() => setLast(loadPrintPrefs()), []);
+  if (!last.shopId) return null;
+  return (
+    <Link
+      href={`/?kiosk=${encodeURIComponent(last.shopId)}`}
+      className="btn-primary mb-5 flex min-h-14 w-full items-center justify-center gap-2"
+    >
+      <MapPin size={20} className="shrink-0" aria-hidden />
+      <span className="truncate">আগের দোকান: {last.shopName || last.shopId}</span>
+    </Link>
   );
 }
 
@@ -103,6 +111,7 @@ function LandingContent() {
   const [kiosk, setKiosk] = useState<Kiosk | null>(null);
   const [loading, setLoading] = useState(!!deviceId);
   const [error, setError] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
 
   const { setKioskId, setKioskDeviceId } = useOrderStore();
 
@@ -116,8 +125,12 @@ function LandingContent() {
         setKiosk(res.data);
         setKioskId(res.data.id);
         setKioskDeviceId(res.data.deviceId);
+        savePrintPrefs({ shopId: res.data.deviceId, shopName: res.data.name });
       })
-      .catch((err: Error) => setError(err.message))
+      .catch((err: Error & { status?: number }) => {
+        setNotFound(err.status === 404);
+        setError(err.message);
+      })
       .finally(() => setLoading(false));
   }, [deviceId, setKioskId, setKioskDeviceId]);
 
@@ -131,15 +144,19 @@ function LandingContent() {
       >
         <div className="glass-card p-5 sm:p-8">
 
-          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">দোকানে সহজ প্রিন্ট</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">ফোন থেকে দিন, পাশের দোকানে প্রিন্ট নিন</h1>
 
-          <p className="mb-5 mt-1 text-sm font-medium text-text-dark/70">QR স্ক্যান করুন, অথবা সেবা বেছে নিন</p>
+          <p className="mb-5 mt-1 text-sm font-medium text-text-dark/70">দোকানের QR কোড স্ক্যান করুন, অথবা নিচ থেকে সেবা বেছে নিন।</p>
 
+          <LastShop />
           <HomeBanner />
-          <TrustBadges showCash className="mb-5" />
-
-          {/* Service Grid without kiosk param */}
+          <HowItWorks />
           <ServiceGrid />
+          <TrustBadges showCash className="mt-5" />
+          <p className="mt-5 border-t border-ink-100 pt-4 text-sm font-medium">
+            আপনার প্রিন্টের দোকান আছে?{' '}
+            <Link href="/for-shops" className="inline-block py-2 font-bold text-primary-dark underline underline-offset-2">দোকানে চালু করুন</Link>
+          </p>
 
         </div>
       </motion.div>
@@ -157,15 +174,17 @@ function LandingContent() {
         animate={{ opacity: 1, scale: 1 }}
         className="w-full max-w-md mx-auto px-6 py-12"
       >
-        <div className="glass-card p-10 text-center border-red-200/60 ">
+        <div className="glass-card p-10 text-center border-red-200/60">
           <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
             <AlertTriangle size={40} className="text-red-600" />
           </div>
           <h2 className="page-title">
-            দোকানে যোগাযোগ হয়নি
+            {notFound ? 'দোকানটি পাওয়া যায়নি' : 'দোকানে যোগাযোগ হয়নি'}
           </h2>
           <p className="text-sm text-red-600/80 mb-8 leading-relaxed font-bold">
-            দোকানের মেশিন বন্ধ থাকতে পারে, বা ইন্টারনেট নেই। দোকানে বলুন, অথবা আবার চেষ্টা করুন।
+            {notFound
+              ? 'এই QR কোড বা লিংকের কোনো দোকান নেই, অথবা দোকানটি বন্ধ হয়ে গেছে। দোকানের নতুন QR কোড স্ক্যান করুন।'
+              : 'দোকানের মেশিন বন্ধ থাকতে পারে, বা ইন্টারনেট নেই। দোকানে বলুন, অথবা আবার চেষ্টা করুন।'}
           </p>
           <button
             className="btn-primary w-full !bg-red-700"
@@ -196,11 +215,13 @@ function LandingContent() {
         </div>
 
 
-        <h1 className="mb-4 text-2xl font-extrabold tracking-tight sm:text-3xl">প্রিন্টের জন্য প্রস্তুত</h1>
+        <h1 className="mb-4 text-2xl font-bold tracking-tight sm:text-3xl">
+          {kiosk && kiosk.status !== 'ONLINE' ? 'দোকান এখন অফলাইন' : 'প্রিন্টের জন্য প্রস্তুত'}
+        </h1>
 
         {kiosk && (
           <div className="mb-5 flex items-center justify-between rounded-lg bg-ink-50 px-4 py-3 text-left">
-            <p className="text-base font-extrabold text-text-dark">
+            <p className="text-base font-bold text-text-dark">
               {kiosk.name}
             </p>
             <div className="flex items-center gap-1 text-xs font-medium text-text-dark/60">
@@ -215,6 +236,7 @@ function LandingContent() {
           </p>
         )}
         <HomeBanner />
+        <FirstVisitHelp />
         <TrustBadges showCash className="mb-5" />
 
         {/* Service Menu (admin-disabled services are hidden) */}

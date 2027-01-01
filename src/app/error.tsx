@@ -26,7 +26,7 @@ export default function GlobalError({
           <AlertCircle size={32} />
         </div>
         <div className="space-y-2">
-          <h2 className="text-2xl font-black">কিছু একটা সমস্যা হয়েছে</h2>
+          <h2 className="text-2xl font-semibold">কিছু একটা সমস্যা হয়েছে</h2>
           <p className="text-base font-medium">
             আবার চেষ্টা করুন। টাকা দিয়ে থাকলে আবার দেবেন না — দোকানের সহায়তা নিন।
           </p>

@@ -17,6 +17,8 @@ import {
 import { env } from '@/lib/env';
 import { ensureBrowserImage, isHeicFile, isPhotoFile, HEIC_ACCEPT } from '@/lib/heic';
 import { useSiteConfig } from '@/lib/siteConfig';
+import { aiErrorMessage } from '@/lib/aiError';
+import { suitTypeOf, useSuits } from '@/lib/suits';
 
 interface StudioWorkspaceProps {
   initialKioskId?: string;
@@ -26,8 +28,8 @@ interface StudioWorkspaceProps {
 const BG_SWATCHES = [
   { label: 'আকাশি নীল', hex: '#0099FF', border: 'border-sky-400' },
   { label: 'হালকা নীল', hex: '#87CEEB', border: 'border-blue-300' },
-  { label: 'সাদা', hex: '#FFFFFF', border: 'border-white/70' },
-  { label: 'হালকা ধূসর', hex: '#E5E7EB', border: 'border-white/70' },
+  { label: 'সাদা', hex: '#FFFFFF', border: 'border-ink-200' },
+  { label: 'হালকা ধূসর', hex: '#E5E7EB', border: 'border-ink-200' },
   { label: 'গাঢ় নীল', hex: '#1D4ED8', border: 'border-blue-700' },
   { label: 'লাল', hex: '#B91C1C', border: 'border-red-700' },
 ];
@@ -68,6 +70,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
   // follows the same admin switch as the customer page.
   const { isEnabled } = useSiteConfig();
   const suitEnabled = isEnabled('suit');
+  const uploadedSuits = useSuits(suitEnabled);
   const [autoRetouch, setAutoRetouch] = useState<boolean>(true);
   const [brightness, setBrightness] = useState<number>(2);
   const [contrast, setContrast] = useState<number>(0);
@@ -196,6 +199,11 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
     });
   }, [paperWidthPx, paperHeightPx, photoWidthPx, photoHeightPx, cuttingGap, requestedCopies]);
 
+  // Which generation options the current AI result was made with.
+  const optionsKey = [photoWidthPx, photoHeightPx, bgColor, backdropStyle, suitType].join('|');
+  const [resultKey, setResultKey] = useState<string>('');
+  const resultIsStale = Boolean(processedUrl) && resultKey !== optionsKey;
+
   // Handle Drag & Drop File Upload
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -211,6 +219,8 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
   };
 
   const processSelectedFile = async (file: File) => {
+    // A result still in flight belongs to the previous photo.
+    if (isProcessing) return;
     if (!isPhotoFile(file) || file.size > 12 * 1024 * 1024) {
       setStudioError('ছবির ফাইল দিন (JPG/PNG/HEIC), সর্বোচ্চ ১২ MB।');
       return;
@@ -293,10 +303,11 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
       });
 
       if (!res.ok) {
-        const errText = await res.text().catch(() => res.statusText);
-        throw new Error(`Vision microservice error: ${errText || res.statusText}`);
+        setStudioError(aiErrorMessage(res.status));
+        return;
       }
 
+      setResultKey(optionsKey);
       const contentType = res.headers.get('content-type') || '';
       if (contentType.includes('application/json')) {
         const data = await res.json();
@@ -313,8 +324,11 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
         setReviewReasons(Array.isArray(data.review_reasons) ? data.review_reasons : []);
         setRemovedAreaPct(Number(data.removed_area_pct || 0));
         setRemovedMaxBlobPx(Number(data.removed_max_component_px || 0));
+        const lowRes = Array.isArray(data.warnings) && data.warnings.includes('low_resolution');
         setProcessingStatus(
-          flagged
+          lowRes
+            ? 'মুখটি ছবিতে ছোট — ছাপা ঝাপসা হতে পারে। কাছ থেকে তোলা ছবি নিন।'
+            : flagged
             ? `Edge review recommended (${Number(data.removed_area_pct || 0).toFixed(1)}% clutter stripped)`
             : `Biometric Portrait Generated (${data.model_used || 'AI'}) @ 300 DPI`,
         );
@@ -338,7 +352,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
         setProcessingStatus('ছবি তৈরি হয়েছে।');
       }
     } catch {
-      setStudioError('ছবি তৈরি করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+      setStudioError(aiErrorMessage());
     } finally {
       setIsProcessing(false);
     }
@@ -361,7 +375,12 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     for (const slot of layoutPlan.slots) {
-      ctx.drawImage(img, slot.x, slot.y, slot.width, slot.height);
+      // Centre-crop to the slot's shape: faces must never be stretched.
+      const scale = Math.max(slot.width / img.naturalWidth, slot.height / img.naturalHeight);
+      const sw = slot.width / scale;
+      const sh = slot.height / scale;
+      ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh,
+        slot.x, slot.y, slot.width, slot.height);
       if (drawBorder) {
         ctx.strokeStyle = '#333333';
         ctx.lineWidth = 1;
@@ -443,9 +462,9 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
   const activePhotoSource = processedUrl || rawPreviewUrl;
 
   return (
-    <div className="flex w-full flex-col bg-white/40 font-sans text-text-dark lg:h-screen lg:flex-row lg:overflow-hidden">
+    <div className="flex w-full flex-col bg-white font-sans text-text-dark lg:h-screen lg:flex-row lg:overflow-hidden">
       {/* ── LEFT PANEL: STUDIO CONTROLS ────────────────────────────── */}
-      <div className="flex w-full flex-col space-y-6 border-b border-ink-100 bg-white/70 p-4 sm:p-5 lg:h-full lg:w-[500px] lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
+      <div className="flex w-full flex-col space-y-6 border-b border-ink-100 bg-white p-4 sm:p-5 lg:h-full lg:w-[500px] lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-ink-100 pb-4">
           <div>
@@ -457,7 +476,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
               অপারেটরের জন্য • 300 DPI ছাপার মাপে তৈরি
             </p>
           </div>
-          <span className="text-xs font-mono px-2 py-1 rounded bg-white/80 border border-white/70 text-primary-dark">
+          <span className="text-xs font-mono px-2 py-1 rounded bg-white border border-ink-200 text-primary-dark">
             {initialKioskId}
           </span>
         </div>
@@ -467,7 +486,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
           onDragOver={(e) => e.preventDefault()}
           onDrop={handleDrop}
           onClick={() => fileInputRef.current?.click()}
-          className="border-2 border-dashed border-white/70 hover:border-primary rounded-xl p-5 text-center cursor-pointer transition bg-white/40 group relative overflow-hidden"
+          className="border-2 border-dashed border-ink-200 hover:border-primary rounded-xl p-5 text-center cursor-pointer transition bg-white group relative overflow-hidden"
         >
           <input
             type="file"
@@ -481,7 +500,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
               <img
                 src={rawPreviewUrl}
                 alt="দেওয়া ছবি"
-                className="w-16 h-20 object-cover rounded-lg border border-white/70 shadow-md"
+                className="w-16 h-20 object-cover rounded-lg border border-ink-200 shadow-md"
               />
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold truncate text-text-dark">
@@ -501,7 +520,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
               <p className="text-sm font-semibold text-text-dark">
                 ছবি এখানে ছাড়ুন, বা চাপ দিয়ে বেছে নিন
               </p>
-              <p className="text-xs opacity-70 mt-1">
+              <p className="text-xs text-ink-500 mt-1">
                 JPG, PNG, WEBP — ক্যামেরা বা মোবাইলের ছবি চলবে
               </p>
             </div>
@@ -509,7 +528,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
         </div>
 
         {converting && (
-          <p role="status" className="rounded-xl bg-white/70 p-3 text-sm font-bold">
+          <p role="status" className="rounded-xl bg-white p-3 text-sm font-bold">
             iPhone ছবি (HEIC) রূপান্তর হচ্ছে…
           </p>
         )}
@@ -520,9 +539,9 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
         )}
 
         {/* 2. Photo Size Category Presets & Custom Size Engine */}
-        <div className="space-y-3 bg-white/40 p-4 rounded-xl border border-ink-100">
+        <div className="space-y-3 bg-white p-4 rounded-xl border border-ink-100">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-bold uppercase text-text-dark flex items-center gap-1.5">
+            <p className="text-xs font-bold text-text-dark flex items-center gap-1.5">
               <Layers className="w-3.5 h-3.5 text-primary-dark" aria-hidden />
               ছবির ধরন ও মাপ
             </p>
@@ -545,7 +564,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                   const p = PHOTO_PRESETS[e.target.value];
                   if (p?.defaultBgColor) setBgColor(p.defaultBgColor);
                 }}
-                className="w-full bg-white/80 border border-white/70 rounded-lg p-2.5 text-sm text-text-dark focus:outline-none focus:ring-2 focus:ring-primary font-medium"
+                className="w-full bg-white border border-ink-200 rounded-lg p-2.5 text-sm text-text-dark focus:outline-none focus:ring-2 focus:ring-primary font-medium"
               >
                 {Object.values(PHOTO_PRESETS).map((p) => (
                   <option key={p.id} value={p.id}>
@@ -554,7 +573,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                 ))}
               </select>
               <p className="text-xs opacity-80 px-1">
-                300 DPI Locked: {photoWidthPx} × {photoHeightPx} px
+                প্রিন্টের মাপ (300 DPI): {photoWidthPx} × {photoHeightPx} px
               </p>
             </div>
           ) : (
@@ -569,7 +588,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                     min="1"
                     value={customWidth}
                     onChange={(e) => setCustomWidth(parseFloat(e.target.value) || 0)}
-                    className="w-full bg-white/80 border border-white/70 rounded-lg p-2 text-sm text-center font-medium mt-1"
+                    className="w-full bg-white border border-ink-200 rounded-lg p-2 text-sm text-center font-medium mt-1"
                   />
                 </div>
                 <div>
@@ -581,7 +600,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                     min="1"
                     value={customHeight}
                     onChange={(e) => setCustomHeight(parseFloat(e.target.value) || 0)}
-                    className="w-full bg-white/80 border border-white/70 rounded-lg p-2 text-sm text-center font-medium mt-1"
+                    className="w-full bg-white border border-ink-200 rounded-lg p-2 text-sm text-center font-medium mt-1"
                   />
                 </div>
                 <div>
@@ -590,7 +609,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                     id="studio-custom-unit"
                     value={customUnit}
                     onChange={(e) => setCustomUnit(e.target.value as UnitType)}
-                    className="w-full bg-white/80 border border-white/70 rounded-lg p-2 text-sm text-center font-medium mt-1"
+                    className="w-full bg-white border border-ink-200 rounded-lg p-2 text-sm text-center font-medium mt-1"
                   >
                     <option value="mm">mm</option>
                     <option value="in">ইঞ্চি</option>
@@ -599,15 +618,15 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                 </div>
               </div>
               <p className="text-xs text-primary-dark px-1">
-                Exact 300 DPI Target: {photoWidthPx} × {photoHeightPx} px
+                প্রিন্টের মাপ (300 DPI): {photoWidthPx} × {photoHeightPx} px
               </p>
             </div>
           )}
         </div>
 
         {/* 3. Solid Studio Background Color */}
-        <div className="space-y-2.5 bg-white/40 p-4 rounded-xl border border-ink-100">
-          <p className="text-xs font-bold uppercase text-text-dark">
+        <div className="space-y-2.5 bg-white p-4 rounded-xl border border-ink-100">
+          <p className="text-xs font-bold text-text-dark">
             ব্যাকগ্রাউন্ডের রঙ ও আলো
           </p>
           <div className="flex items-center gap-2.5">
@@ -618,20 +637,20 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                 style={{ backgroundColor: swatch.hex }}
                 className={`w-8 h-8 rounded-full border-2 transition-transform ${bgColor.toUpperCase() === swatch.hex.toUpperCase()
                     ? 'border-primary scale-125 shadow-lg'
-                    : 'border-white/70 hover:scale-105'
+                    : 'border-ink-200 '
                   }`}
                 title={swatch.label}
               />
             ))}
-            <div className="relative flex items-center gap-1.5 ml-2 border-l border-white/70 pl-3">
+            <div className="relative flex items-center gap-1.5 ml-2 border-l border-ink-200 pl-3">
               <input
                 type="color"
                 aria-label="নিজের পছন্দের ব্যাকগ্রাউন্ড রঙ"
                 value={bgColor}
                 onChange={(e) => setBgColor(e.target.value)}
-                className="w-8 h-8 rounded-full bg-transparent cursor-pointer border border-white/70"
+                className="w-8 h-8 rounded-full bg-transparent cursor-pointer border border-ink-200"
               />
-              <span className="text-xs font-mono text-text-dark uppercase">{bgColor}</span>
+              <span className="text-xs font-mono text-text-dark">{bgColor}</span>
             </div>
           </div>
 
@@ -640,38 +659,35 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
               onClick={() => setBackdropStyle('studio_flash')}
               className={`py-1.5 px-2 rounded-lg text-xs font-semibold border transition ${backdropStyle === 'studio_flash'
                   ? 'bg-primary/30 border-primary text-primary-dark'
-                  : 'bg-white/60 border-white/70 opacity-80 hover:text-text-dark'
+                  : 'bg-white border-ink-200 opacity-80 hover:text-text-dark'
                 }`}
             >
-              💡 Studio Flash (Radial)
+              স্টুডিও আলো
             </button>
             <button
               onClick={() => setBackdropStyle('flat')}
               className={`py-1.5 px-2 rounded-lg text-xs font-semibold border transition ${backdropStyle === 'flat'
                   ? 'bg-primary/30 border-primary text-primary-dark'
-                  : 'bg-white/60 border-white/70 opacity-80 hover:text-text-dark'
+                  : 'bg-white border-ink-200 opacity-80 hover:text-text-dark'
                 }`}
             >
-              🎨 Pure Flat Color
+              এক রঙ
             </button>
           </div>
         </div>
 
         {/* 3.1 পোশাক বদলান (admin suit switch on হলেই দেখা যাবে) */}
         {suitEnabled && (
-        <div className="space-y-2.5 bg-white/40 p-4 rounded-xl border border-ink-100">
+        <div className="space-y-2.5 bg-white p-4 rounded-xl border border-ink-100">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-bold uppercase text-text-dark flex items-center gap-1.5">
+            <p className="text-xs font-bold text-text-dark flex items-center gap-1.5">
               <span aria-hidden>👔</span> পোশাক বদলান
             </p>
             <span className="text-xs text-primary-dark font-mono">স্বয়ংক্রিয়ভাবে বসবে</span>
           </div>
           <div className="grid grid-cols-2 gap-2 text-xs">
             {[
-              { id: 'suit_navy', label: 'নেভি স্যুট ও টাই', icon: '👔' },
-              { id: 'suit_black', label: 'কালো ব্লেজার', icon: '🤵' },
-              { id: 'suit_female', label: 'মহিলাদের ব্লেজার', icon: '👩‍💼' },
-              { id: 'panjabi', label: 'পাঞ্জাবি ও কটি', icon: '🥻' },
+              ...uploadedSuits.map((u) => ({ id: suitTypeOf(u.id), label: u.name, icon: '👔' })),
               { id: 'none', label: 'আসল পোশাকই থাকুক', icon: '👕' },
             ].map((s) => (
               <button
@@ -679,7 +695,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                 onClick={() => setSuitType(s.id)}
                 className={`py-2 px-2.5 rounded-lg border font-medium flex items-center gap-1.5 transition text-left ${suitType === s.id
                     ? 'bg-primary/30 border-primary text-primary-dark shadow'
-                    : 'bg-white/60 border-white/70 opacity-80 hover:text-text-dark hover:border-white/70'
+                    : 'bg-white border-ink-200 opacity-80 hover:text-text-dark hover:border-white/70'
                   }`}
               >
                 <span>{s.icon}</span>
@@ -691,9 +707,9 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
         )}
 
         {/* 4. Auto-Retouch & Print Optimization Sliders */}
-        <div className="space-y-3 bg-white/40 p-4 rounded-xl border border-ink-100">
+        <div className="space-y-3 bg-white p-4 rounded-xl border border-ink-100">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-bold uppercase text-text-dark flex items-center gap-1.5">
+            <p className="text-xs font-bold text-text-dark flex items-center gap-1.5">
               <Sliders className="w-3.5 h-3.5 text-primary-dark" aria-hidden />
               রঙ ও উজ্জ্বলতা ঠিক করুন
             </p>
@@ -702,7 +718,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
               className="text-xs opacity-80 hover:text-primary-dark flex items-center gap-1"
             >
               <RotateCcw className="w-3 h-3" />
-              Reset Auto
+              আগের মতো করুন
             </button>
           </div>
 
@@ -738,8 +754,8 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
         </div>
 
         {/* 5. Paper Presets, Copy Count & Auto-Fill */}
-        <div className="space-y-3 bg-white/40 p-4 rounded-xl border border-ink-100">
-          <p className="text-xs font-bold uppercase text-text-dark flex items-center gap-1.5">
+        <div className="space-y-3 bg-white p-4 rounded-xl border border-ink-100">
+          <p className="text-xs font-bold text-text-dark flex items-center gap-1.5">
             <Printer className="w-3.5 h-3.5 text-primary-dark" aria-hidden />
             কাগজ ও কপি
           </p>
@@ -751,7 +767,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                 id="studio-paper"
                 value={paperId}
                 onChange={(e) => setPaperId(e.target.value)}
-                className="w-full bg-white/80 border border-white/70 rounded-lg p-2 text-xs mt-1 font-medium"
+                className="w-full bg-white border border-ink-200 rounded-lg p-2 text-xs mt-1 font-medium"
               >
                 {Object.values(PAPER_PRESETS).map((p) => (
                   <option key={p.id} value={p.id}>
@@ -770,7 +786,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                   max={layoutPlan.maxCapacity}
                   value={requestedCopies}
                   onChange={(e) => setRequestedCopies(Math.max(1, parseInt(e.target.value) || 1))}
-                  className="w-full bg-white/80 border border-white/70 rounded-lg p-2 text-xs text-center font-bold"
+                  className="w-full bg-white border border-ink-200 rounded-lg p-2 text-xs text-center font-bold"
                 />
                 <button
                   onClick={() => setRequestedCopies(layoutPlan.maxCapacity)}
@@ -790,7 +806,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                 type="checkbox"
                 checked={drawBorder}
                 onChange={(e) => setDrawBorder(e.target.checked)}
-                className="rounded bg-white/80 border-white/70 text-primary-dark focus:ring-0"
+                className="rounded bg-white border-ink-200 text-primary-dark focus:ring-0"
               />
               <span className="text-text-dark">কাটার দাগ</span>
             </label>
@@ -824,6 +840,12 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
           {isProcessing ? 'ব্যাকগ্রাউন্ড সরানো হচ্ছে…' : 'ছবি তৈরি করুন'}
         </button>
 
+        {resultIsStale && (
+          <p role="status" className="rounded-xl bg-amber-100 p-3 text-sm font-bold text-amber-900">
+            সেটিং বদলেছে — নতুন সেটিং লাগাতে আবার «ছবি তৈরি করুন» চাপুন।
+          </p>
+        )}
+
         {/* Edge Review Warning Banner + Instant Brush Touch-Up */}
         {needsReview && (
           <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/40 space-y-2.5 text-xs">
@@ -844,16 +866,16 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                   className="btn-accent min-h-12 flex-1 text-sm"
                 >
                   <Eraser className="w-3.5 h-3.5" />
-                  Fix Edges (Brush)
+                  ধার ঠিক করুন
                 </button>
               )}
               {debugOverlayUrl && (
                 <button
                   onClick={() => setShowDebugModal(true)}
-                  className="py-2 px-3 rounded-lg bg-white/80 hover:bg-ink-50 border border-white/70 text-text-dark font-medium flex items-center gap-1 transition"
+                  className="py-2 px-3 rounded-lg bg-white hover:bg-ink-50 border border-ink-200 text-text-dark font-medium flex items-center gap-1 transition"
                 >
                   <Eye className="w-3.5 h-3.5" />
-                  Inspect Mask
+                  কাটা অংশ দেখুন
                 </button>
               )}
             </div>
@@ -861,7 +883,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
         )}
 
         {/* Hardware & Microservice Status Indicators */}
-        <div className="space-y-2 p-3 rounded-xl bg-white/40 border border-ink-100 text-xs">
+        <div className="space-y-2 p-3 rounded-xl bg-white border border-ink-100 text-xs">
           {/* AI Vision Status */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -881,7 +903,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
           </div>
 
           {/* Direct Print Spooler Status */}
-          <div className="flex items-center justify-between border-t border-white/70 pt-2">
+          <div className="flex items-center justify-between border-t border-ink-200 pt-2">
             <div className="flex items-center gap-2">
               <span
                 className={`w-2.5 h-2.5 rounded-full ${agentConnected ? 'bg-primary animate-pulse' : 'bg-red-500'
@@ -892,7 +914,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
               </span>
             </div>
             {!agentConnected && (
-              <span className="text-xs opacity-70 font-mono">
+              <span className="text-xs text-ink-500 font-mono">
                 node agent.js
               </span>
             )}
@@ -901,9 +923,9 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
       </div>
 
       {/* ── RIGHT PANEL: LIVE 300 DPI INTERACTIVE SHEET PREVIEW ────── */}
-      <div className="flex min-w-0 flex-1 flex-col bg-white/40 lg:h-full">
+      <div className="flex min-w-0 flex-1 flex-col bg-white lg:h-full">
         {/* Top Control Bar */}
-        <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-ink-100 bg-white/70 px-4 py-2 sm:px-6">
+        <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-ink-100 bg-white px-4 py-2 sm:px-6">
           <div className="flex items-center gap-3 text-xs font-mono">
             <span className="px-3 py-1.5 rounded-lg bg-primary/10 text-primary-dark border border-primary/20 font-semibold">
               {layoutPlan.statusBadge}
@@ -917,7 +939,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                 className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition ${
                   needsReview
                     ? 'bg-amber-500 hover:bg-amber-400 text-text-dark border-amber-400 font-bold animate-pulse'
-                    : 'bg-white/80 hover:bg-ink-50 text-text-dark border-white/70'
+                    : 'bg-white hover:bg-ink-50 text-text-dark border-ink-200'
                 }`}
               >
                 <Eraser className="w-3.5 h-3.5" />
@@ -925,7 +947,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
               </button>
             )}
             {/* Zoom Controls */}
-            <div className="flex items-center gap-1 bg-white/80 border border-white/70 rounded-lg p-1 text-xs">
+            <div className="flex items-center gap-1 bg-white border border-ink-200 rounded-lg p-1 text-xs">
               <button
                 onClick={() => setZoomScale((s) => Math.max(0.6, s - 0.1))}
                 className="flex h-12 w-12 items-center justify-center rounded-lg text-text-dark hover:bg-white"
@@ -945,7 +967,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
 
             <button
               onClick={handleDownloadSheet}
-              className="px-3.5 py-2 bg-white/80 hover:bg-ink-50 border border-white/70 rounded-lg text-xs font-medium flex items-center gap-1.5 transition"
+              className="px-3.5 py-2 bg-white hover:bg-ink-50 border border-ink-200 rounded-lg text-xs font-medium flex items-center gap-1.5 transition"
             >
               <Download className="w-3.5 h-3.5" />
               ছবি ডাউনলোড করুন
@@ -960,7 +982,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
               }}
               placeholder="ব্রিজ টোকেন"
               aria-label="প্রিন্ট ব্রিজ টোকেন"
-              className="min-h-12 w-32 rounded-lg border border-white/70 bg-white/80 px-2 text-xs"
+              className="min-h-12 w-32 rounded-lg border border-ink-200 bg-white px-2 text-xs"
             />
             <button
               onClick={handleDirectSilentPrint}
@@ -974,12 +996,12 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
         </div>
 
         {printNotice && (
-          <p role="status" className="border-b border-ink-100 bg-white/80 px-4 py-2 text-sm font-bold">
+          <p role="status" className="border-b border-ink-100 bg-white px-4 py-2 text-sm font-bold">
             {printNotice}
           </p>
         )}
         {processingStatus && (
-          <p role="status" className="border-b border-ink-100 bg-white/60 px-4 py-2 text-xs font-bold">
+          <p role="status" className="border-b border-ink-100 bg-white px-4 py-2 text-xs font-bold">
             {processingStatus}
           </p>
         )}
@@ -992,7 +1014,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
               height: `${(layoutPlan.paperHeightPx / 300) * 85 * zoomScale}px`,
               aspectRatio: `${layoutPlan.paperWidthPx} / ${layoutPlan.paperHeightPx}`,
             }}
-            className="relative bg-white shadow-lg rounded-sm border-2 border-white/70 overflow-hidden transition-transform duration-200"
+            className="relative bg-white shadow-lg rounded-sm border-2 border-ink-200 overflow-hidden transition-transform duration-200"
           >
             {/* Draw Placed Photo Slots */}
             {layoutPlan.slots.map((slot) => {
@@ -1017,11 +1039,11 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
                     <img
                       src={activePhotoSource}
                       alt="সাজানো ছবি"
-                      className="w-full h-full object-fill"
+                      className="w-full h-full object-cover"
                     />
                   ) : (
                     <div className="w-full h-full bg-white flex flex-col items-center justify-center opacity-80 text-xs">
-                      <span>Slot #{slot.index + 1}</span>
+                      <span>ঘর {slot.index + 1}</span>
                       <span className="text-xs text-text-dark">
                         {slot.width}x{slot.height}
                       </span>
@@ -1030,7 +1052,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
 
                   {/* Clean Hairline Cutting Border for Paper Trimmer */}
                   {drawBorder && (
-                    <div className="absolute inset-0 border border-white/70 pointer-events-none" />
+                    <div className="absolute inset-0 border border-ink-200 pointer-events-none" />
                   )}
                 </div>
               );
@@ -1065,7 +1087,7 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
 
       {showDebugModal && debugOverlayUrl && (
         <div className="fixed inset-0 z-50 bg-white flex items-center justify-center p-4">
-          <div className="bg-white/70 border border-white/70 rounded-2xl max-w-xl w-full p-4 space-y-3 shadow-lg">
+          <div className="bg-white border border-ink-200 rounded-2xl max-w-xl w-full p-4 space-y-3 shadow-lg">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-amber-900 flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4" />
@@ -1081,10 +1103,10 @@ export default function StudioWorkspace({ initialKioskId = '' }: StudioWorkspace
             <img
               src={debugOverlayUrl}
               alt="কিনারা যাচাই"
-              className="w-full rounded-xl border border-white/70"
+              className="w-full rounded-xl border border-ink-200"
             />
             <p className="text-xs opacity-80">
-              Green contour = allowed head, hair &amp; shoulder envelope. Red highlight = stray object pixels automatically removed before alpha matting.
+              সবুজ দাগের ভেতরের অংশ (মাথা, চুল, কাঁধ) থাকবে। লাল অংশ বাদ দেওয়া হয়েছে।
             </p>
           </div>
         </div>

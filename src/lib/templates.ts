@@ -1,4 +1,5 @@
 import { apiClient } from '@/lib/apiClient';
+import type { PricingTable } from '@/lib/pricing';
 
 /**
  * Template library API (backend contract, /v1/templates).
@@ -66,6 +67,8 @@ export interface Template {
   featured?: boolean;
   version?: number;
   source?: string | null;
+  /** Which GET /v1/pricing row an order is charged at (slug endpoint). */
+  priceKey?: { table: 'design' | 'document'; key: string } | null;
 }
 
 /** Payload for admin create/update (server owns id/version/source). */
@@ -89,6 +92,8 @@ export interface TemplateInput {
 }
 
 export interface TemplateListParams {
+  /** What the customer needs, e.g. 'leave' (templateKinds.ts). */
+  kind?: string;
   category?: string;
   subcategory?: string;
   language?: string;
@@ -175,7 +180,21 @@ export function normalizeTemplate(raw: unknown): Template {
     featured: Boolean(t.featured ?? t.pinned ?? t.isFeatured),
     version: typeof t.version === 'number' ? t.version : undefined,
     source: t.source != null ? String(t.source) : null,
+    priceKey: (t.priceKey as Template['priceKey']) ?? null,
   };
+}
+
+/** Per-copy price of a template order, from the server's price table. */
+export function templateUnitPrice(
+  pricing: PricingTable | null | undefined,
+  template: Template | null | undefined,
+  isColor: boolean,
+): number | null {
+  const at = template?.priceKey;
+  if (!pricing || !at) return null;
+  if (at.table === 'design') return pricing.design[at.key]?.unitPrice ?? null;
+  const row = pricing.document[at.key];
+  return row ? (isColor ? row.colorUnitPricePerPage : row.unitPricePerPage) : null;
 }
 
 function normalizeCategories(raw: unknown): TemplateCategory[] {
@@ -264,10 +283,17 @@ export function friendlyTemplateError(error: unknown): string {
   return msg || 'টেমপ্লেট লোড করা যাচ্ছে না। আবার চেষ্টা করুন।';
 }
 
+/** The six designs to show first for one need; the first is our suggestion. */
+export async function listTemplatePicks(kind: string, language: 'bn' | 'en'): Promise<Template[]> {
+  const res = await apiClient.get('/v1/templates/picks', { params: { kind, language } });
+  return asArray<unknown>(res.data).map(normalizeTemplate);
+}
+
 export async function listTemplates(
   params: TemplateListParams = {},
 ): Promise<TemplateListResult> {
   const query: Record<string, string | number> = {};
+  if (params.kind) query.kind = params.kind;
   if (params.category) query.category = params.category;
   if (params.subcategory) query.subcategory = params.subcategory;
   if (params.language) query.language = params.language;
@@ -682,4 +708,17 @@ export function slugify(title: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 80);
+}
+
+/** Customer photo for a design `image` field → storage key (the value). */
+export async function uploadTemplatePhoto(file: File): Promise<{ key: string }> {
+  const form = new FormData();
+  form.append('file', file);
+  const res = await apiClient.post('/v1/templates/photo', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 120_000,
+  });
+  const key = String((res.data ?? {}).key ?? '');
+  if (!key) throw new Error('ছবি আপলোড হয়নি। আবার চেষ্টা করুন।');
+  return { key };
 }

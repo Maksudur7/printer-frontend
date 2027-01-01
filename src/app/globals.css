@@ -42,9 +42,18 @@
     "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
+html {
+  overflow-x: hidden;
+}
+
+body {
+  /* `hidden` here would make body a scroll box and stop every sticky
+     header and menu from sticking. */
+  overflow-x: clip;
+}
+
 html,
 body {
-  overflow-x: hidden;
   margin: 0;
   padding: 0;
   width: 100%;
@@ -56,18 +65,29 @@ body {
   color: var(--color-text-dark);
   /* Hind Siliguri first: proper Bengali glyphs + conjuncts; Outfit is latin-only. */
   font-family: var(--font-sans);
-  line-height: 1.55;
+  line-height: 1.6;
   -webkit-tap-highlight-color: transparent;
 }
 
-h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-sans);
-  /* primary (#468432) on yellow is only 3.91:1 — too low for small headings */
-  color: var(--color-primary-dark);
-  font-weight: 700;
-  line-height: 1.25;
-}
+/* Element defaults live in the base layer so Tailwind utilities
+   (truncate, whitespace-nowrap, font-*, text-*) always win over them.
+   Only the wrap *style* is set — never the wrap mode. */
+@layer base {
+  h1, h2, h3, h4, h5, h6 {
+    /* Balanced lines: no single orphaned word wrapping onto line two. */
+    text-wrap-style: balance;
+    font-family: var(--font-sans);
+    /* primary (#468432) on yellow is only 3.91:1 — too low for small headings */
+    color: var(--color-primary-dark);
+    font-weight: 700;
+    line-height: 1.25;
+  }
 
+  p, li, dd, label { text-wrap-style: pretty; }
+  /* Long tokens/URLs/phone numbers wrap instead of overflowing cards. */
+  p, li, dd, td, label, span { overflow-wrap: break-word; }
+  button, a { text-wrap-style: balance; }
+}
 /* Letter-spacing/uppercase break Bengali conjuncts and add no meaning;
    keep them only for latin tokens/labels via explicit utilities. */
 
@@ -83,11 +103,11 @@ h1, h2, h3, h4, h5, h6 {
   }
 
   .page-title {
-    @apply text-2xl sm:text-[32px] font-extrabold tracking-tight text-[var(--color-text-dark)];
+    @apply text-2xl sm:text-3xl font-bold text-[var(--color-text-dark)];
   }
 
   .section-title {
-    @apply text-base font-extrabold text-[var(--color-text-dark)];
+    @apply text-base font-semibold text-[var(--color-text-dark)];
   }
 
   .badge {

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowLeft, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { Alert } from './feedback/Alert';
 
 /** Shared customer-screen patterns. One place for the back link, page
  *  header, empty/error states and price rows that were copy-pasted
@@ -10,7 +11,7 @@ export function BackLink({ href, label = 'হোম' }: { href: string; label?: 
   return (
     <Link
       href={href}
-      className="inline-flex min-h-12 items-center gap-2 rounded-2xl border border-white/80 bg-white/70 px-4 text-sm font-bold text-primary-dark shadow-sm backdrop-blur-md transition hover:bg-white"
+      className="inline-flex min-h-12 items-center gap-2 rounded-2xl border border-ink-200 bg-white px-4 text-sm font-bold text-primary-dark shadow-sm transition hover:bg-white"
     >
       <ArrowLeft className="h-4 w-4" aria-hidden />
       <span>{label}</span>
@@ -29,7 +30,7 @@ export function PageHeader({
 }) {
   return (
     <div className="pt-2 pb-6 text-center">
-      <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-xl bg-primary shadow-lg ">
+      <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-xl bg-primary shadow-lg">
         <Icon className="h-10 w-10 text-white" aria-hidden />
       </div>
       <h1 className="page-title mb-2">{title}</h1>
@@ -51,21 +52,25 @@ export function EmptyState({
 }) {
   return (
     <div className="empty-state">
-      <p className="text-base font-black text-text-dark">{title}</p>
+      <p className="text-base font-semibold text-text-dark">{title}</p>
       {body && <p className="mt-1 text-sm font-medium text-text-dark/75">{body}</p>}
       {children}
     </div>
   );
 }
 
-export function ErrorNotice({ children }: { children: ReactNode }) {
+export function ErrorNotice({ children, onRetry }: { children: ReactNode; onRetry?: () => void }) {
   return (
-    <div
-      role="alert"
-      className="flex items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 p-4 text-center text-sm font-bold text-red-800"
+    <Alert
+      tone="error"
+      action={onRetry ? (
+        <button type="button" onClick={onRetry} className="text-sm font-semibold underline underline-offset-2">
+          আবার চেষ্টা করুন
+        </button>
+      ) : undefined}
     >
-      <span>{children}</span>
-    </div>
+      {children}
+    </Alert>
   );
 }
 

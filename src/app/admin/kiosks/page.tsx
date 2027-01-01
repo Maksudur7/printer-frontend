@@ -1,495 +1,229 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  Printer, Plus, Search, RefreshCw, MapPin, Loader2, X, Download, QrCode, Trash2
-} from 'lucide-react';
-import { apiClient } from '@/lib/apiClient';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useMutation } from '@tanstack/react-query';
+import { Download, Plus, Printer, Search, Trash2, Wifi, Cable } from 'lucide-react';
+import { apiClient } from '@/lib/apiClient';
+import { toast } from '@/lib/toast';
+import { adminKeys, KIOSK_STATUS, useInvalidate, useKioskFleet, type FleetKiosk } from '@/lib/adminApi';
+import {
+  AdminPage, Badge, btn, Card, Empty, field, PageSkeleton, Phone, QueryError, RefreshButton, Table, td,
+} from '@/components/admin/kit';
+import { ConfirmDialog, Modal } from '@/components/admin/Modal';
+import { ShopKeyDialog, type ShopKey } from '@/components/admin/ShopKeyDialog';
 
-interface Kiosk {
-  deviceId: string;
-  name: string;
-  location: string;
-  status: 'ONLINE' | 'OFFLINE' | 'MAINTENANCE' | 'OUT_OF_PAPER' | 'OUT_OF_INK' | 'SYSTEM_ERROR';
-  paperLevel: number;
-  inkLevel: number;
-  lastHeartbeat: string;
-  qrCodeUrl: string; // Backend generated QR code
-  commissionRate?: number | null;
-  commissionPercent?: number | null;
-  connectionType?: string;
-  wifiSsid?: string;
-  localIp?: string;
+function pct(v: unknown) {
+  if (v == null) return <span className="text-ink-400">—</span>;
+  const n = Math.max(0, Math.min(100, Number(v) || 0));
+  return <span className={`tabular-nums ${n < 20 ? 'font-semibold text-red-600' : 'text-ink-600'}`}>{n}%</span>;
 }
 
+async function downloadQR(url: string, deviceId: string) {
+  try {
+    const blob = await (await fetch(url)).blob();
+    const href = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement('a'), { href, download: `smartprint-${deviceId}-qr.png` });
+    a.click();
+    URL.revokeObjectURL(href);
+  } catch {
+    window.open(url, '_blank', 'noopener');
+  }
+}
+
+const EMPTY_FORM = { name: '', deviceId: '', contactPhone: '', location: '' };
+
 export default function KiosksPage() {
-  const [kiosks, setKiosks] = useState<Kiosk[]>([]);
-  const [loading, setLoading] = useState(true);
+  const fleet = useKioskFleet();
+  const invalidate = useInvalidate();
   const [search, setSearch] = useState('');
-  const [showModal, setShowModal] = useState(false);
-  const [error, setError] = useState('');
-  
-  // Registration Form State
-  const [newName, setNewName] = useState('');
-  const [newDeviceId, setNewDeviceId] = useState('');
-  const [newLocation, setNewLocation] = useState('');
-  const [regLoading, setRegLoading] = useState(false);
-  const [regError, setRegError] = useState('');
-  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
-  // Commission % per kiosk (shop's platform commission). Drafts keyed
-  // by deviceId; absent backend value shows the 15% pilot default as
-  // placeholder only — never presented as already saved.
-  const [commissionDrafts, setCommissionDrafts] = useState<Record<string, string>>({});
-  const [commissionBusyId, setCommissionBusyId] = useState<string | null>(null);
-  const [commissionNotice, setCommissionNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [registerOpen, setRegisterOpen] = useState(false);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [toDelete, setToDelete] = useState<FleetKiosk | null>(null);
+  const [newKey, setNewKey] = useState<ShopKey | null>(null);
 
-  const fetchKiosks = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const res = await apiClient.get('/v1/kiosk/admin/stats');
-      setKiosks(res.data.devices || res.data.kioskFleet || []);
-    } catch (err) {
-      setError((err instanceof Error ? err.message : '') || 'Failed to load kiosks.');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const register = useMutation({
+    mutationFn: () => apiClient.post<ShopKey>('/v1/kiosk/register', form),
+    onSuccess: async ({ data }) => {
+      toast.success('নতুন দোকান যোগ হয়েছে', form.name);
+      setNewKey(data);
+      setRegisterOpen(false);
+      setForm(EMPTY_FORM);
+      await invalidate(adminKeys.fleet);
+    },
+  });
 
-  useEffect(() => {
-    fetchKiosks();
-  }, []);
+  const remove = useMutation({
+    mutationFn: (deviceId: string) =>
+      apiClient.post<{ unprintedPaidOrders?: number }>(`/v1/kiosk/admin/delete/${encodeURIComponent(deviceId)}`),
+    onSuccess: async (res) => {
+      const unprinted = res.data?.unprintedPaidOrders ?? 0;
+      toast.success(
+        'দোকান সরানো হয়েছে',
+        unprinted ? `${unprinted}টি পেইড অর্ডার এখনো প্রিন্ট হয়নি — রিফান্ড বা প্রিন্টের ব্যবস্থা নিন।` : undefined,
+      );
+      setToDelete(null);
+      await invalidate(adminKeys.fleet);
+    },
+  });
 
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setRegError('');
-    setRegLoading(true);
-    try {
-      await apiClient.post('/v1/kiosk/register', {
-        name: newName,
-        deviceId: newDeviceId,
-        location: newLocation
-      });
-      setShowModal(false);
-      setNewName('');
-      setNewDeviceId('');
-      setNewLocation('');
-      fetchKiosks();
-    } catch (err) {
-      setRegError((err instanceof Error ? err.message : '') || 'দোকান যোগ করা যায়নি। আবার চেষ্টা করুন।');
-    } finally {
-      setRegLoading(false);
-    }
-  };
+  const list = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const all = fleet.data?.devices ?? [];
+    return q ? all.filter((k) => `${k.name} ${k.deviceId} ${k.location ?? ''} ${k.contactPhone ?? ''}`.toLowerCase().includes(q)) : all;
+  }, [fleet.data, search]);
 
-  const handleDelete = async (deviceId: string) => {
-    setDeleteConfirmId(null);
-    try {
-      await apiClient.post(`/v1/kiosk/admin/delete/${encodeURIComponent(deviceId)}`);
-      fetchKiosks();
-    } catch (err) {
-      setError((err instanceof Error ? err.message : '') || 'মেশিন মুছে ফেলা যায়নি। আবার চেষ্টা করুন।');
-    }
-  };
+  if (fleet.isPending) return <PageSkeleton cards={0} />;
 
-  const commissionOf = (k: Kiosk): number | null => {
-    const v = k.commissionRate ?? k.commissionPercent;
-    return typeof v === 'number' && Number.isFinite(v) ? v : null;
-  };
-
-  const handleSaveCommission = async (kiosk: Kiosk) => {
-    const raw = commissionDrafts[kiosk.deviceId] ?? String(commissionOf(kiosk) ?? '');
-    const rate = Number(raw);
-    if (!Number.isFinite(rate) || rate < 0 || rate > 100) {
-      setCommissionNotice({ type: 'error', text: 'কমিশন ০–১০০%-এর মধ্যে হতে হবে।' });
-      return;
-    }
-    setCommissionBusyId(kiosk.deviceId);
-    setCommissionNotice(null);
-    // Exact contract: PATCH /v1/kiosk/admin/commission/:deviceId
-    // { commissionRate }. Verified by re-reading stats.
-    let lastError: unknown = null;
-    {
-      try {
-        await apiClient.patch(
-          `/v1/kiosk/admin/commission/${encodeURIComponent(kiosk.deviceId)}`,
-          { commissionRate: rate },
-        );
-        const res = await apiClient.get('/v1/kiosk/admin/stats');
-        const devices: Kiosk[] = res.data.devices || res.data.kioskFleet || [];
-        setKiosks(devices);
-        const saved = devices.find((d) => d.deviceId === kiosk.deviceId);
-        if (saved && commissionOf(saved) === rate) {
-          setCommissionNotice({ type: 'success', text: `${kiosk.name}-এর কমিশন ${rate}% সংরক্ষণ হয়েছে।` });
-          setCommissionBusyId(null);
-          return;
-        }
-      } catch (err) {
-        lastError = err;
-      }
-    }
-    setCommissionNotice({
-      type: 'error',
-      text: `কমিশন এখনো সার্ভারে সেভ হচ্ছে না${lastError instanceof Error && lastError.message ? ` (${lastError.message})` : ''}। ব্যাকএন্ডে commissionRate ফিল্ড চালু হলে এখান থেকেই বসানো যাবে।`,
-    });
-    setCommissionBusyId(null);
-  };
-
-  const downloadQR = async (qrDataUrl: string, deviceId: string) => {
-    if (!qrDataUrl) return;
-    try {
-      const response = await fetch(qrDataUrl);
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `kiosk-${deviceId}-qr.png`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
-    } catch (err) {
-      console.error('Failed to download QR code:', err);
-      // Fallback: open in new tab if direct download fails
-      window.open(qrDataUrl, '_blank');
-    }
-  };
-
-  const filteredKiosks = kiosks.filter(k => 
-    (k.name || '').toLowerCase().includes(search.toLowerCase()) || 
-    (k.deviceId || '').toLowerCase().includes(search.toLowerCase())
-  );
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'ONLINE': return 'bg-primary';
-      case 'OFFLINE': return 'bg-ink-400';
-      case 'MAINTENANCE': return 'bg-accent';
-      default: return 'bg-red-500';
-    }
-  };
+  const canSubmit = form.name.trim() && form.deviceId.trim() && !register.isPending;
 
   return (
-    <div className="space-y-8">
-      {/* Header Actions */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div>
-           <h1 className="page-title">দোকান / <span className="text-primary-dark">মেশিন</span></h1>
-           <p className="text-[11px] font-black opacity-70">মেশিন যোগ ও অবস্থা দেখুন</p>
-        </div>
-        
-        <div className="flex items-center gap-4">
-           <div className="relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 opacity-60" size={18} />
-              <input 
-                type="text" 
-                placeholder="Search device..." 
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                aria-label="Search kiosks"
-                className="w-full sm:w-auto bg-white/60 border border-white/80 rounded-2xl py-4 pl-12 pr-6 text-xs font-black uppercase outline-none focus:border-primary transition-all sm:min-w-[280px]" 
-              />
-           </div>
-           <button
-             type="button"
-             aria-label="Refresh kiosk list"
-             onClick={fetchKiosks}
-             className="p-4 glass-panel hover:bg-primary hover:text-white transition-all"
-           >
-              <RefreshCw size={20} className={loading ? 'animate-spin' : ''} />
-           </button>
-           <button onClick={() => setShowModal(true)} className="btn-primary px-8 py-4 flex items-center gap-2 shadow-lg ">
-              <Plus size={20} /> Register New
-           </button>
-        </div>
-      </div>
+    <AdminPage
+      title="দোকান / মেশিন"
+      description="প্রতিটি দোকানের মেশিন, QR কোড আর অবস্থা। বিস্তারিত সেটিংসের জন্য দোকানে ক্লিক করুন।"
+      actions={
+        <>
+          <RefreshButton onClick={() => fleet.refetch()} spinning={fleet.isFetching} />
+          <button type="button" className={btn.primary} onClick={() => setRegisterOpen(true)}>
+            <Plus className="h-4 w-4" aria-hidden /> নতুন দোকান
+          </button>
+        </>
+      }
+    >
+      {fleet.error && <QueryError error={fleet.error} onRetry={() => fleet.refetch()} />}
 
-      {error && (
-        <div role="alert" className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold flex items-center justify-between gap-3">
-          <span>Could not load kiosks: {error}</span>
-          <button type="button" onClick={fetchKiosks} className="min-h-12 shrink-0 px-3 font-bold underline underline-offset-2">আবার চেষ্টা করুন</button>
+      <Card padded={false}>
+        <div className="border-b border-ink-100 p-4">
+          <label className="relative block max-w-sm">
+            <span className="sr-only">দোকান খুঁজুন</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="নাম, মেশিন নম্বর, ফোন বা ঠিকানা"
+              className={`${field.input} pl-9`}
+            />
+          </label>
         </div>
-      )}
 
-      {commissionNotice && (
-        <div role={commissionNotice.type === 'error' ? 'alert' : 'status'} className={`rounded-2xl border p-4 text-sm font-bold ${commissionNotice.type === 'success' ? 'border-secondary/60 bg-secondary/30 text-primary-dark' : 'border-red-200 bg-red-50 text-red-700'}`}>
-          {commissionNotice.text}
-        </div>
-      )}
-
-      {/* Kiosk Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-        {loading ? (
-          Array(3).fill(0).map((_, i) => (
-            <div key={i} className="glass-card p-8 h-80 animate-pulse bg-white/20 flex flex-col justify-center items-center">
-               <Loader2 className="animate-spin text-primary-dark mb-4" size={32} />
-               <p className="text-[11px] font-black uppercase opacity-70">Scanning Network...</p>
-            </div>
-          ))
-        ) : filteredKiosks.length === 0 ? (
-          <div className="col-span-full py-20 text-center glass-card">
-             <Printer size={48} className="mx-auto mb-4 opacity-20" />
-             <p className="text-xs font-black uppercase opacity-70">{error ? 'Kiosk list unavailable' : search ? 'No devices found matching your search' : 'No kiosks registered yet'}</p>
-          </div>
+        {list.length === 0 ? (
+          <Empty
+            icon={Printer}
+            title={search ? 'কোনো দোকান মেলেনি' : 'এখনো কোনো দোকান নেই'}
+            body={search ? 'অন্য শব্দ দিয়ে খুঁজে দেখুন।' : 'প্রথম দোকান যোগ করলে এখানে দেখাবে।'}
+            action={!search && (
+              <button type="button" className={btn.primary} onClick={() => setRegisterOpen(true)}>
+                <Plus className="h-4 w-4" aria-hidden /> নতুন দোকান
+              </button>
+            )}
+          />
         ) : (
-          filteredKiosks.map((kiosk) => (
-            <motion.div 
-              key={kiosk.deviceId}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="glass-card p-8 hover:scale-[1.02] transition-all group relative overflow-hidden"
-            >
-              <div className="flex items-start justify-between mb-8">
-                 <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 bg-white rounded-2xl flex items-center justify-center shadow-sm border border-ink-100">
-                       <Printer size={28} className="text-primary-dark" />
+          <Table head={['দোকান', 'অবস্থা', 'ফোন', 'সংযোগ', 'কাগজ', 'কালি', 'কমিশন', '']}>
+            {list.map((k) => {
+              const s = KIOSK_STATUS[k.status] ?? { label: k.status, tone: 'neutral' as const };
+              const href = `/admin/kiosks/${encodeURIComponent(k.deviceId)}`;
+              return (
+                <tr key={k.deviceId} className="hover:bg-ink-50/50">
+                  <td className={td}>
+                    <Link href={href} className="font-medium text-text-dark hover:text-primary-dark hover:underline">{k.name}</Link>
+                    <p className="text-xs text-ink-500">{k.deviceId}{k.location ? ` · ${k.location}` : ''}</p>
+                  </td>
+                  <td className={td}><Badge tone={s.tone}>{s.label}</Badge></td>
+                  <td className={td}><Phone number={k.contactPhone} /></td>
+                  <td className={`${td} text-ink-600`}>
+                    <span className="inline-flex items-center gap-1.5 text-xs">
+                      {k.connectionType === 'ETHERNET'
+                        ? <><Cable className="h-3.5 w-3.5" aria-hidden /> LAN</>
+                        : <><Wifi className="h-3.5 w-3.5" aria-hidden /> {k.wifiSsid || 'Wi-Fi'}</>}
+                    </span>
+                  </td>
+                  <td className={td}>{pct(k.paperLevel)}</td>
+                  <td className={td}>{pct(k.inkLevel)}</td>
+                  <td className={`${td} tabular-nums text-ink-600`}>{k.commissionRate != null ? `${Number(k.commissionRate)}%` : '—'}</td>
+                  <td className={td}>
+                    <div className="flex items-center justify-end gap-1.5">
+                      <button
+                        type="button"
+                        className={btn.icon}
+                        disabled={!k.qrCodeUrl}
+                        onClick={() => k.qrCodeUrl && downloadQR(k.qrCodeUrl, k.deviceId)}
+                        aria-label={`${k.name}-এর QR কোড ডাউনলোড`}
+                        title="QR কোড ডাউনলোড"
+                      >
+                        <Download className="h-4 w-4" aria-hidden />
+                      </button>
+                      <button
+                        type="button"
+                        className={`${btn.icon} hover:!border-red-200 hover:!bg-red-50 hover:!text-red-700`}
+                        onClick={() => setToDelete(k)}
+                        aria-label={`${k.name} সরান`}
+                        title="সরান"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden />
+                      </button>
+                      <Link href={href} className={`${btn.secondary} !min-h-9 !px-3`}>বিস্তারিত</Link>
                     </div>
-                    <div>
-                       <h3 className="text-xl font-extrabold tracking-tight leading-none mb-1">{kiosk.name || 'Device'}</h3>
-                       <div className="flex items-center gap-2">
-                          <p className="text-[11px] font-black uppercase opacity-70">{kiosk.deviceId}</p>
-                          {kiosk.wifiSsid ? (
-                             <span className="text-[11px] font-bold text-primary-dark bg-secondary/30 px-2 py-0.5 rounded-full border border-secondary/60">
-                                📶 {kiosk.wifiSsid}
-                             </span>
-                          ) : kiosk.connectionType === 'ETHERNET' ? (
-                             <span className="text-[11px] font-bold text-primary-dark bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20">
-                                🌐 LAN
-                             </span>
-                          ) : null}
-                       </div>
-                    </div>
-                 </div>
-                 <div className={`px-4 py-1.5 rounded-full flex items-center gap-2 text-[11px] font-black uppercase text-white ${getStatusColor(kiosk.status)} shadow-lg`}>
-                    <div className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                    {kiosk.status || 'OFFLINE'}
-                 </div>
-              </div>
-
-              {/* QR Code Section (Using Backend Data URL) */}
-              <div className="mb-8 flex items-center gap-6 p-4 bg-white/40 rounded-2xl border border-ink-100 group-hover:bg-white/60 transition-colors">
-                 <div className="bg-white p-2 rounded-xl shadow-inner shrink-0">
-                    {kiosk.qrCodeUrl ? (
-                      <img 
-                        src={kiosk.qrCodeUrl} 
-                        alt="Kiosk QR"
-                        className="w-16 h-16"
-                      />
-                    ) : (
-                      <div className="w-16 h-16 flex items-center justify-center bg-ink-100 rounded-lg">
-                        <QrCode className="opacity-20" size={24} />
-                      </div>
-                    )}
-                 </div>
-                 <div className="flex-1">
-                    <p className="text-[11px] font-black opacity-70 mb-2">দোকানের QR কোড</p>
-                    <button
-                      type="button"
-                      disabled={!kiosk.qrCodeUrl}
-                      onClick={() => downloadQR(kiosk.qrCodeUrl, kiosk.deviceId)}
-                      className="flex items-center gap-2 text-[11px] font-black uppercase text-primary-dark hover:underline disabled:opacity-40 disabled:no-underline disabled:cursor-not-allowed"
-                    >
-                       <Download size={14} /> Download
-                    </button>
-                 </div>
-              </div>
-
-              <div className="space-y-6">
-                 {/* Paper Level */}
-                 <div className="space-y-2">
-                    <div className="flex justify-between text-[11px] font-black uppercase">
-                       <span className="opacity-75">কাগজ</span>
-                       <span className={kiosk.paperLevel < 20 ? 'text-red-500' : 'text-primary-dark'}>{Number(kiosk.paperLevel) || 0}%</span>
-                    </div>
-                    <div className="h-2 bg-white/40 rounded-full overflow-hidden">
-                       <motion.div 
-                         initial={{ width: 0 }}
-                         animate={{ width: `${Math.min(100, Math.max(0, Number(kiosk.paperLevel) || 0))}%` }}
-                         className={`h-full rounded-full ${kiosk.paperLevel < 20 ? 'bg-red-500' : 'bg-secondary'}`} 
-                       />
-                    </div>
-                 </div>
-
-                 {/* Ink Level */}
-                 <div className="space-y-2">
-                    <div className="flex justify-between text-[11px] font-black uppercase">
-                       <span className="opacity-75">কালি</span>
-                       <span className={kiosk.inkLevel < 20 ? 'text-red-500' : 'text-accent-dark'}>{Number(kiosk.inkLevel) || 0}%</span>
-                    </div>
-                    <div className="h-2 bg-white/40 rounded-full overflow-hidden">
-                       <motion.div 
-                         initial={{ width: 0 }}
-                         animate={{ width: `${Math.min(100, Math.max(0, Number(kiosk.inkLevel) || 0))}%` }}
-                         className={`h-full rounded-full ${kiosk.inkLevel < 20 ? 'bg-red-500' : 'bg-accent'}`} 
-                       />
-                    </div>
-                 </div>
-              </div>
-
-               <div className="mt-6 rounded-2xl border border-ink-100 bg-white/40 p-4">
-                  <label htmlFor={`commission-${kiosk.deviceId}`} className="text-sm font-black">
-                    কমিশন (%)
-                    {commissionOf(kiosk) === null && (
-                      <span className="ml-2 text-xs font-bold opacity-70">এখনো বসানো হয়নি — পাইলটে ১৫% প্রস্তাবিত</span>
-                    )}
-                  </label>
-                  <div className="mt-2 flex items-center gap-2">
-                    <input
-                      id={`commission-${kiosk.deviceId}`}
-                      type="number"
-                      min="0"
-                      max="100"
-                      step="0.5"
-                      inputMode="decimal"
-                      placeholder="15"
-                      value={commissionDrafts[kiosk.deviceId] ?? (commissionOf(kiosk) !== null ? String(commissionOf(kiosk)) : '')}
-                      onChange={(e) => setCommissionDrafts({ ...commissionDrafts, [kiosk.deviceId]: e.target.value })}
-                      className="input-field !w-28 text-center font-black"
-                    />
-                    <button
-                      type="button"
-                      disabled={commissionBusyId === kiosk.deviceId}
-                      onClick={() => handleSaveCommission(kiosk)}
-                      className="btn-primary min-h-12 px-4 text-sm disabled:opacity-60"
-                    >
-                      {commissionBusyId === kiosk.deviceId ? 'সংরক্ষণ হচ্ছে…' : 'কমিশন সংরক্ষণ'}
-                    </button>
-                  </div>
-               </div>
-
-               <Link
-                 href={`/admin/kiosks/${encodeURIComponent(kiosk.deviceId)}`}
-                 className="mt-4 flex min-h-12 w-full items-center justify-center rounded-2xl border-2 border-primary/30 bg-white/60 text-sm font-black text-primary-dark transition hover:bg-white"
-               >
-                 বিস্তারিত — প্রিন্টার, তালা, দাম ও পেমেন্ট
-               </Link>
-
-               <div className="mt-8 pt-6 border-t border-ink-100 flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-[11px] font-black uppercase opacity-70">
-                     <MapPin size={12} /> {kiosk.location || 'Unknown Location'}
-                  </div>
-                  <div className="flex items-center gap-2">
-                     {deleteConfirmId === kiosk.deviceId ? (
-                       <>
-                         <span className="text-sm font-bold">মুছে ফেলবেন? ফেরত আনা যাবে না।</span>
-                         <button
-                           type="button"
-                           onClick={() => handleDelete(kiosk.deviceId)}
-                           className="min-h-12 rounded-xl bg-red-600 px-3 text-xs font-black text-white"
-                         >
-                           নিশ্চিত মুছুন
-                         </button>
-                         <button
-                           type="button"
-                           onClick={() => setDeleteConfirmId(null)}
-                           className="min-h-12 rounded-xl border border-white/80 bg-white/70 px-3 text-xs font-bold"
-                         >
-                           বাতিল
-                         </button>
-                       </>
-                     ) : (
-                       <button
-                         type="button"
-                         onClick={() => setDeleteConfirmId(kiosk.deviceId)}
-                         aria-label={`${kiosk.name} মেশিন মুছে ফেলুন`}
-                         className="p-2.5 rounded-xl hover:bg-red-50 hover:text-red-600 transition-all text-ink-400"
-                       >
-                          <Trash2 size={16} />
-                       </button>
-                     )}
-                  </div>
-               </div>
-            </motion.div>
-          ))
+                  </td>
+                </tr>
+              );
+            })}
+          </Table>
         )}
-      </div>
+      </Card>
 
-      {/* Registration Modal */}
-      <AnimatePresence>
-        {showModal && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
-             <motion.div 
-               initial={{ opacity: 0 }}
-               animate={{ opacity: 1 }}
-               exit={{ opacity: 0 }}
-               onClick={() => setShowModal(false)}
-               className="absolute inset-0 bg-black/40 backdrop-blur-md"
-             />
-             <motion.div 
-               initial={{ scale: 0.9, opacity: 0, y: 20 }}
-               animate={{ scale: 1, opacity: 1, y: 0 }}
-               exit={{ scale: 0.9, opacity: 0, y: 20 }}
-               role="dialog"
-               aria-modal="true"
-               aria-labelledby="modal-kiosk-title"
-               className="relative bg-white rounded-xl p-10 max-w-lg w-full shadow-sm border border-white"
-             >
-                <button onClick={() => setShowModal(false)} aria-label="Close modal" className="absolute top-8 right-8 p-3 hover:bg-black/5 rounded-2xl transition-colors">
-                   <X size={24} />
-                </button>
+      <Modal
+        open={registerOpen}
+        onClose={() => setRegisterOpen(false)}
+        title="নতুন দোকান যোগ করুন"
+        description="মেশিনের সিরিয়াল নম্বর দোকানের PC-র SmartPrint Agent-এ দেখা যায়।"
+        footer={
+          <>
+            <button type="button" className={btn.secondary} onClick={() => setRegisterOpen(false)}>বাতিল</button>
+            <button type="submit" form="register-kiosk" className={btn.primary} disabled={!canSubmit}>
+              {register.isPending ? 'যোগ হচ্ছে…' : 'দোকান যোগ করুন'}
+            </button>
+          </>
+        }
+      >
+        <form
+          id="register-kiosk"
+          className="space-y-4"
+          onSubmit={(e) => { e.preventDefault(); if (canSubmit) register.mutate(); }}
+        >
+          {([
+            ['name', 'দোকানের নাম', 'যেমন: নিউ মার্কেট প্রিন্ট পয়েন্ট', true],
+            ['deviceId', 'মেশিনের সিরিয়াল নম্বর', 'যেমন: KSK-2026-001', true],
+            ['contactPhone', 'দোকানদারের মোবাইল (ঐচ্ছিক)', 'যেমন: 01712345678', false],
+            ['location', 'ঠিকানা (ঐচ্ছিক)', 'যেমন: নিউ মার্কেট, ঢাকা', false],
+          ] as const).map(([key, label, ph, req]) => (
+            <div key={key}>
+              <label htmlFor={`k-${key}`} className={field.label}>{label}</label>
+              <input
+                id={`k-${key}`}
+                required={req}
+                type={key === 'contactPhone' ? 'tel' : 'text'}
+                value={form[key]}
+                placeholder={ph}
+                onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+                className={field.input}
+              />
+            </div>
+          ))}
+        </form>
+      </Modal>
 
-                <div className="mb-10">
-                   <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center mb-6 shadow-lg ">
-                      <Printer className="text-white" size={32} />
-                   </div>
-                   <h2 id="modal-kiosk-title" className="page-title">নতুন <span className="text-primary-dark">মেশিন</span></h2>
-                   <p className="text-[11px] font-black opacity-70">নতুন দোকানের মেশিন যোগ করুন</p>
-                </div>
+      <ShopKeyDialog shop={newKey} onClose={() => setNewKey(null)} />
 
-                <form onSubmit={handleRegister} className="space-y-6">
-                   {regError && (
-                     <p role="alert" className="rounded-2xl bg-red-50 p-4 text-sm font-bold text-red-700">
-                       {regError}
-                     </p>
-                   )}
-                   <div className="space-y-2">
-                      <label htmlFor="kiosk-name" className="field-label">দোকানের নাম</label>
-                      <input 
-                        type="text" 
-                        required 
-                        id="kiosk-name" value={newName}
-                        onChange={(e) => setNewName(e.target.value)}
-                        placeholder="e.g. Dhaka University Library" 
-                        className="input-field" 
-                      />
-                   </div>
-                   <div className="space-y-2">
-                      <label htmlFor="kiosk-device-id" className="field-label">মেশিনের সিরিয়াল নম্বর</label>
-                      <input 
-                        type="text" 
-                        required 
-                        id="kiosk-device-id" value={newDeviceId}
-                        onChange={(e) => setNewDeviceId(e.target.value)}
-                        placeholder="e.g. KSK-2024-001" 
-                        className="input-field" 
-                      />
-                   </div>
-                   <div className="space-y-2">
-                      <label htmlFor="kiosk-location" className="field-label">ঠিকানা</label>
-                      <input 
-                        type="text" 
-                        required 
-                        id="kiosk-location" value={newLocation}
-                        onChange={(e) => setNewLocation(e.target.value)}
-                        placeholder="e.g. Sector-4, Ground Floor" 
-                        className="input-field" 
-                      />
-                   </div>
-
-                   <button 
-                     type="submit" 
-                     disabled={regLoading}
-                     className="btn-primary w-full py-5 text-lg shadow-lg  flex items-center justify-center gap-3"
-                   >
-                      {regLoading ? <Loader2 className="animate-spin" size={24} /> : <><Plus size={20} /> মেশিন যোগ করুন</>}
-                   </button>
-                </form>
-             </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-    </div>
+      <ConfirmDialog
+        open={!!toDelete}
+        onClose={() => setToDelete(null)}
+        onConfirm={() => toDelete && remove.mutate(toDelete.deviceId)}
+        busy={remove.isPending}
+        danger
+        title="দোকানটি সরিয়ে ফেলবেন?"
+        confirmLabel="হ্যাঁ, সরান"
+        body={<>«{toDelete?.name}» তালিকা থেকে সরে যাবে, নতুন অর্ডার নেবে না এবং দোকানের PC-র সংযোগ বন্ধ হবে। অর্ডার ও পেমেন্টের ইতিহাস থাকবে। একই মেশিন নম্বর আবার যোগ করলে দোকান ফিরে আসবে।</>}
+      />
+    </AdminPage>
   );
 }

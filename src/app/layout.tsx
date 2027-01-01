@@ -32,25 +32,22 @@ export const metadata: Metadata = {
     default: 'SmartPrint — দোকানে সহজ প্রিন্ট',
     template: '%s — SmartPrint',
   },
-  description: 'QR স্ক্যান করুন, ছবি/ডকুমেন্ট দিন, পেমেন্ট করুন, দোকানেই প্রিন্ট নিন।',
-  keywords: 'printing, kiosk, document, upload, bKash, Nagad, Bangladesh',
+  description: 'ফোন থেকে PDF, Word, পাসপোর্ট ছবি বা CV দিন, পাশের কম্পিউটার দোকান থেকে প্রিন্ট নিন। অ্যাপ বা অ্যাকাউন্ট লাগে না।',
   applicationName: 'SmartPrint',
   openGraph: {
     type: 'website',
     locale: 'bn_BD',
     siteName: 'SmartPrint',
-    title: 'SmartPrint — দোকানে সহজ প্রিন্ট',
-    description: 'QR স্ক্যান করুন, ছবি/ডকুমেন্ট দিন, পেমেন্ট করুন, দোকানেই প্রিন্ট নিন।',
+    // Title and description come from each page's own.
     ...(appUrl ? { url: appUrl } : {}),
   },
   twitter: {
-    card: 'summary',
-    title: 'SmartPrint — দোকানে সহজ প্রিন্ট',
-    description: 'QR স্ক্যান করুন, ছবি/ডকুমেন্ট দিন, পেমেন্ট করুন, দোকানেই প্রিন্ট নিন।',
+    card: 'summary_large_image',
   },
 };
 
 export const viewport: Viewport = {
+  themeColor: '#468432',
   width: 'device-width',
   initialScale: 1,
   // Never disable zoom: elderly/low-vision customers must be able to

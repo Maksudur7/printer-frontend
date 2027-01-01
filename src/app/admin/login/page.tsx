@@ -17,6 +17,7 @@ function AdminLoginContent() {
   // which answers generically whether or not the email exists.
   const [mode, setMode] = useState<'login' | 'forgot'>('login');
   const [forgotSent, setForgotSent] = useState(false);
+  const [mailEnabled, setMailEnabled] = useState(true);
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectParam = searchParams.get('redirect') || '';
@@ -36,11 +37,11 @@ function AdminLoginContent() {
     setError('');
     try {
       const res = await apiClient.post('/v1/auth/login', { email: email.trim(), password });
-      const { user, token } = res.data;
+      const { user } = res.data;
       if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
         throw new Error('শুধু অ্যাডমিন ঢুকতে পারবেন।');
       }
-      setAuth(user, token);
+      setAuth(user);
       if (user.role === 'ADMIN' && !user.isApproved) {
         router.push('/admin/pending');
       } else {
@@ -58,7 +59,8 @@ function AdminLoginContent() {
     setLoading(true);
     setError('');
     try {
-      await apiClient.post('/v1/auth/forgot-password', { email: email.trim() });
+      const res = await apiClient.post('/v1/auth/forgot-password', { email: email.trim() });
+      setMailEnabled(res.data?.emailEnabled !== false);
       setForgotSent(true);
     } catch (err) {
       setError((err instanceof Error ? err.message : '') || 'অনুরোধ পাঠানো যায়নি। আবার চেষ্টা করুন।');
@@ -84,16 +86,18 @@ function AdminLoginContent() {
             {mode === 'login' ? <>অ্যাডমিন <span className="text-primary-dark">লগইন</span></> : <>পাসওয়ার্ড <span className="text-primary-dark">রিসেট</span></>}
           </h1>
           <p className="text-sm font-bold opacity-75">
-            {mode === 'login' ? 'শুধু অনুমোদিত অ্যাডমিনের জন্য' : 'ইমেইলে রিসেট লিংক পাঠানো হবে'}
+            {mode === 'login' ? 'শুধু অনুমোদিত অ্যাডমিনের জন্য' : 'আপনার অ্যাডমিন ইমেইল দিন'}
           </p>
         </div>
 
         <div className="glass-card p-6 sm:p-8">
           {mode === 'forgot' && forgotSent ? (
             <div className="space-y-5 text-center">
-              <CheckCircle2 size={40} className="mx-auto text-primary-dark" aria-hidden />
+              {mailEnabled && <CheckCircle2 size={40} className="mx-auto text-primary-dark" aria-hidden />}
               <p role="status" className="text-sm font-bold">
-                এই ইমেইলে অ্যাকাউন্ট থাকলে রিসেট লিংক পাঠানো হয়েছে। ইনবক্স (স্প্যামসহ) দেখুন।
+                {mailEnabled
+                  ? 'এই ইমেইলে অ্যাকাউন্ট থাকলে রিসেট লিংক পাঠানো হয়েছে। ইনবক্স (স্প্যামসহ) দেখুন।'
+                  : 'ইমেইল পাঠানো এখনো চালু হয়নি, তাই কোনো লিংক যায়নি। সুপার অ্যাডমিনকে বলুন — তিনি “ব্যবহারকারী” পেজ থেকে রিসেট লিংক দিতে পারবেন।'}
               </p>
               <button type="button" onClick={() => switchMode('login')} className="btn-primary w-full">
                 <ArrowLeft size={18} aria-hidden /> লগইনে ফিরুন
@@ -154,9 +158,9 @@ function AdminLoginContent() {
 
           {mode === 'login' && (
             <div className="mt-6 border-t border-ink-100 pt-5 text-center">
-              <p className="mb-1 text-sm font-bold opacity-70">নতুন অ্যাডমিন?</p>
+              <p className="mb-1 text-sm font-bold text-ink-500">নতুন অ্যাডমিন?</p>
               <button type="button" onClick={() => router.push('/admin/register')}
-                className="min-h-11 px-2 text-sm font-black text-primary-dark underline-offset-4 hover:underline">
+                className="min-h-11 px-2 text-sm font-semibold text-primary-dark underline-offset-4 hover:underline">
                 অ্যাক্সেসের অনুরোধ করুন
               </button>
             </div>

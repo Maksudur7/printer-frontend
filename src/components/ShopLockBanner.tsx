@@ -1,6 +1,8 @@
 'use client';
 
+import { useEffect } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Lock } from 'lucide-react';
 import { SHOP_FEATURE_LABELS, usePricing, type ShopFeature } from '@/lib/pricing';
 
@@ -30,12 +32,29 @@ export function lockedFeatureForPath(pathname: string | null): ShopFeature | nul
 }
 
 export function ShopLockBanner() {
-  const { shop, shopLocked } = usePricing();
+  const { shop, shopLocked, retry } = usePricing();
+  const offline = !!shop && !shop.online;
+  // Look again while the notice is up, so it goes away by itself when the
+  // shop's computer is back. Each answer renders again and sets the next.
+  useEffect(() => {
+    if (!offline) return;
+    const timer = setTimeout(retry, 20_000);
+    return () => clearTimeout(timer);
+  }, [offline, retry]);
+  // The home page already says so under the shop's name.
+  const onHome = usePathname() === '/';
+  if (!shopLocked && offline && !onHome) {
+    return (
+      <p role="status" className="bg-amber-100 px-4 py-3 text-center text-sm font-semibold text-amber-900 sm:text-base">
+        দোকানের কম্পিউটার এখন সংযুক্ত নেই — প্রিন্ট হতে দেরি হতে পারে। দোকানে জিজ্ঞেস করুন।
+      </p>
+    );
+  }
   if (!shopLocked) return null;
   return (
     <p
       role="alert"
-      className="flex items-center justify-center gap-2 bg-red-700 px-4 py-3 text-center text-sm font-black text-white sm:text-base"
+      className="flex items-center justify-center gap-2 bg-red-700 px-4 py-3 text-center text-sm font-semibold text-white sm:text-base"
     >
       <Lock size={18} aria-hidden className="shrink-0" />
       {shop?.name ? `${shop.name} ` : 'এই দোকান '}এখন বন্ধ আছে — অর্ডার নেওয়া হচ্ছে না।
@@ -52,7 +71,7 @@ export function ShopLockedScreen({ feature }: { feature: ShopFeature | null }) {
         <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-100 text-red-700">
           <Lock size={30} aria-hidden />
         </span>
-        <h1 className="mt-4 text-2xl font-black">
+        <h1 className="mt-4 text-2xl font-semibold">
           {feature ? `${SHOP_FEATURE_LABELS[feature]} সেবা বন্ধ আছে` : 'দোকান বন্ধ আছে'}
         </h1>
         <p className="mt-2 font-medium">

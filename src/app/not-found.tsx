@@ -9,7 +9,7 @@ export default function NotFound() {
           <FileQuestion size={32} />
         </div>
         <div className="space-y-2">
-          <h2 className="text-2xl font-black text-text-dark">এই পেজটি পাওয়া যায়নি</h2>
+          <h2 className="text-2xl font-semibold text-text-dark">এই পেজটি পাওয়া যায়নি</h2>
           <p className="text-base font-medium">
             ঠিকানাটি ভুল হতে পারে। হোম থেকে সেবা বেছে নিন।
           </p>

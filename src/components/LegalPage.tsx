@@ -21,16 +21,16 @@ export function RetentionTable() {
       <table className="w-full min-w-[28rem] border-collapse text-left text-sm">
         <thead>
           <tr className="border-b-2 border-primary/30">
-            <th scope="col" className="py-2 pr-3 font-black">কী রাখা হয়</th>
-            <th scope="col" className="py-2 pr-3 font-black">কতদিন</th>
-            <th scope="col" className="py-2 font-black">কেন</th>
+            <th scope="col" className="py-2 pr-3 font-semibold">কী রাখা হয়</th>
+            <th scope="col" className="py-2 pr-3 font-semibold">কতদিন</th>
+            <th scope="col" className="py-2 font-semibold">কেন</th>
           </tr>
         </thead>
         <tbody>
           {rows.map(([what, howLong, why]) => (
             <tr key={what} className="border-b border-primary/10 align-top">
               <td className="py-2 pr-3 font-bold">{what}</td>
-              <td className="py-2 pr-3 font-black text-primary-dark">{howLong}</td>
+              <td className="py-2 pr-3 font-semibold text-primary-dark">{howLong}</td>
               <td className="py-2">{why}</td>
             </tr>
           ))}
@@ -47,8 +47,10 @@ export function RetentionTable() {
 
 /** Support contact from env only; renders nothing when unset, so a
  *  fake number can never appear. */
-export function SupportContact() {
+export function SupportContact({ forShops = false }: { forShops?: boolean }) {
   if (!env.SUPPORT_PHONE && !env.SUPPORT_EMAIL) {
+    // A shop owner has no counter to ask at.
+    if (forShops) return null;
     return (
       <p>
         সহায়তার জন্য যে দোকান থেকে প্রিন্ট করছেন, সেখানকার অপারেটরকে বলুন —
@@ -78,10 +80,14 @@ export function SupportContact() {
   );
 }
 
+/** Set to true once a lawyer has approved /terms, /privacy and /refund:
+ *  the "draft" notice on those pages goes away. */
+const LEGAL_REVIEWED = false;
+
 export function LegalSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-6">
-      <h2 className="text-lg font-black text-primary-dark">{title}</h2>
+      <h2 className="text-lg font-semibold text-primary-dark">{title}</h2>
       <div className="mt-2 space-y-2 leading-relaxed">{children}</div>
     </section>
   );
@@ -103,10 +109,15 @@ export default function LegalPage({
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
       <BackLink href="/" />
-      <h1 className="mt-4 text-3xl font-black">{title}</h1>
+      <h1 className="mt-4 text-3xl font-semibold">{title}</h1>
       <p className="mt-1 text-sm font-bold text-text-dark/75">
-        সর্বশেষ হালনাগাদ: ১৮ ডিসেম্বর ২০২৬
+        সর্বশেষ হালনাগাদ: ২৯ ডিসেম্বর ২০২৬
       </p>
+      {!LEGAL_REVIEWED && (
+        <p className="mt-3 rounded-lg bg-amber-100 p-3 text-sm font-semibold text-amber-900">
+          খসড়া: এই লেখা এখনো আইনজীবী যাচাই করেননি।
+        </p>
+      )}
       <div className="glass-card mt-5 p-5 sm:p-7">
         <p className="leading-relaxed">{intro}</p>
         {children}

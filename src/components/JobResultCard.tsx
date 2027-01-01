@@ -92,11 +92,11 @@ export default function JobResultCard({
   ];
 
   return (
-    <div className="glass-card border-white/80 p-5 shadow-glass sm:p-6">
+    <div className="glass-card border-ink-200 p-5 shadow-glass sm:p-6">
       <div className="flex items-center justify-between gap-3 border-b border-ink-100 pb-4">
         <div className="flex items-center gap-2">
           <Icon className="h-6 w-6 text-primary-dark" aria-hidden />
-          <span className="text-base font-black text-text-dark">
+          <span className="text-base font-semibold text-text-dark">
             {variant === 'photo' ? 'ছবির কাজ' : 'ডিজাইনের কাজ'}
           </span>
         </div>
@@ -108,7 +108,7 @@ export default function JobResultCard({
 
       <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-3">
         <div className="flex flex-col items-center justify-center">
-          <div className="relative flex h-56 w-48 max-w-full items-center justify-center overflow-hidden rounded-2xl border-2 border-white/80 bg-white/50 shadow-inner">
+          <div className="relative flex h-56 w-48 max-w-full items-center justify-center overflow-hidden rounded-2xl border-2 border-ink-200 bg-white shadow-inner">
             {previewImg ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -129,7 +129,7 @@ export default function JobResultCard({
           <div className="rounded-2xl border border-ink-100 bg-primary p-4 text-white shadow-md">
             <span className="mb-1 block text-sm font-bold text-white/90">টোকেন নম্বর</span>
             <div className="flex items-center justify-between gap-3">
-              <span className="min-w-0 break-all font-mono text-2xl font-black select-all sm:text-3xl">
+              <span className="min-w-0 break-all font-mono text-2xl font-semibold select-all sm:text-3xl">
                 {job.token}
               </span>
               <button
@@ -146,15 +146,15 @@ export default function JobResultCard({
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {specs.map(([label, value]) => (
-              <div key={label} className="rounded-xl border border-ink-100 bg-white/50 p-3">
+              <div key={label} className="rounded-xl border border-ink-100 bg-white p-3">
                 <span className="block text-xs font-bold text-text-dark/75">{label}</span>
-                <span className="mt-0.5 block truncate text-sm font-black text-text-dark">{value}</span>
+                <span className="mt-0.5 block truncate text-sm font-semibold text-text-dark">{value}</span>
               </div>
             ))}
           </div>
 
           {customer && (
-            <div className="flex items-center gap-2 rounded-xl border border-ink-100 bg-white/50 px-3 py-2 text-sm text-text-dark">
+            <div className="flex items-center gap-2 rounded-xl border border-ink-100 bg-white px-3 py-2 text-sm text-text-dark">
               <User className="h-4 w-4 text-accent-dark" aria-hidden />
               <span className="font-bold">{customer.name || 'কাস্টমার'}:</span>
               <span className="font-mono font-bold text-primary-dark">
@@ -164,14 +164,14 @@ export default function JobResultCard({
           )}
 
           <div className="flex flex-col items-center gap-3 pt-2 sm:flex-row">
-            <div className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/80 bg-white/70 px-3 py-1 sm:w-auto">
+            <div className="flex w-full items-center justify-between gap-2 rounded-xl border border-ink-200 bg-white px-3 py-1 sm:w-auto">
               <span className="text-sm font-bold text-text-dark">কপি:</span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   aria-label="কপি কমান"
                   onClick={() => setCopyCount(Math.max(1, copyCount - 1))}
-                  className="flex h-12 w-12 items-center justify-center rounded-lg border border-white/80 bg-white text-lg font-bold text-text-dark"
+                  className="flex h-12 w-12 items-center justify-center rounded-lg border border-ink-200 bg-white text-lg font-bold text-text-dark"
                 >
                   −
                 </button>
@@ -182,7 +182,7 @@ export default function JobResultCard({
                   type="button"
                   aria-label="কপি বাড়ান"
                   onClick={() => setCopyCount(Math.min(100, copyCount + 1))}
-                  className="flex h-12 w-12 items-center justify-center rounded-lg border border-white/80 bg-white text-lg font-bold text-text-dark"
+                  className="flex h-12 w-12 items-center justify-center rounded-lg border border-ink-200 bg-white text-lg font-bold text-text-dark"
                 >
                   +
                 </button>

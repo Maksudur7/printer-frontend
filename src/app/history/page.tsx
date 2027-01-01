@@ -92,7 +92,7 @@ function HistoryPageContent() {
               placeholder="মোবাইল নম্বর লিখুন (01XXXXXXXXX)"
               className="input-field !pl-12 font-mono" aria-label="মোবাইল নম্বর"
             />
-            <Phone className="w-5 h-5 text-primary-dark opacity-60 absolute left-4 top-1/2 -translate-y-1/2" />
+            <Phone className="w-5 h-5 text-primary-dark text-ink-500 absolute left-4 top-1/2 -translate-y-1/2" />
           </div>
 
           <button

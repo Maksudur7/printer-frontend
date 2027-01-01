@@ -25,6 +25,10 @@ const apiProxyTarget = (
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // The /api rewrite proxy gives up after 30s by default, which turned
+  // slow (but successful) AI photo jobs into a 500 in the browser. Keep
+  // this above the backend's 240s AI timeout so the backend answers first.
+  experimental: { proxyTimeout: 250_000 },
   output: 'standalone',
   images: {
     formats: ['image/avif', 'image/webp'],
@@ -32,6 +36,14 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: 'printer-backend-en1k.onrender.com' },
     ],
   },
+  // Old routes merged into the template libraries (query, e.g. ?kiosk=,
+  // is passed through).
+  redirects: async () => [
+    { source: '/design/editor/:id', destination: '/design', permanent: false },
+    { source: '/documents/cv', destination: '/templates?category=cv', permanent: false },
+    { source: '/documents/legal', destination: '/templates?category=legal', permanent: false },
+    { source: '/admin/templates', destination: '/admin/templates/design', permanent: false },
+  ],
   headers: async () => [{ source: '/:path*', headers: securityHeaders }],
   rewrites: async () => [
     { source: '/api/:path*', destination: `${apiProxyTarget}/:path*` },

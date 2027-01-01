@@ -12,11 +12,11 @@ import { useJobStore } from '@/store/job.store';
 import PhotoJobResult from '@/components/PhotoJobResult';
 import DesignJobResult from '@/components/DesignJobResult';
 import CustomerHistory, { type CustomerData } from '@/components/CustomerHistory';
-import JobCard from '@/components/JobCard';
+import JobCard, { templateJobItem } from '@/components/JobCard';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import OtpVerify from '@/components/OtpVerify';
 import { isBdPhone, normalizePhone, searchJobs, storedSearchToken, type SearchResult } from '@/lib/phoneSearch';
-import { BackLink, DisabledHint, ErrorNotice, PageHeader } from '@/components/ui';
+import { BackLink, ErrorNotice, PageHeader } from '@/components/ui';
 
 function SearchPageContent() {
   const searchParams = useSearchParams();
@@ -113,7 +113,7 @@ function SearchPageContent() {
               placeholder="টোকেন (PH-20261119-XXXXXXXX)  অথবা  01XXXXXXXXX"
               className="input-field !pl-12 font-mono" aria-label="টোকেন বা মোবাইল নম্বর"
             />
-            <Search className="w-5 h-5 text-primary-dark opacity-60 absolute left-4 top-1/2 -translate-y-1/2" />
+            <Search className="w-5 h-5 text-primary-dark text-ink-500 absolute left-4 top-1/2 -translate-y-1/2" />
           </div>
 
           <button
@@ -139,7 +139,7 @@ function SearchPageContent() {
           {/* Quick Helper / Recents */}
           {recentTokens.length > 0 && (
             <div className="mt-5 pt-4 border-t border-primary/15 text-xs">
-              <span className="text-text-dark opacity-60 font-bold uppercase block mb-2">
+              <span className="text-text-dark text-ink-500 font-bold block mb-2">
                 সাম্প্রতিক টোকেন:
               </span>
               <div className="flex flex-wrap gap-2">
@@ -150,7 +150,7 @@ function SearchPageContent() {
                       setQuery(tok);
                       handleSearch(tok);
                     }}
-                    className="flex min-h-12 items-center bg-white/70 hover:bg-white text-primary-dark font-mono font-bold px-3 rounded-xl border border-white/80 shadow-sm transition-all"
+                    className="flex min-h-12 items-center bg-white hover:bg-white text-primary-dark font-mono font-bold px-3 rounded-xl border border-ink-200 shadow-sm transition-all"
                   >
                     {tok}
                   </button>
@@ -205,7 +205,7 @@ function SearchPageContent() {
                 {result.type === 'document' && (
                   <div className="space-y-4">
                     <div className="glass-card p-6">
-                      <h2 className="text-sm font-black uppercase text-primary-dark mb-3 flex items-center gap-1.5">
+                      <h2 className="text-sm font-semibold text-primary-dark mb-3 flex items-center gap-1.5">
                         <CheckCircle className="w-4 h-4" />
                         <span>ডকুমেন্ট সার্ভিস রেকর্ড</span>
                       </h2>
@@ -227,6 +227,11 @@ function SearchPageContent() {
                       />
                     </div>
                   </div>
+                )}
+
+                {/* Template-library order (TP- token) */}
+                {result.type === 'template' && result.job && (
+                  <JobCard job={templateJobItem(result.job)} kioskId={kioskId} />
                 )}
 
                 {/* Result Type 4: Customer History (By Phone) */}

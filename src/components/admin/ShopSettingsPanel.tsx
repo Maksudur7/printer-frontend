@@ -49,7 +49,7 @@ const mapDraft = (m?: Record<string, number | null>): Draft =>
 const parsePrice = (raw: string): number | null | undefined => {
   if (raw.trim() === '') return null;
   const n = Number(raw);
-  return Number.isFinite(n) && n >= 0 ? n : undefined;
+  return Number.isFinite(n) && n > 0 ? n : undefined;
 };
 
 function PriceInput({
@@ -64,18 +64,18 @@ function PriceInput({
 }) {
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="block truncate text-xs font-black">{label}</label>
+      <label htmlFor={id} className="block truncate text-xs font-semibold">{label}</label>
       <input
         id={id}
         type="number"
-        min="0"
+        min="0.5"
         step="0.5"
         inputMode="decimal"
         value={value}
         placeholder={placeholder}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className="input-field mt-1 !px-3 !py-2 text-center font-black disabled:opacity-50"
+        className="input-field mt-1 !px-3 !py-2 text-center font-semibold disabled:opacity-50"
       />
     </div>
   );
@@ -166,7 +166,7 @@ export default function ShopSettingsPanel({
     const docPrices = buildMap(documentPrices, documentKeys);
     if (bwPrice === undefined || colorPrice === undefined ||
         photo4RPrice === undefined || !designPrices || !docPrices) {
-      setNotice({ type: 'error', text: 'দাম ০ বা তার বেশি হতে হবে। খালি রাখলে সাধারণ দাম চলবে।' });
+      setNotice({ type: 'error', text: 'দাম ০-এর বেশি হতে হবে। খালি রাখলে সাধারণ দাম চলবে।' });
       return;
     }
     setSaving(true);
@@ -207,7 +207,7 @@ export default function ShopSettingsPanel({
     : null;
 
   return (
-    <div className="mt-4 rounded-2xl border border-ink-100 bg-white/40">
+    <div className="mt-4 rounded-2xl border border-ink-100 bg-white">
       <button
         type="button"
         aria-expanded={open}
@@ -215,7 +215,7 @@ export default function ShopSettingsPanel({
           if (!open && !loaded) setLoading(true);
           setOpen((v) => !v);
         }}
-        className="flex min-h-12 w-full items-center justify-between px-4 text-sm font-black"
+        className="flex min-h-12 w-full items-center justify-between px-4 text-sm font-semibold"
       >
         দোকানের দাম ও পেমেন্ট
         <ChevronDown size={18} aria-hidden className={`transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -233,7 +233,7 @@ export default function ShopSettingsPanel({
                 খালি রাখলে সাধারণ দাম চলবে।{shopNow ? ` ${shopNow}` : ''}
               </p>
               {(priceLocked || paymentLocked) && (
-                <p className="flex items-center gap-1.5 rounded-xl bg-amber-100 p-2.5 text-xs font-black text-amber-900">
+                <p className="flex items-center gap-1.5 rounded-xl bg-amber-100 p-2.5 text-xs font-semibold text-amber-900">
                   <Lock size={14} aria-hidden />
                   {priceLocked && paymentLocked
                     ? 'দাম ও পেমেন্ট বদলানো বন্ধ আছে — উপরে তালা খুলুন।'
@@ -256,7 +256,7 @@ export default function ShopSettingsPanel({
               </div>
 
               <div>
-                <p className="text-xs font-black">ডিজাইন (৳)</p>
+                <p className="text-xs font-semibold">ডিজাইন (৳)</p>
                 <div className="mt-1.5 grid grid-cols-2 gap-2">
                   {designKeys.map((k) => (
                     <PriceInput key={k} id={`design-${deviceId}-${k}`}
@@ -269,7 +269,7 @@ export default function ShopSettingsPanel({
               </div>
 
               <div>
-                <p className="text-xs font-black">ডকুমেন্ট (৳)</p>
+                <p className="text-xs font-semibold">ডকুমেন্ট (৳)</p>
                 <div className="mt-1.5 grid grid-cols-2 gap-2">
                   {documentKeys.map((k) => (
                     <PriceInput key={k} id={`doc-${deviceId}-${k}`}
@@ -282,7 +282,7 @@ export default function ShopSettingsPanel({
               </div>
 
               <div>
-                <p className="text-xs font-black">পেমেন্ট মাধ্যম</p>
+                <p className="text-xs font-semibold">পেমেন্ট মাধ্যম</p>
                 <div className="mt-1.5 flex flex-wrap gap-2">
                   {SHOP_PAYMENT_METHODS.map((m) => {
                     const on = methods.includes(m);
@@ -295,10 +295,10 @@ export default function ShopSettingsPanel({
                         aria-label={`${SHOP_PAYMENT_LABELS[m]} ${on ? 'চালু' : 'বন্ধ'}`}
                         disabled={paymentLocked}
                         onClick={() => toggleMethod(m)}
-                        className={`min-h-12 rounded-full border-2 px-3 text-sm font-black transition disabled:opacity-50 ${
+                        className={`min-h-12 rounded-full border-2 px-3 text-sm font-semibold transition disabled:opacity-50 ${
                           on
                             ? 'border-primary bg-primary text-white'
-                            : 'border-white/80 bg-white/60 opacity-70'
+                            : 'border-ink-200 bg-white text-ink-500'
                         }`}
                       >
                         {SHOP_PAYMENT_LABELS[m]}

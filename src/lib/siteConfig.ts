@@ -56,7 +56,7 @@ export const SERVICE_LABELS: Record<ServiceKey, string> = {
   document: 'ডকুমেন্ট সার্ভিস',
   print: 'ফাইল প্রিন্ট',
   templates: 'টেমপ্লেট',
-  search: 'পুরনো কাজ খোঁজুন',
+  search: 'পুরনো কাজ খুঁজুন',
   track: 'অর্ডার দেখুন',
   suit: 'স্যুট / পোশাক বদল (ছবি)',
 };

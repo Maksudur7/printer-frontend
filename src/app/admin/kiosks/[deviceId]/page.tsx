@@ -1,12 +1,15 @@
 'use client';
 
-import { use, useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
-import {
-  Activity, ArrowLeft, Check, History, Loader2, Lock, LockOpen,
-  Printer, RefreshCw, Star,
-} from 'lucide-react';
+import { use, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Activity, Check, History, KeyRound, Lock, LockOpen, Printer, Star, Percent } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
+import { toast } from '@/lib/toast';
+import { serviceLabel } from '@/lib/serviceLabels';
+import { adminKeys, KIOSK_STATUS, useInvalidate, useKioskFleet } from '@/lib/adminApi';
+import {
+  AdminPage, Badge, btn, Card, Empty, field, PageSkeleton, QueryError, RefreshButton,
+} from '@/components/admin/kit';
 import {
   SHOP_FEATURES, SHOP_FEATURE_LABELS, formatBdt, invalidatePricingCache,
   normalizeLockedFeatures, type ShopFeature,
@@ -15,6 +18,8 @@ import {
   asRecord, formatWhen, normalizeFeatureUse, pickNum, pickStr, unwrap,
   type FeatureUse,
 } from '@/lib/shopUsage';
+import { ConfirmDialog } from '@/components/admin/Modal';
+import { ShopKeyDialog, type ShopKey } from '@/components/admin/ShopKeyDialog';
 import ShopSettingsPanel, { type ShopPriceOverrides } from '@/components/admin/ShopSettingsPanel';
 
 /**
@@ -65,6 +70,7 @@ interface Detail {
   name: string;
   status: string;
   location: string | null;
+  contactPhone: string | null;
   softwareVersion: string | null;
   lastHeartbeat: string | null;
   ordersToday: number | null;
@@ -153,19 +159,17 @@ function normalizeLocks(detail: Record<string, unknown>): Locks {
   };
 }
 
-const TYPE_LABELS: Record<string, string> = {
-  photo: 'ছবি', print: 'আপলোড প্রিন্ট', upload: 'আপলোড প্রিন্ট',
-  design: 'ডিজাইন', document: 'ডকুমেন্ট', template: 'টেমপ্লেট', reprint: 'আবার প্রিন্ট',
-};
-
 function normalizeActivity(raw: unknown, index: number): ActivityItem {
   const o = asRecord(raw);
   const type = (pickStr(o, ['type', 'jobType', 'feature', 'serviceType', 'kind']) ?? '').toLowerCase();
-  const token = pickStr(o, ['token', 'orderNumber', 'code']);
+  const token = pickStr(o, ['token', 'code']);
+  // Plain file prints have no token, only the order number.
+  const orderNumber = pickNum(o, ['orderNumber']);
+  const reference = token ? `টোকেন ${token}` : orderNumber ? `অর্ডার #${orderNumber}` : '';
   return {
     id: pickStr(o, ['id', 'jobId', 'orderId']) ?? `activity-${index}`,
-    label: TYPE_LABELS[type] ?? (type || 'কাজ'),
-    detail: pickStr(o, ['fileName', 'title', 'name']) ?? (token ? `টোকেন ${token}` : ''),
+    label: serviceLabel(type),
+    detail: pickStr(o, ['fileName', 'title', 'name']) ?? reference,
     status: (pickStr(o, ['status', 'printStatus', 'state']) ?? '').toUpperCase(),
     amount: pickNum(o, ['totalAmount', 'amount', 'price']),
     createdAt: pickStr(o, ['createdAt', 'time', 'at', 'updatedAt']),
@@ -179,6 +183,7 @@ function normalizeDetail(data: unknown, deviceId: string): Detail {
     name: pickStr(o, ['name', 'shopName', 'kioskName']) ?? deviceId,
     status: (pickStr(o, ['status']) ?? '').toUpperCase(),
     location: pickStr(o, ['location', 'address']),
+    contactPhone: pickStr(o, ['contactPhone']),
     softwareVersion: pickStr(o, ['softwareVersion', 'agentVersion', 'version']),
     lastHeartbeat: pickStr(o, ['lastHeartbeat', 'lastSeenAt', 'heartbeatAt', 'updatedAt']),
     ordersToday: pickNum(o, ['ordersToday', 'todayOrders']) ?? pickNum(usage, ['ordersToday']),
@@ -186,7 +191,8 @@ function normalizeDetail(data: unknown, deviceId: string): Detail {
     revenueToday: pickNum(o, ['revenueToday', 'todayRevenue']) ?? pickNum(usage, ['revenueToday']),
     paperLevel: pickNum(o, ['paperLevel']),
     inkLevel: pickNum(o, ['inkLevel']),
-    features: normalizeFeatureUse(o),
+    // The detail response keeps the counts in its `usage` row.
+    features: normalizeFeatureUse(o.usage ?? o),
     locks: normalizeLocks(o),
     priceOverrides: (o.priceOverrides ?? null) as ShopPriceOverrides | null,
     paymentMethods: o.paymentMethods,
@@ -214,22 +220,151 @@ function LockToggle({
     <button
       type="button"
       role="switch"
-      aria-checked={locked}
-      aria-label={`${label} ${locked ? 'বন্ধ আছে, খুলুন' : 'চালু আছে, বন্ধ করুন'}`}
+      aria-checked={!locked}
+      aria-label={`${label} ${locked ? 'বন্ধ আছে, চালু করুন' : 'চালু আছে, বন্ধ করুন'}`}
       disabled={busy}
       onClick={onToggle}
-      className={`flex min-h-12 w-full items-center justify-between gap-2 rounded-2xl border-2 px-3 text-sm font-black transition disabled:opacity-50 ${
-        locked ? 'border-red-300 bg-red-50 text-red-700' : 'border-white/80 bg-white/60'
-      }`}
+      className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-ink-100 bg-white px-3 text-left text-sm transition hover:bg-ink-50/60 disabled:opacity-50"
     >
-      <span className="flex items-center gap-1.5">
-        {locked ? <Lock size={15} aria-hidden /> : <LockOpen size={15} aria-hidden />}
-        {label}
+      <span className="flex min-w-0 items-center gap-2 font-medium text-text-dark">
+        {locked
+          ? <Lock className="h-4 w-4 shrink-0 text-red-600" aria-hidden />
+          : <LockOpen className="h-4 w-4 shrink-0 text-ink-400" aria-hidden />}
+        <span className="min-w-0 leading-snug">{label}</span>
       </span>
-      <span className={`rounded-full px-2 py-0.5 text-[11px] ${locked ? 'bg-red-600 text-white' : 'bg-primary/15 text-primary-dark'}`}>
-        {locked ? 'বন্ধ' : 'চালু'}
+      <span className={`relative h-5 w-9 shrink-0 rounded-full transition ${locked ? 'bg-ink-200' : 'bg-primary'}`} aria-hidden>
+        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all ${locked ? 'left-0.5' : 'left-[18px]'}`} />
       </span>
     </button>
+  );
+}
+
+interface KioskBundle {
+  detail: Detail;
+  printers: PrinterInfo[];
+  activity: ActivityItem[];
+}
+
+async function fetchKiosk(deviceId: string): Promise<KioskBundle> {
+  const base = `/v1/kiosks/${encodeURIComponent(deviceId)}`;
+  const [d, p, a] = await Promise.allSettled([
+    apiClient.get(`${base}/detail`, { timeout: 15_000 }),
+    apiClient.get(`${base}/printers`, { timeout: 15_000 }),
+    apiClient.get(`${base}/activity`, { timeout: 15_000 }),
+  ]);
+  if (d.status === 'rejected') {
+    throw d.reason instanceof Error ? d.reason : new Error('দোকানের তথ্য লোড করা যায়নি।');
+  }
+  const detail = normalizeDetail(d.value.data, deviceId);
+  const printers = p.status === 'fulfilled'
+    ? listOf(p.value.data, ['printers', 'items']).map(normalizePrinter)
+    : [];
+  const activity = a.status === 'fulfilled'
+    ? listOf(a.value.data, ['activity', 'jobs', 'items', 'recentJobs']).map(normalizeActivity)
+    : [];
+  return {
+    detail,
+    printers: printers.length ? printers : detail.embeddedPrinters,
+    activity: activity.length ? activity : detail.embeddedActivity,
+  };
+}
+
+function CommissionEditor({ deviceId, name }: { deviceId: string; name: string }) {
+  const fleet = useKioskFleet();
+  const invalidate = useInvalidate();
+  const current = fleet.data?.devices.find((k) => k.deviceId === deviceId)?.commissionRate;
+  const [draft, setDraft] = useState<string | null>(null);
+  const value = draft ?? (current != null ? String(Number(current)) : '');
+  const save = useMutation({
+    mutationFn: (rate: number) =>
+      apiClient.patch(`/v1/kiosk/admin/commission/${encodeURIComponent(deviceId)}`, { commissionRate: rate }),
+    onSuccess: async (_r, rate) => {
+      toast.success('কমিশন সংরক্ষিত হয়েছে', `${name}: ${rate}%`);
+      setDraft(null);
+      await invalidate(adminKeys.fleet);
+    },
+  });
+  const rate = Number(value);
+  const valid = value.trim() !== '' && Number.isFinite(rate) && rate >= 0 && rate <= 100;
+  return (
+    <form
+      className="flex items-end gap-2"
+      onSubmit={(e) => { e.preventDefault(); if (valid) save.mutate(rate); }}
+    >
+      <div className="flex-1">
+        <label htmlFor="commission" className={field.label}>প্ল্যাটফর্ম কমিশন</label>
+        <div className="relative">
+          <input
+            id="commission"
+            inputMode="decimal"
+            value={value}
+            placeholder="15"
+            onChange={(e) => setDraft(e.target.value)}
+            className={`${field.input} pr-9`}
+            aria-invalid={value !== '' && !valid}
+          />
+          <Percent className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden />
+        </div>
+      </div>
+      <button type="submit" className={btn.primary} disabled={!valid || save.isPending || draft === null}>
+        {save.isPending ? 'সংরক্ষণ…' : 'সংরক্ষণ'}
+      </button>
+    </form>
+  );
+}
+
+/** Name and address as customers see them, and the secret the shop PC logs in with. */
+function ShopIdentity({ deviceId, name, location, contactPhone }: { deviceId: string; name: string; location: string; contactPhone: string }) {
+  const invalidate = useInvalidate();
+  const [draft, setDraft] = useState({ name, location, contactPhone });
+  const [asking, setAsking] = useState(false);
+  const [newKey, setNewKey] = useState<ShopKey | null>(null);
+  const save = useMutation({
+    mutationFn: () => apiClient.patch(`/v1/kiosk/admin/update/${encodeURIComponent(deviceId)}`, draft),
+    onSuccess: async () => {
+      toast.success('দোকানের তথ্য সংরক্ষিত হয়েছে');
+      await invalidate(adminKeys.fleet, adminKeys.kiosk(deviceId));
+    },
+  });
+  const renew = useMutation({
+    mutationFn: () => apiClient.post<ShopKey>(`/v1/kiosk/admin/rotate-secret/${encodeURIComponent(deviceId)}`),
+    onSuccess: ({ data }) => setNewKey(data),
+    onSettled: () => setAsking(false),
+  });
+  const changed = draft.name.trim() !== name || draft.location.trim() !== location || draft.contactPhone.trim() !== contactPhone;
+  return (
+    <div className="space-y-5">
+      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+        {([['name', 'দোকানের নাম'], ['contactPhone', 'দোকানদারের মোবাইল'], ['location', 'ঠিকানা']] as const).map(([k, label]) => (
+          <div key={k}>
+            <label htmlFor={`shop-${k}`} className={field.label}>{label}</label>
+            <input id={`shop-${k}`} type={k === 'contactPhone' ? 'tel' : 'text'} required={k === 'name'} maxLength={200} value={draft[k]}
+              onChange={(e) => setDraft((d) => ({ ...d, [k]: e.target.value }))} className={field.input} />
+          </div>
+        ))}
+        <button type="submit" className={btn.primary} disabled={!changed || !draft.name.trim() || save.isPending}>
+          {save.isPending ? 'সংরক্ষণ…' : 'সংরক্ষণ'}
+        </button>
+      </form>
+      <div className="border-t border-ink-100 pt-5">
+        <p className={field.label}>কিয়স্ক সিক্রেট</p>
+        <p className="mb-3 text-sm leading-6 text-ink-500">এটি দিয়েই দোকানের PC সার্ভারে ঢোকে। হারিয়ে গেলে বা অন্য কেউ জেনে গেলে নতুন বানান।</p>
+        <button type="button" className={btn.secondary} onClick={() => setAsking(true)}>
+          <KeyRound className="h-4 w-4" aria-hidden /> নতুন সিক্রেট বানান
+        </button>
+      </div>
+      <ConfirmDialog
+        open={asking}
+        onClose={() => setAsking(false)}
+        onConfirm={() => renew.mutate()}
+        busy={renew.isPending}
+        danger
+        title="নতুন সিক্রেট বানাবেন?"
+        confirmLabel="নতুন বানান"
+        body="পুরনো সিক্রেট সঙ্গে সঙ্গে বাতিল হবে। দোকানের PC-তে নতুনটি না বসানো পর্যন্ত প্রিন্ট বন্ধ থাকবে।"
+      />
+      <ShopKeyDialog shop={newKey} onClose={() => setNewKey(null)} />
+    </div>
   );
 }
 
@@ -241,235 +376,138 @@ export default function KioskDetailPage({
   const { deviceId: rawId } = use(params);
   const deviceId = decodeURIComponent(rawId);
   const base = `/v1/kiosks/${encodeURIComponent(deviceId)}`;
+  const qc = useQueryClient();
+  const key = adminKeys.kiosk(deviceId);
 
-  const [detail, setDetail] = useState<Detail | null>(null);
-  const [printers, setPrinters] = useState<PrinterInfo[]>([]);
-  const [activity, setActivity] = useState<ActivityItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  const [busy, setBusy] = useState('');
+  // Cached per shop: going back to the list and in again shows the
+  // last data instantly while it refreshes in the background.
+  const { data, error, isPending, isFetching, refetch } = useQuery({
+    queryKey: key,
+    queryFn: () => fetchKiosk(deviceId),
+  });
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    const [d, p, a] = await Promise.allSettled([
-      apiClient.get(`${base}/detail`, { timeout: 15_000 }),
-      apiClient.get(`${base}/printers`, { timeout: 15_000 }),
-      apiClient.get(`${base}/activity`, { timeout: 15_000 }),
-    ]);
-    if (d.status === 'fulfilled') {
-      const normalized = normalizeDetail(d.value.data, deviceId);
-      setDetail(normalized);
-      const fromEndpoint = p.status === 'fulfilled'
-        ? listOf(p.value.data, ['printers', 'items']).map(normalizePrinter)
-        : [];
-      setPrinters(fromEndpoint.length > 0 ? fromEndpoint : normalized.embeddedPrinters);
-      const act = a.status === 'fulfilled'
-        ? listOf(a.value.data, ['activity', 'jobs', 'items', 'recentJobs']).map(normalizeActivity)
-        : [];
-      setActivity(act.length > 0 ? act : normalized.embeddedActivity);
-    } else {
-      setDetail(null);
-      setError(
-        (d.reason instanceof Error ? d.reason.message : '') ||
-        'দোকানের তথ্য লোড করা যায়নি।',
-      );
-    }
-    setLoading(false);
-  }, [base, deviceId]);
+  const setBundle = (fn: (b: KioskBundle) => KioskBundle) =>
+    qc.setQueryData<KioskBundle>(key, (b) => (b ? fn(b) : b));
 
-  useEffect(() => { load(); }, [load]);
+  const printerMut = useMutation({
+    mutationFn: ({ printer, body }: { printer: PrinterInfo; body: { isDefault?: boolean; role?: string } }) =>
+      apiClient.patch(`${base}/printers/${encodeURIComponent(printer.id)}`, body),
+    onMutate: ({ printer, body }) => {
+      const prev = qc.getQueryData<KioskBundle>(key);
+      setBundle((b) => ({
+        ...b,
+        printers: b.printers.map((x) => ({
+          ...x,
+          ...(body.isDefault ? { isDefault: x.id === printer.id } : {}),
+          ...(x.id === printer.id && body.role ? { role: body.role } : {}),
+        })),
+      }));
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => { if (ctx?.prev) qc.setQueryData(key, ctx.prev); },
+    onSuccess: (_r, { printer, body }) =>
+      toast.success(body.isDefault ? `${printer.name} এখন প্রধান প্রিন্টার` : `${printer.name}-এর কাজ বদলানো হয়েছে`),
+  });
 
-  const fail = (err: unknown, fallback: string) =>
-    setNotice({
-      type: 'error',
-      text: `${fallback}${err instanceof Error && err.message ? ` (${err.message})` : ''}`,
-    });
+  const lockMut = useMutation({
+    mutationFn: ({ next }: { next: Locks; label: string }) => apiClient.patch(`${base}/locks`, next),
+    onMutate: ({ next }) => {
+      const prev = qc.getQueryData<KioskBundle>(key);
+      setBundle((b) => ({ ...b, detail: { ...b.detail, locks: next } }));
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => { if (ctx?.prev) qc.setQueryData(key, ctx.prev); },
+    onSuccess: (_r, { label }) => { invalidatePricingCache(); toast.success(`${label} — সংরক্ষিত`); },
+  });
 
-  const patchPrinter = async (printer: PrinterInfo, body: { isDefault?: boolean; role?: string }) => {
-    setBusy(`printer-${printer.id}`);
-    setNotice(null);
-    const prev = printers;
-    setPrinters((list) => list.map((x) => ({
-      ...x,
-      ...(body.isDefault ? { isDefault: x.id === printer.id } : {}),
-      ...(x.id === printer.id && body.role ? { role: body.role } : {}),
-    })));
-    try {
-      await apiClient.patch(`${base}/printers/${encodeURIComponent(printer.id)}`, body);
-      setNotice({
-        type: 'success',
-        text: body.isDefault
-          ? `${printer.name} এখন প্রধান প্রিন্টার।`
-          : `${printer.name}-এর কাজ বদলানো হয়েছে।`,
-      });
-    } catch (err) {
-      setPrinters(prev);
-      fail(err, 'প্রিন্টার সেটিংস সংরক্ষণ হয়নি।');
-    } finally {
-      setBusy('');
-    }
-  };
+  if (isPending) return <PageSkeleton cards={4} rows={5} />;
 
-  const saveLocks = async (next: Locks, label: string) => {
-    if (!detail) return;
-    setBusy('locks');
-    setNotice(null);
-    const prev = detail.locks;
-    setDetail({ ...detail, locks: next });
-    try {
-      await apiClient.patch(`${base}/locks`, next);
-      invalidatePricingCache();
-      setNotice({ type: 'success', text: `${label} সংরক্ষণ হয়েছে।` });
-    } catch (err) {
-      setDetail((d) => (d ? { ...d, locks: prev } : d));
-      fail(err, 'তালা সংরক্ষণ হয়নি।');
-    } finally {
-      setBusy('');
-    }
-  };
-
-  if (loading && !detail) {
+  if (!data) {
     return (
-      <div className="glass-card flex h-64 flex-col items-center justify-center p-8" aria-busy="true" aria-label="লোড হচ্ছে">
-        <Loader2 className="animate-spin text-primary-dark" size={32} />
-      </div>
+      <AdminPage title="দোকান" back={{ href: '/admin/kiosks', label: 'সব দোকান' }}>
+        <QueryError error={error} onRetry={() => refetch()} />
+      </AdminPage>
     );
   }
 
-  if (!detail) {
-    return (
-      <div className="space-y-4">
-        <Link href="/admin/kiosks" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-white/70 px-3 font-bold text-primary-dark">
-          <ArrowLeft size={16} aria-hidden /> সব দোকান
-        </Link>
-        <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-5 font-bold text-red-700">
-          {error || 'দোকানটি পাওয়া যাচ্ছে না।'}
-          <button type="button" onClick={load} className="ml-3 min-h-12 px-2 underline underline-offset-2">
-            আবার চেষ্টা করুন
-          </button>
-        </div>
-      </div>
-    );
-  }
-
+  const { detail, printers, activity } = data;
   const locks = detail.locks;
-  const online = detail.status === 'ONLINE';
+  const status = KIOSK_STATUS[detail.status] ?? { label: STATUS_LABELS[detail.status] ?? (detail.status || 'জানা নেই'), tone: 'neutral' as const };
+  const busyLocks = lockMut.isPending;
+  const toggle = (next: Locks, label: string) => lockMut.mutate({ next, label });
+
+  const stats: [string, string | number][] = [
+    ['আজ অর্ডার', detail.ordersToday ?? '—'],
+    ['আজ বিক্রি', detail.revenueToday === null ? '—' : formatBdt(detail.revenueToday)],
+    ['মোট অর্ডার', detail.totalOrders ?? '—'],
+    ['কাগজ / কালি', [detail.paperLevel, detail.inkLevel].map((v) => (v == null ? '—' : `${v}%`)).join(' / ')],
+    ['শেষ যোগাযোগ', formatWhen(detail.lastHeartbeat)],
+    ['সফটওয়্যার', detail.softwareVersion ?? '—'],
+  ];
 
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <Link href="/admin/kiosks" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-white/70 px-3 font-bold text-primary-dark">
-            <ArrowLeft size={16} aria-hidden /> সব দোকান
-          </Link>
-          <h1 className="page-title mt-2">{detail.name}</h1>
-          <p className="text-[11px] font-black uppercase opacity-70">
-            {deviceId}{detail.location ? ` · ${detail.location}` : ''}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-black text-white ${online ? 'bg-primary' : 'bg-ink-400'}`}>
-            <span className="h-1.5 w-1.5 rounded-full bg-white" aria-hidden />
-            {STATUS_LABELS[detail.status] ?? (detail.status || 'জানা নেই')}
-          </span>
-          <button type="button" aria-label="আবার লোড করুন" onClick={load}
-            className="glass-panel p-3.5 transition-all hover:bg-primary hover:text-white">
-            <RefreshCw size={18} className={loading ? 'animate-spin' : ''} />
-          </button>
-        </div>
-      </div>
+    <AdminPage
+      back={{ href: '/admin/kiosks', label: 'সব দোকান' }}
+      title={
+        <span className="flex flex-wrap items-center gap-3">
+          {detail.name}
+          <Badge tone={status.tone}>{status.label}</Badge>
+        </span>
+      }
+      description={`${deviceId}${detail.location ? ` · ${detail.location}` : ''}`}
+      actions={<RefreshButton onClick={() => refetch()} spinning={isFetching} />}
+    >
+      {error && <QueryError error={error} onRetry={() => refetch()} />}
 
-      {notice && (
-        <p role={notice.type === 'error' ? 'alert' : 'status'}
-          className={`rounded-2xl border p-3.5 text-sm font-bold ${
-            notice.type === 'success'
-              ? 'border-secondary/60 bg-secondary/30 text-primary-dark'
-              : 'border-red-200 bg-red-50 text-red-700'
-          }`}>
-          {notice.text}
-        </p>
-      )}
-
-      {/* Summary strip */}
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        {[
-          ['আজ অর্ডার', detail.ordersToday ?? '—'],
-          ['আজ আয়', detail.revenueToday === null ? '—' : formatBdt(detail.revenueToday)],
-          ['মোট অর্ডার', detail.totalOrders ?? '—'],
-          ['সংস্করণ', detail.softwareVersion ?? '—'],
-          ['শেষ যোগাযোগ', formatWhen(detail.lastHeartbeat)],
-          ['কাগজ / কালি', `${detail.paperLevel ?? '—'}% / ${detail.inkLevel ?? '—'}%`],
-        ].map(([label, value]) => (
-          <div key={label} className="glass-card px-3 py-3 text-center">
-            <dt className="text-[11px] font-black opacity-70">{label}</dt>
-            <dd className="truncate text-base font-black text-primary-dark">{value}</dd>
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-ink-100 bg-ink-100 sm:grid-cols-3 lg:grid-cols-6">
+        {stats.map(([label, value]) => (
+          <div key={label} className="bg-white px-4 py-3.5">
+            <dt className="truncate text-xs text-ink-500">{label}</dt>
+            <dd className="mt-1 truncate text-base font-semibold tabular-nums text-text-dark">{value}</dd>
           </div>
         ))}
       </dl>
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
-        {/* Printers */}
-        <section aria-label="প্রিন্টার" className="glass-card p-5">
-          <h2 className="flex items-center gap-2 text-base font-black">
-            <Printer size={18} className="text-primary-dark" aria-hidden /> প্রিন্টার ({printers.length})
-          </h2>
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <Card title={`প্রিন্টার (${printers.length})`} description="কোন প্রিন্টারে কোন কাজ যাবে তা ঠিক করুন" padded={false}>
           {printers.length === 0 ? (
-            <p className="mt-3 text-sm font-bold opacity-70">
-              কোনো প্রিন্টার পাওয়া যাচ্ছে না — মেশিন চালু হলে এখানে দেখাবে।
-            </p>
+            <Empty icon={Printer} title="কোনো প্রিন্টার পাওয়া যায়নি" body="দোকানের PC-তে Agent চালু হলে প্রিন্টারগুলো এখানে দেখাবে।" />
           ) : (
-            <ul className="mt-3 space-y-2.5">
+            <ul className="divide-y divide-ink-100">
               {printers.map((printer) => {
                 const roleKnown = ROLE_OPTIONS.some((r) => r.value === printer.role);
+                const busy = printerMut.isPending && printerMut.variables?.printer.id === printer.id;
                 return (
-                  <li key={printer.id} className="rounded-2xl bg-white/50 p-3.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${printer.online ? 'bg-primary' : 'bg-ink-400'}`} aria-hidden />
-                      <span className="min-w-0 flex-1 truncate font-black">{printer.name}</span>
-                      {printer.isDefault && (
-                        <span className="flex items-center gap-1 rounded-full bg-secondary/50 px-2 py-0.5 text-[11px] font-black text-primary-dark">
-                          <Star size={11} aria-hidden /> প্রধান
-                        </span>
-                      )}
-                      <span className="text-[11px] font-black opacity-70">
+                  <li key={printer.id} className="px-5 py-4">
+                    <div className="flex items-center gap-2">
+                      <span className={`h-2 w-2 shrink-0 rounded-full ${printer.online ? 'bg-emerald-500' : 'bg-ink-300'}`} aria-hidden />
+                      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-text-dark">{printer.name}</span>
+                      {printer.isDefault && <Badge tone="info"><Star className="mr-1 h-3 w-3" aria-hidden />প্রধান</Badge>}
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5 pl-4">
+                      <span className="text-xs text-ink-500">
                         {printer.online === null ? 'অবস্থা জানা নেই' : printer.online ? 'চালু' : 'বন্ধ'}
                         {printer.queue !== null ? ` · সারিতে ${printer.queue}` : ''}
                       </span>
+                      {printer.color && <Badge>রঙিন</Badge>}
+                      {printer.bw && <Badge>সাদা-কালো</Badge>}
+                      {printer.paperSizes.map((size) => <Badge key={size}>{size}</Badge>)}
                     </div>
-                    <p className="mt-1.5 flex flex-wrap gap-1.5 text-[11px] font-black">
-                      {printer.color && <span className="rounded-full bg-accent/30 px-2 py-0.5">রঙিন</span>}
-                      {printer.bw && <span className="rounded-full bg-ink-200 px-2 py-0.5">সাদা-কালো</span>}
-                      {printer.paperSizes.map((size) => (
-                        <span key={size} className="rounded-full bg-white/80 px-2 py-0.5">{size}</span>
-                      ))}
-                    </p>
-                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                      <label className="flex items-center gap-2 text-xs font-black">
-                        কাজ
-                        <select
-                          aria-label={`${printer.name}-এর কাজ`}
-                          value={printer.role}
-                          disabled={busy === `printer-${printer.id}`}
-                          onChange={(e) => patchPrinter(printer, { role: e.target.value })}
-                          className="min-h-12 rounded-xl border border-white/80 bg-white/80 px-2.5 text-sm font-bold outline-none focus:border-primary"
-                        >
-                          {!roleKnown && <option value={printer.role}>{printer.role}</option>}
-                          {ROLE_OPTIONS.map((r) => (
-                            <option key={r.value} value={r.value}>{r.label}</option>
-                          ))}
-                        </select>
-                      </label>
+                    <div className="mt-3 flex flex-wrap items-center gap-2 pl-4">
+                      <select
+                        aria-label={`${printer.name}-এর কাজ`}
+                        value={printer.role}
+                        disabled={busy}
+                        onChange={(e) => printerMut.mutate({ printer, body: { role: e.target.value } })}
+                        className={`${field.input} !w-auto min-w-44`}
+                      >
+                        {!roleKnown && <option value={printer.role}>{printer.role}</option>}
+                        {ROLE_OPTIONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+                      </select>
                       {!printer.isDefault && (
-                        <button
-                          type="button"
-                          disabled={busy === `printer-${printer.id}`}
-                          onClick={() => patchPrinter(printer, { isDefault: true })}
-                          className="flex min-h-12 items-center gap-1.5 rounded-xl bg-white/80 px-3 text-sm font-black text-primary-dark transition hover:bg-white disabled:opacity-50"
-                        >
-                          <Check size={15} aria-hidden /> প্রধান করুন
+                        <button type="button" disabled={busy} className={btn.secondary}
+                          onClick={() => printerMut.mutate({ printer, body: { isDefault: true } })}>
+                          <Check className="h-4 w-4" aria-hidden /> প্রধান করুন
                         </button>
                       )}
                     </div>
@@ -478,127 +516,103 @@ export default function KioskDetailPage({
               })}
             </ul>
           )}
-        </section>
+        </Card>
 
-        {/* Locks */}
-        <section aria-label="তালা" className="glass-card p-5">
-          <h2 className="flex items-center gap-2 text-base font-black">
-            <Lock size={18} className="text-primary-dark" aria-hidden /> তালা
-          </h2>
-          <div className="mt-3 space-y-2">
+        <Card title="সেবা চালু / বন্ধ" description="বন্ধ করা সেবা এই দোকানের গ্রাহকরা দেখবেন না">
+          <div className="space-y-2">
             <LockToggle
               label="পুরো দোকান"
               locked={locks.shopLocked}
-              busy={busy === 'locks'}
-              onToggle={() => saveLocks(
-                { ...locks, shopLocked: !locks.shopLocked },
-                locks.shopLocked ? 'দোকান খোলা' : 'দোকান বন্ধ',
-              )}
+              busy={busyLocks}
+              onToggle={() => toggle({ ...locks, shopLocked: !locks.shopLocked }, locks.shopLocked ? 'দোকান চালু' : 'দোকান বন্ধ')}
             />
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid gap-2 sm:grid-cols-2">
               {SHOP_FEATURES.map((feature) => (
                 <LockToggle
                   key={feature}
                   label={SHOP_FEATURE_LABELS[feature]}
                   locked={locks.featureLocks[feature]}
-                  busy={busy === 'locks'}
-                  onToggle={() => saveLocks(
-                    {
-                      ...locks,
-                      featureLocks: {
-                        ...locks.featureLocks,
-                        [feature]: !locks.featureLocks[feature],
-                      },
-                    },
+                  busy={busyLocks}
+                  onToggle={() => toggle(
+                    { ...locks, featureLocks: { ...locks.featureLocks, [feature]: !locks.featureLocks[feature] } },
                     `${SHOP_FEATURE_LABELS[feature]} ${locks.featureLocks[feature] ? 'চালু' : 'বন্ধ'}`,
                   )}
                 />
               ))}
-              <LockToggle
-                label="দাম বদলানো"
-                locked={locks.priceEditLocked}
-                busy={busy === 'locks'}
-                onToggle={() => saveLocks(
-                  { ...locks, priceEditLocked: !locks.priceEditLocked },
-                  `দাম বদলানো ${locks.priceEditLocked ? 'চালু' : 'বন্ধ'}`,
-                )}
-              />
-              <LockToggle
-                label="পেমেন্ট বদলানো"
-                locked={locks.paymentEditLocked}
-                busy={busy === 'locks'}
-                onToggle={() => saveLocks(
-                  { ...locks, paymentEditLocked: !locks.paymentEditLocked },
-                  `পেমেন্ট বদলানো ${locks.paymentEditLocked ? 'চালু' : 'বন্ধ'}`,
-                )}
+              <LockToggle label="দোকান দাম বদলাতে পারবে" locked={locks.priceEditLocked} busy={busyLocks}
+                onToggle={() => toggle({ ...locks, priceEditLocked: !locks.priceEditLocked }, 'দাম বদলানোর অনুমতি')} />
+              <LockToggle label="দোকান পেমেন্ট বদলাতে পারবে" locked={locks.paymentEditLocked} busy={busyLocks}
+                onToggle={() => toggle({ ...locks, paymentEditLocked: !locks.paymentEditLocked }, 'পেমেন্ট বদলানোর অনুমতি')} />
+            </div>
+          </div>
+        </Card>
+
+        <Card title="দাম, পেমেন্ট ও কমিশন" description="খালি রাখলে সাধারণ সেটিংসের দাম প্রযোজ্য">
+          <div className="space-y-6">
+            <CommissionEditor deviceId={deviceId} name={detail.name} />
+            <div className="border-t border-ink-100 pt-5 [&>div]:!mt-0">
+              <ShopSettingsPanel
+                key={`${deviceId}-${detail.priceOverrides ? 'overrides' : 'global'}`}
+                deviceId={deviceId}
+                name={detail.name}
+                initialOverrides={detail.priceOverrides}
+                initialMethods={detail.paymentMethods}
+                defaultOpen
+                priceLocked={locks.priceEditLocked}
+                paymentLocked={locks.paymentEditLocked}
               />
             </div>
           </div>
+        </Card>
 
-          {/* Feature usage */}
-          <h2 className="mt-5 flex items-center gap-2 text-base font-black">
-            <Activity size={18} className="text-primary-dark" aria-hidden /> সেবা ব্যবহার
-          </h2>
-          <ul className="mt-3 space-y-1.5">
-            {detail.features.map((f) => (
-              <li key={f.key} className="flex items-baseline justify-between gap-3 rounded-xl bg-white/40 px-3 py-2">
-                <span className="text-sm font-black">{f.label}</span>
-                <span className="text-right">
-                  <span className="font-black text-primary-dark">{f.count ?? '—'}</span>
-                  {f.lastUsedAt && (
-                    <span className="block text-[11px] font-bold opacity-70">
-                      শেষ {formatWhen(f.lastUsedAt)}
-                    </span>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Card title="দোকানের তথ্য ও PC-র সংযোগ">
+          <ShopIdentity key={`${detail.name}|${detail.location ?? ''}|${detail.contactPhone ?? ''}`} deviceId={deviceId} name={detail.name}
+            location={detail.location ?? ''} contactPhone={detail.contactPhone ?? ''} />
+        </Card>
 
-        {/* Price / payment settings (moved from kiosk list) */}
-        <section aria-label="দাম ও পেমেন্ট সেটিংস" className="glass-card p-5 [&>div]:!mt-0">
-          <ShopSettingsPanel
-            key={`${deviceId}-${detail.priceOverrides ? 'overrides' : 'global'}`}
-            deviceId={deviceId}
-            name={detail.name}
-            initialOverrides={detail.priceOverrides}
-            initialMethods={detail.paymentMethods}
-            defaultOpen
-            priceLocked={locks.priceEditLocked}
-            paymentLocked={locks.paymentEditLocked}
-          />
-        </section>
-
-        {/* Recent activity */}
-        <section aria-label="সাম্প্রতিক কাজ" className="glass-card p-5">
-          <h2 className="flex items-center gap-2 text-base font-black">
-            <History size={18} className="text-primary-dark" aria-hidden /> সাম্প্রতিক কাজ
-          </h2>
-          {activity.length === 0 ? (
-            <p className="mt-3 text-sm font-bold opacity-70">এখনো কোনো কাজ নেই।</p>
-          ) : (
-            <ul className="mt-3 divide-y divide-white/60">
-              {activity.slice(0, 20).map((item) => (
-                <li key={item.id} className="flex items-baseline justify-between gap-3 py-2.5">
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-black">
-                      {item.label}{item.detail ? ` · ${item.detail}` : ''}
-                    </span>
-                    <span className="block text-[11px] font-bold opacity-70">
-                      {formatWhen(item.createdAt)}
-                      {item.status ? ` · ${STATUS_LABELS[item.status] ?? item.status}` : ''}
-                    </span>
+        <div className="space-y-6">
+          <Card title="সেবা ব্যবহার" padded={false}>
+            <ul className="divide-y divide-ink-100">
+              {detail.features.map((f) => (
+                <li key={f.key} className="flex items-center justify-between gap-3 px-5 py-3">
+                  <span className="flex items-center gap-2 text-sm text-text-dark">
+                    <Activity className="h-4 w-4 text-ink-400" aria-hidden />{f.label}
                   </span>
-                  <span className="shrink-0 font-black text-primary-dark">
-                    {item.amount === null ? '—' : formatBdt(item.amount)}
+                  <span className="text-right">
+                    <span className="text-sm font-semibold tabular-nums">{f.count ?? '—'}</span>
+                    {f.lastUsedAt && <span className="block text-xs text-ink-500">শেষ {formatWhen(f.lastUsedAt)}</span>}
                   </span>
                 </li>
               ))}
             </ul>
-          )}
-        </section>
+          </Card>
+
+          <Card title="সাম্প্রতিক কাজ" padded={false}>
+            {activity.length === 0 ? (
+              <Empty icon={History} title="এখনো কোনো কাজ নেই" />
+            ) : (
+              <ul className="divide-y divide-ink-100">
+                {activity.slice(0, 20).map((item) => (
+                  <li key={item.id} className="flex items-center justify-between gap-3 px-5 py-3">
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium text-text-dark">
+                        {item.label}{item.detail ? ` · ${item.detail}` : ''}
+                      </span>
+                      <span className="block text-xs text-ink-500">
+                        {formatWhen(item.createdAt)}
+                        {item.status ? ` · ${STATUS_LABELS[item.status] ?? item.status}` : ''}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-sm font-semibold tabular-nums">
+                      {item.amount === null ? '—' : formatBdt(item.amount)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
       </div>
-    </div>
+    </AdminPage>
   );
 }

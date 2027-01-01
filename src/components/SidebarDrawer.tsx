@@ -6,7 +6,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Printer, ChevronRight, ShieldCheck } from 'lucide-react';
 import { useDrawerStore } from '@/store/useDrawerStore';
 import { useOrderStore } from '@/store/useOrderStore';
-import { DRAWER_SERVICES } from '@/lib/services';
+import { DRAWER_SERVICES, SERVICE_FEATURE, serviceEnabled } from '@/lib/services';
+import { usePricing } from '@/lib/pricing';
 import { useSiteConfig, type ServiceKey } from '@/lib/siteConfig';
 import { trackEvent } from '@/lib/analytics';
 
@@ -48,8 +49,14 @@ export default function SidebarDrawer() {
   // Same service list as the home grid: src/lib/services.ts.
   // Admin-disabled services are hidden here too (home always shows).
   const { isEnabled } = useSiteConfig();
+  // ...and so are services this shop has locked.
+  const { shopLocked, lockedFeatures } = usePricing(currentKiosk || null);
+  const lockedHere = (id: string) => {
+    const feature = SERVICE_FEATURE[id];
+    return !!feature && (shopLocked || lockedFeatures.includes(feature));
+  };
   const navItems = DRAWER_SERVICES.filter(
-    (item) => item.id === 'home' || isEnabled(item.id as ServiceKey),
+    (item) => item.id === 'home' || (serviceEnabled(item.id, isEnabled) && !lockedHere(item.id)),
   );
 
   const handleNavigate = (path: string, serviceId?: string) => {
@@ -71,7 +78,7 @@ export default function SidebarDrawer() {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25 }}
           onClick={closeDrawer}
-          className="fixed inset-0 z-[99] bg-text-dark/60 backdrop-blur-sm cursor-pointer"
+          className="fixed inset-0 z-[99] bg-text-dark/60 cursor-pointer"
           aria-hidden="true"
         />
       )}
@@ -87,7 +94,7 @@ export default function SidebarDrawer() {
           role="dialog" aria-modal="true" aria-label="সার্ভিস মেনু"
         >
           {/* Drawer Header */}
-          <div className="p-5 sm:p-6 border-b border-primary/15 flex items-center justify-between bg-white/40">
+          <div className="p-5 sm:p-6 border-b border-primary/15 flex items-center justify-between bg-white">
             <div className="flex items-center gap-3">
               <div
                 className="w-11 h-11 rounded-2xl flex items-center justify-center shadow-md bg-primary text-white"
@@ -96,10 +103,10 @@ export default function SidebarDrawer() {
                 <Printer size={22} className="text-secondary" />
               </div>
               <div>
-                <h2 className="text-xl font-black uppercase tracking-tight leading-none text-primary-dark">
+                <h2 className="text-xl font-semibold tracking-tight leading-none text-primary-dark">
                   SmartPrint
                 </h2>
-                <span className="text-xs font-black uppercase text-text-dark/75">
+                <span className="text-xs font-semibold text-text-dark/75">
                   সার্ভিস মেনু
                 </span>
               </div>
@@ -109,7 +116,7 @@ export default function SidebarDrawer() {
               type="button"
               onClick={closeDrawer}
               aria-label="মেনু বন্ধ করুন"
-              className="w-12 h-12 rounded-xl flex items-center justify-center bg-white/70 hover:bg-white text-text-dark border border-white/80 transition-all shadow-sm hover:scale-105 active:scale-95 cursor-pointer"
+              className="w-12 h-12 rounded-xl flex items-center justify-center bg-white hover:bg-white text-text-dark border border-ink-200 transition-all shadow-sm active:scale-95 cursor-pointer"
             >
               <X size={18} />
             </button>
@@ -124,18 +131,18 @@ export default function SidebarDrawer() {
                 aria-hidden
                 className={`h-2.5 w-2.5 rounded-full ${currentKiosk ? 'bg-primary' : 'bg-ink-300'}`}
               />
-              <span className="text-xs font-bold text-text-dark/70 uppercase">
+              <span className="text-xs font-bold text-text-dark/70">
                 দোকান
               </span>
             </div>
-            <span className="text-xs font-mono font-black text-primary-dark bg-white/70 px-2.5 py-0.5 rounded-lg border border-primary/20">
+            <span className="text-xs font-mono font-semibold text-primary-dark bg-white px-2.5 py-0.5 rounded-lg border border-primary/20">
               {currentKiosk || 'QR স্ক্যান করা হয়নি'}
             </span>
           </div>
 
           {/* Navigation Routes List */}
           <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-2.5">
-            <p className="text-xs font-black uppercase text-text-dark/75 px-2 pt-1 pb-1">
+            <p className="text-xs font-semibold text-text-dark/75 px-2 pt-1 pb-1">
               সেবাসমূহ
             </p>
 
@@ -151,7 +158,7 @@ export default function SidebarDrawer() {
                   className={`w-full text-left p-3.5 rounded-2xl border transition-all duration-200 flex items-start gap-3.5 group relative cursor-pointer ${
                     isActive
                       ? 'bg-primary text-white border-primary shadow-lg  scale-[1.01]'
-                      : 'bg-white/60 hover:bg-white text-text-dark border-white/80 hover:border-primary/30 shadow-sm'
+                      : 'bg-white hover:bg-white text-text-dark border-ink-200 hover:border-primary/30 shadow-sm'
                   }`}
                 >
                   <div
@@ -169,14 +176,14 @@ export default function SidebarDrawer() {
                   <div className="flex-1 min-w-0 pr-1">
                     <div className="flex items-center justify-between gap-1 mb-0.5">
                       <span
-                        className={`text-sm font-black tracking-tight truncate ${
+                        className={`text-sm font-semibold tracking-tight leading-snug ${
                           isActive ? 'text-white' : 'text-text-dark'
                         }`}
                       >
                         {item.title}
                       </span>
                       <span
-                        className={`text-xs font-black uppercase px-2 py-0.5 rounded-md shrink-0 ${
+                        className={`text-xs font-semibold  px-2 py-0.5 rounded-md shrink-0 ${
                           isActive
                             ? 'bg-white/20 text-white'
                             : item.accent === 'orange'
@@ -188,7 +195,7 @@ export default function SidebarDrawer() {
                       </span>
                     </div>
                     <p
-                      className={`text-xs leading-tight line-clamp-1 font-medium ${
+                      className={`text-xs leading-snug font-medium ${
                         isActive ? 'text-white/80' : 'text-text-dark/75'
                       }`}
                     >
@@ -208,7 +215,7 @@ export default function SidebarDrawer() {
           </div>
 
           {/* Drawer Footer */}
-          <div className="p-4 sm:p-5 border-t border-primary/15 bg-white/40 space-y-2.5">
+          <div className="p-4 sm:p-5 border-t border-primary/15 bg-white space-y-2.5">
             <div className="flex items-center gap-2 text-xs font-bold text-primary-dark">
               <ShieldCheck size={16} />
               <span>পেমেন্টের আগে দাম দেখে নিন</span>

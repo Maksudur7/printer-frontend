@@ -41,6 +41,7 @@ import ChangePasswordPanel from '@/components/admin/ChangePasswordPanel';
 const PHOTO_LABELS: Record<string, string> = {
   passport: 'পাসপোর্ট',
   nid: 'NID / ই-পাসপোর্ট',
+  bd_passport_45x55: 'বাংলাদেশি পাসপোর্ট ফর্ম (৪৫×৫৫)',
   stamp: 'স্ট্যাম্প',
   job: 'চাকরি / CV',
   us_visa: 'US ভিসা',
@@ -76,7 +77,7 @@ function PriceField({
         onChange={(e) => onChange(e.target.value)}
         className="input-field"
       />
-      {hint && <p className="text-[11px] font-bold opacity-75">{hint}</p>}
+      {hint && <p className="text-xs font-bold opacity-75">{hint}</p>}
     </div>
   );
 }
@@ -294,19 +295,19 @@ export default function SettingsPage() {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center">
         <Loader2 className="mb-4 animate-spin text-primary-dark" size={40} aria-hidden />
-        <p className="text-sm font-black opacity-70">সেটিংস লোড হচ্ছে…</p>
+        <p className="text-sm font-semibold text-ink-500">সেটিংস লোড হচ্ছে…</p>
       </div>
     );
   }
 
-  const sectionTitle = 'flex items-center gap-3 text-xl font-extrabold tracking-tight';
+  const sectionTitle = 'flex items-center gap-3 text-xl font-bold tracking-tight';
 
   return (
     <div className="max-w-5xl space-y-8">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="page-title">সিস্টেম <span className="text-primary-dark">সেটিংস</span></h1>
-          <p className="text-[11px] font-black opacity-70">সব দাম, সার্ভিস চালু/বন্ধ ও হোম ব্যানার — এক পেজেই</p>
+          <p className="text-xs font-semibold text-ink-500">সব দাম, সার্ভিস চালু/বন্ধ ও হোম ব্যানার — এক পেজেই</p>
         </div>
         <button
           type="button"
@@ -391,7 +392,7 @@ export default function SettingsPage() {
               </p>
               <div className="flex flex-wrap gap-2">
                 {Object.entries(photoPresetPrices).map(([key, value]) => (
-                  <span key={key} className="rounded-full bg-white/70 px-3 py-1.5 text-sm font-black">
+                  <span key={key} className="rounded-full bg-white px-3 py-1.5 text-sm font-semibold">
                     {PHOTO_LABELS[key] ?? key}: {formatBdt(Number(value))}
                   </span>
                 ))}
@@ -462,7 +463,7 @@ export default function SettingsPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {services && (['photo', 'print', 'design', 'document', 'templates', 'suit'] as const).map((key) => (
               <div key={key} className="glass-panel flex items-center justify-between gap-3 p-4">
-                <span className="text-sm font-black">
+                <span className="text-sm font-semibold">
                   {SERVICE_LABELS[key]}
                   <span className={`ml-2 text-xs font-bold ${services[key] ? 'text-primary-dark' : 'text-red-700'}`}>
                     {services[key] ? 'চালু' : 'বন্ধ'}
@@ -484,7 +485,7 @@ export default function SettingsPage() {
             হোম পেজের ব্যানার / অফার
           </h2>
           <div className="glass-panel flex items-center justify-between gap-3 p-4">
-            <span className="text-sm font-black">ব্যানার দেখান</span>
+            <span className="text-sm font-semibold">ব্যানার দেখান</span>
             <Toggle
               checked={banner.enabled}
               label="ব্যানার"
@@ -515,7 +516,7 @@ export default function SettingsPage() {
           </div>
           {banner.enabled && banner.title.trim() && (
             <div aria-label="ব্যানারের প্রিভিউ" className="rounded-2xl bg-primary p-5 text-white">
-              <p className="text-xl font-black">{banner.title}</p>
+              <p className="text-xl font-semibold">{banner.title}</p>
               {banner.subtitle && <p className="mt-1 font-medium">{banner.subtitle}</p>}
             </div>
           )}
@@ -528,8 +529,8 @@ export default function SettingsPage() {
           </h2>
           <div className="glass-panel flex items-center justify-between gap-3 p-4">
             <div>
-              <p className="text-sm font-black">কাগজ এই শতাংশের নিচে গেলে সতর্কতা</p>
-              <p className="text-[11px] font-bold opacity-70">মেশিন নিজে থেকে বন্ধ হয়ে যাবে</p>
+              <p className="text-sm font-semibold">কাগজ এই শতাংশের নিচে গেলে সতর্কতা</p>
+              <p className="text-xs font-bold text-ink-500">মেশিন নিজে থেকে বন্ধ হয়ে যাবে</p>
             </div>
             <input
               type="number"
@@ -538,7 +539,7 @@ export default function SettingsPage() {
               aria-label="কাগজের সীমা শতাংশ"
               value={paperThreshold}
               onChange={(e) => setPaperThreshold(e.target.value)}
-              className="w-20 rounded-xl border-none bg-white/60 p-3 text-center font-black"
+              className="w-20 rounded-xl border-none bg-white p-3 text-center font-semibold"
             />
           </div>
         </section>
@@ -547,7 +548,7 @@ export default function SettingsPage() {
           type="button"
           onClick={handleSave}
           disabled={saving || !!loadError || !services}
-          className="btn-primary flex w-full items-center justify-center gap-3 py-5 shadow-lg  disabled:opacity-50"
+          className="btn-primary flex w-full items-center justify-center gap-3 py-5 shadow-lg disabled:opacity-50"
         >
           {saving ? <RefreshCw className="animate-spin" aria-hidden /> : <Save size={20} aria-hidden />}
           {saving ? 'সংরক্ষণ হচ্ছে…' : 'সব সেটিংস সংরক্ষণ করুন'}
@@ -556,8 +557,8 @@ export default function SettingsPage() {
         <div className="glass-card flex items-start gap-4 border-accent/50 p-6">
           <ShieldAlert className="shrink-0 text-accent-dark" size={24} aria-hidden />
           <div>
-            <p className="text-sm font-black text-accent-dark">সতর্কতা: সবার জন্য প্রযোজ্য বদল</p>
-            <p className="mt-1 text-[11px] font-bold leading-relaxed opacity-70">
+            <p className="text-sm font-semibold text-accent-dark">সতর্কতা: সবার জন্য প্রযোজ্য বদল</p>
+            <p className="mt-1 text-xs font-bold leading-relaxed text-ink-500">
               এই বদল সব দোকানের মেশিনে সঙ্গে সঙ্গে প্রযোজ্য হবে। দাম বদলানোর আগে দোকানগুলোকে জানিয়ে দিন।
               {bwPrice && <> বর্তমান সাদা-কালো দাম {formatBdt(Number(bwPrice) || 0)}/পৃষ্ঠা।</>}
             </p>

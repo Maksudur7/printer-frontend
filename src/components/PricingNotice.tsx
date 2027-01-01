@@ -13,7 +13,7 @@ export default function PricingNotice({
 }) {
   if (loading) {
     return (
-      <p role="status" className="rounded-2xl bg-white/70 p-3 text-sm font-bold">
+      <p role="status" className="rounded-2xl bg-white p-3 text-sm font-bold">
         সার্ভার থেকে দাম লোড হচ্ছে…
       </p>
     );
@@ -25,7 +25,7 @@ export default function PricingNotice({
         <button
           type="button"
           onClick={retry}
-          className="ml-2 min-h-12 rounded-xl bg-white px-4 font-black text-red-800 underline"
+          className="ml-2 min-h-12 rounded-xl bg-white px-4 font-semibold text-red-800 underline"
         >
           আবার চেষ্টা করুন
         </button>

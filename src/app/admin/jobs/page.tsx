@@ -1,286 +1,173 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { History, Loader2, RefreshCw, Search } from 'lucide-react';
+import { Suspense, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { ChevronLeft, ChevronRight, History, Search } from 'lucide-react';
+import { AdminPage, Badge, Card, Empty, PageSkeleton, Phone, QueryError, RefreshButton, Table, btn, field, taka, td } from '@/components/admin/kit';
+import { adminKeys, useCachedQuery, useKioskFleet } from '@/lib/adminApi';
 import { apiClient } from '@/lib/apiClient';
-import { formatBdt } from '@/lib/pricing';
 import { jobStatusLabel } from '@/lib/jobStatus';
 import { isBdPhone, normalizePhone, normalizeTokenInput } from '@/lib/phoneSearch';
+import { serviceLabel } from '@/lib/serviceLabels';
+import { formatWhen } from '@/lib/shopUsage';
 
-/**
- * Admin job-history search: token / phone / file name, service and
- * status filters.
- *
- * Exact contract: GET /v1/jobs/history?token=&phone=&date=&from=&to=
- * &kioskId=&serviceType=&page=&limit= -> { data, total, page, limit }
- * A phone-looking query goes as phone=, anything else as token=;
- * status narrowing is client-side (no status param on the backend).
- */
-
-interface AdminJob {
-  id: string;
-  token: string;
-  service: string;
-  status: string;
+interface Job {
+  orderId: string;
+  /** The short number the customer was shown. */
+  orderNumber: number | null;
+  token: string | null;
+  fileName: string | null;
+  serviceType: string;
+  kioskId: string;
+  kioskName: string | null;
+  kioskPhone: string | null;
+  phone: string | null;
+  totalAmount: number | string;
   paymentStatus: string;
-  amount: number | null;
-  phone: string;
-  kiosk: string;
-  fileName: string;
+  printStatus: string;
   createdAt: string;
 }
+interface JobPage { data: Job[]; total: number; page: number; totalPages: number }
+const NONE: JobPage = { data: [], total: 0, page: 1, totalPages: 1 };
 
-const SERVICE_LABELS: Record<string, string> = {
-  PHOTO_STUDIO: 'ছবি',
-  DESIGN_STUDIO: 'ডিজাইন',
-  DOCUMENT_SERVICE: 'ডকুমেন্ট',
-  GENERAL_PRINT: 'ফাইল প্রিন্ট',
-  TEMPLATE: 'টেমপ্লেট',
-  photo: 'ছবি',
-  design: 'ডিজাইন',
-  document: 'ডকুমেন্ট',
-  print: 'ফাইল প্রিন্ট',
-  template: 'টেমপ্লেট',
+const SERVICES = ['PHOTO_STUDIO', 'GENERAL_PRINT', 'DESIGN_STUDIO', 'DOCUMENT_SERVICE', 'TEMPLATE_STUDIO'];
+const STATUSES = ['WAITING_FOR_PAYMENT', 'QUEUED', 'PRINTING', 'COMPLETED', 'FAILED'];
+const PAYMENT: Record<string, { label: string; tone: 'good' | 'warn' | 'neutral' }> = {
+  COMPLETED: { label: 'দেওয়া হয়েছে', tone: 'good' },
+  REFUNDED: { label: 'ফেরত', tone: 'neutral' },
 };
 
-function normalizeJob(raw: unknown, i: number): AdminJob {
-  const o = (raw ?? {}) as Record<string, unknown>;
-  const amount = Number(o.totalAmount ?? o.amount ?? o.price);
-  return {
-    id: String(o.orderId ?? o.id ?? i),
-    token: String(o.token ?? o.orderNumber ?? ''),
-    service: String(o.serviceType ?? o.type ?? o.service ?? ''),
-    status: String(o.printStatus ?? o.jobStatus ?? o.status ?? ''),
-    paymentStatus: String(o.paymentStatus ?? ''),
-    amount: Number.isFinite(amount) ? amount : null,
-    phone: String(o.phone ?? o.userPhone ?? o.customerPhone ?? ''),
-    kiosk: String(o.kioskName ?? o.kioskId ?? o.deviceId ?? ''),
-    fileName: String(o.fileName ?? o.title ?? ''),
-    createdAt: String(o.createdAt ?? ''),
-  };
+/** One box for everything: what was typed decides what it is matched with. */
+function searchParam(typed: string): Record<string, string> {
+  if (!typed) return {};
+  if (isBdPhone(typed)) return { phone: normalizePhone(typed) };
+  const token = normalizeTokenInput(typed);
+  return /^#?\d{1,9}$|^[A-Z]{2,3}-\d{8}-/.test(token) ? { token } : { fileName: typed };
 }
 
-function normalizeJobs(data: unknown): AdminJob[] {
-  const root = (data ?? {}) as Record<string, unknown>;
-  const list =
-    (Array.isArray(data) && data) ||
-    (Array.isArray(root.jobs) && root.jobs) ||
-    (Array.isArray(root.data) && root.data) ||
-    (Array.isArray(root.items) && root.items) ||
-    (Array.isArray(root.results) && root.results) ||
-    (Array.isArray(root.orders) && root.orders) ||
-    [];
-  return (list as unknown[]).map(normalizeJob);
+/** Every order of every shop. The dashboard links here with filters set. */
+function JobHistory() {
+  const link = useSearchParams();
+  const shops = useKioskFleet().data?.devices ?? [];
+  const [typed, setTyped] = useState('');
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [filters, setFilters] = useState({
+    status: link.get('status') ?? '', kioskId: link.get('kioskId') ?? '',
+    from: link.get('from') ?? '', to: '', serviceType: '',
+  });
+  const set = (change: Partial<typeof filters>) => { setFilters((f) => ({ ...f, ...change })); setPage(1); };
+
+  useEffect(() => {
+    const t = setTimeout(() => { setQuery(typed.trim()); setPage(1); }, 350);
+    return () => clearTimeout(t);
+  }, [typed]);
+
+  const params = {
+    ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v)),
+    ...searchParam(query), page, limit: 50,
+  };
+  const { data: jobs, loading, pending, error, reload } = useCachedQuery<JobPage>(
+    adminKeys.jobs(params),
+    async () => (await apiClient.get<JobPage>('/v1/jobs/history', { params, timeout: 15_000 })).data,
+    NONE,
+  );
+
+  return (
+    <AdminPage
+      title="কাজের ইতিহাস"
+      description="সব দোকানের সব অর্ডার। দোকান, তারিখ বা অবস্থা দিয়ে বাছুন, অথবা খুঁজুন।"
+      actions={<RefreshButton onClick={reload} spinning={loading} />}
+    >
+      <Card padded={false}>
+        <div className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <label htmlFor="jobs-search" className={field.label}>খুঁজুন</label>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden />
+              <input id="jobs-search" type="search" value={typed} onChange={(e) => setTyped(e.target.value)}
+                placeholder="অর্ডার নম্বর, টোকেন, মোবাইল বা ফাইলের নাম" className={`${field.input} pl-9`} />
+            </div>
+          </div>
+          <div>
+            <label htmlFor="jobs-status" className={field.label}>অবস্থা</label>
+            <select id="jobs-status" value={filters.status} onChange={(e) => set({ status: e.target.value })} className={field.input}>
+              <option value="">সব অবস্থা</option>
+              <option value="STUCK">টাকা দিয়েও আটকে</option>
+              {STATUSES.map((s) => <option key={s} value={s}>{jobStatusLabel(s)}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="jobs-shop" className={field.label}>দোকান</label>
+            <select id="jobs-shop" value={filters.kioskId} onChange={(e) => set({ kioskId: e.target.value })} className={field.input}>
+              <option value="">সব দোকান</option>
+              {shops.map((k) => <option key={k.deviceId} value={k.deviceId}>{k.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="jobs-from" className={field.label}>কবে থেকে</label>
+            <input id="jobs-from" type="date" value={filters.from} max={filters.to || undefined} onChange={(e) => set({ from: e.target.value })} className={field.input} />
+          </div>
+          <div>
+            <label htmlFor="jobs-to" className={field.label}>কবে পর্যন্ত</label>
+            <input id="jobs-to" type="date" value={filters.to} min={filters.from || undefined} onChange={(e) => set({ to: e.target.value })} className={field.input} />
+          </div>
+          <div>
+            <label htmlFor="jobs-service" className={field.label}>সার্ভিস</label>
+            <select id="jobs-service" value={filters.serviceType} onChange={(e) => set({ serviceType: e.target.value })} className={field.input}>
+              <option value="">সব সার্ভিস</option>
+              {SERVICES.map((s) => <option key={s} value={s}>{serviceLabel(s)}</option>)}
+            </select>
+          </div>
+        </div>
+      </Card>
+
+      {error && <QueryError error={new Error(error)} onRetry={reload} />}
+      {pending && <PageSkeleton cards={0} />}
+      {!pending && !error && (
+        <Card
+          padded={false}
+          title={`মোট ${jobs.total}টি অর্ডার`}
+          description={filters.status === 'STUCK' ? 'টাকা নেওয়া হয়েছে, কিন্তু প্রিন্ট হয়নি বা এক ঘণ্টার বেশি আটকে আছে। দোকানে ফোন করুন।' : undefined}
+          actions={jobs.totalPages > 1 && (
+            <div className="flex items-center gap-2 text-sm tabular-nums text-ink-600">
+              <button type="button" className={btn.icon} disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label="আগের পাতা"><ChevronLeft className="h-4 w-4" aria-hidden /></button>
+              {page} / {jobs.totalPages}
+              <button type="button" className={btn.icon} disabled={page >= jobs.totalPages} onClick={() => setPage(page + 1)} aria-label="পরের পাতা"><ChevronRight className="h-4 w-4" aria-hidden /></button>
+            </div>
+          )}
+        >
+          {jobs.data.length === 0 ? <Empty icon={History} title="কোনো অর্ডার পাওয়া যায়নি" body="অন্য তারিখ, দোকান বা নম্বর দিয়ে দেখুন।" /> : (
+            <Table head={['অর্ডার', 'সার্ভিস', 'অবস্থা', 'পেমেন্ট', 'দাম', 'গ্রাহক', 'দোকান', 'তারিখ']}>
+              {jobs.data.map((j) => {
+                const payment = PAYMENT[j.paymentStatus] ?? { label: 'বাকি', tone: 'warn' as const };
+                return (
+                  <tr key={j.orderId}>
+                    <td className={td}>
+                      <p className="font-semibold">{j.orderNumber == null ? '—' : `#${j.orderNumber}`}</p>
+                      <p className="max-w-52 truncate text-xs text-ink-500">{j.token ?? j.fileName}</p>
+                    </td>
+                    <td className={td}>{serviceLabel(j.serviceType)}</td>
+                    <td className={`${td} whitespace-nowrap`}>{jobStatusLabel(j.printStatus)}</td>
+                    <td className={td}><Badge tone={payment.tone}>{payment.label}</Badge></td>
+                    <td className={`${td} tabular-nums`}>{taka(j.totalAmount)}</td>
+                    <td className={td}><Phone number={j.phone} /></td>
+                    <td className={td}>
+                      <p>{j.kioskName ?? j.kioskId}</p>
+                      {j.kioskPhone && <p className="text-xs"><Phone number={j.kioskPhone} /></p>}
+                    </td>
+                    <td className={`${td} whitespace-nowrap text-ink-600`}>{formatWhen(j.createdAt)}</td>
+                  </tr>
+                );
+              })}
+            </Table>
+          )}
+        </Card>
+      )}
+    </AdminPage>
+  );
 }
 
 export default function AdminJobsPage() {
-  const [queryInput, setQueryInput] = useState('');
-  const [query, setQuery] = useState('');
-  const [service, setService] = useState('');
-  const [status, setStatus] = useState('');
-  const [jobs, setJobs] = useState<AdminJob[] | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    const t = setTimeout(() => setQuery(queryInput.trim()), 350);
-    return () => clearTimeout(t);
-  }, [queryInput]);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    // +880 / spaces / Bengali digits classify as phone too, and go
-    // to the backend canonicalised; tokens of any length likewise.
-    const isPhone = isBdPhone(query);
-    const params = {
-      ...(query
-        ? isPhone
-          ? { phone: normalizePhone(query) }
-          : { token: normalizeTokenInput(query) }
-        : {}),
-      ...(service ? { serviceType: service } : {}),
-      page: 1,
-      limit: 100,
-    };
-    try {
-      const res = await apiClient.get('/v1/jobs/history', {
-        params,
-        timeout: 15_000,
-      });
-      setJobs(normalizeJobs(res.data));
-    } catch (err) {
-      setJobs(null);
-      setError(
-        `কাজের ইতিহাস লোড করা যায়নি${err instanceof Error && err.message ? ` (${err.message})` : ''}। আবার চেষ্টা করুন।`,
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [query, service]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  // Client-side narrowing as a safety net when the backend ignores
-  // filter params and returns the full list.
-  const visible = useMemo(() => {
-    if (!jobs) return [];
-    const q = (isBdPhone(query) ? normalizePhone(query) : normalizeTokenInput(query)).toLowerCase();
-    return jobs.filter((j) => {
-      if (q && ![j.token, j.phone, j.fileName, j.id].some((v) => v.toLowerCase().includes(q))) {
-        return false;
-      }
-      if (service && j.service && j.service !== service) return false;
-      if (status && j.status && j.status !== status) return false;
-      return true;
-    });
-  }, [jobs, query, service, status]);
-
-  return (
-    <div className="max-w-5xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="page-title flex items-center gap-2">
-            <History className="h-8 w-8 text-primary-dark" aria-hidden />
-            কাজের <span className="text-primary-dark">ইতিহাস</span>
-          </h1>
-          <p className="text-[11px] font-black opacity-70">টোকেন, মোবাইল নম্বর বা ফাইলের নাম দিয়ে খুঁজুন</p>
-        </div>
-        <button
-          type="button"
-          onClick={load}
-          disabled={loading}
-          className="flex min-h-12 items-center gap-2 rounded-2xl bg-white/70 px-4 font-black disabled:opacity-50"
-        >
-          <RefreshCw size={18} className={loading ? 'animate-spin' : ''} aria-hidden />
-          রিফ্রেশ
-        </button>
-      </div>
-
-      <div className="glass-card flex flex-wrap items-end gap-4 p-5">
-        <div className="min-w-64 flex-1">
-          <label htmlFor="jobs-search" className="field-label">খুঁজুন</label>
-          <div className="relative">
-            <input
-              id="jobs-search"
-              type="search"
-              value={queryInput}
-              onChange={(e) => setQueryInput(e.target.value)}
-              placeholder="টোকেন / মোবাইল / ফাইলের নাম"
-              className="input-field !pl-11"
-            />
-            <Search className="absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-primary-dark opacity-75" aria-hidden />
-          </div>
-        </div>
-        <div>
-          <label htmlFor="jobs-service" className="field-label">সার্ভিস</label>
-          <select
-            id="jobs-service"
-            value={service}
-            onChange={(e) => setService(e.target.value)}
-            className="input-field"
-          >
-            <option value="">সব সার্ভিস</option>
-            <option value="PHOTO_STUDIO">ছবি</option>
-            <option value="DESIGN_STUDIO">ডিজাইন</option>
-            <option value="DOCUMENT_SERVICE">ডকুমেন্ট</option>
-            <option value="GENERAL_PRINT">ফাইল প্রিন্ট</option>
-            <option value="TEMPLATE">টেমপ্লেট</option>
-          </select>
-        </div>
-        <div>
-          <label htmlFor="jobs-status" className="field-label">অবস্থা</label>
-          <select
-            id="jobs-status"
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className="input-field"
-          >
-            <option value="">সব অবস্থা</option>
-            <option value="WAITING_FOR_PAYMENT">পেমেন্ট বাকি</option>
-            <option value="QUEUED">লাইনে আছে</option>
-            <option value="PRINTING">প্রিন্ট হচ্ছে</option>
-            <option value="COMPLETED">তৈরি</option>
-            <option value="FAILED">হয়নি</option>
-          </select>
-        </div>
-      </div>
-
-      {loading && (
-        <p role="status" className="flex items-center gap-2 font-bold">
-          <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> কাজের তালিকা লোড হচ্ছে…
-        </p>
-      )}
-      {error && !loading && (
-        <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 font-bold text-red-700">
-          {error}
-          <button type="button" onClick={load} className="ml-2 min-h-12 px-3 font-black underline underline-offset-2">
-            আবার চেষ্টা করুন
-          </button>
-        </div>
-      )}
-
-      {jobs && !loading && (
-        visible.length === 0 ? (
-          <div className="glass-card p-8 text-center">
-            <History className="mx-auto h-12 w-12 text-primary-dark" aria-hidden />
-            <p className="mt-2 text-lg font-black">
-              {jobs.length === 0 ? 'এখনো কোনো কাজ নেই' : 'এই খোঁজে কোনো কাজ পাওয়া যায়নি'}
-            </p>
-            <p className="font-medium opacity-70">টোকেন বা নম্বর ঠিক আছে কিনা দেখে আবার খুঁজুন।</p>
-          </div>
-        ) : (
-          <>
-            <p role="status" className="text-sm font-bold opacity-70">মোট {visible.length}টি কাজ</p>
-            <div className="glass-card overflow-x-auto p-5">
-              <table className="w-full min-w-[760px] text-left">
-                <thead>
-                  <tr className="border-b border-ink-100">
-                    {['টোকেন / ফাইল', 'সার্ভিস', 'অবস্থা', 'পেমেন্ট', 'দাম', 'মোবাইল', 'দোকান', 'তারিখ'].map((h) => (
-                      <th key={h} className="pb-3 pr-3 text-sm font-black opacity-70">{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/40">
-                  {visible.map((j) => (
-                    <tr key={j.id}>
-                      <td className="py-3 pr-3">
-                        <span className="block font-black">{j.token || j.fileName || j.id}</span>
-                        {j.token && j.fileName && (
-                          <span className="block text-sm font-medium opacity-70">{j.fileName}</span>
-                        )}
-                      </td>
-                      <td className="py-3 pr-3 font-bold">{SERVICE_LABELS[j.service] ?? j.service ?? '—'}</td>
-                      <td className="py-3 pr-3 font-bold">{jobStatusLabel(j.status)}</td>
-                      <td className="py-3 pr-3 font-bold">
-                        {j.paymentStatus === 'COMPLETED'
-                          ? 'দেওয়া হয়েছে'
-                          : j.paymentStatus
-                            ? 'বাকি'
-                            : '—'}
-                      </td>
-                      <td className="py-3 pr-3 font-black">
-                        {j.amount === null ? '—' : formatBdt(j.amount)}
-                      </td>
-                      <td className="py-3 pr-3 font-bold">{j.phone || '—'}</td>
-                      <td className="py-3 pr-3 font-bold">{j.kiosk || '—'}</td>
-                      <td className="py-3 font-bold">
-                        {j.createdAt
-                          ? new Date(j.createdAt).toLocaleString('bn-BD', {
-                              day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
-                            })
-                          : '—'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )
-      )}
-    </div>
-  );
+  return <Suspense fallback={<PageSkeleton cards={0} />}><JobHistory /></Suspense>;
 }

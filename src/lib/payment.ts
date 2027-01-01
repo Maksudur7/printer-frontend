@@ -3,22 +3,17 @@ import { trackEvent } from './analytics';
 import { idempotencyHeaders, newClientRequestId } from './idempotency';
 import type { PaymentInitiateResponse, PaymentMethod } from './types';
 
-// Only redirect customers to known payment-gateway origins.
-const TRUSTED_PAYMENT_ORIGINS = new Set([
-  'https://sandbox.sslcommerz.com',
-  'https://securepay.sslcommerz.com',
-  'https://checkout.stripe.com',
-  'https://sandbox.pay.bka.sh',
-  'https://pay.bka.sh',
-  'https://sandbox.mynagad.com',
-  'https://payment.mynagad.com',
-]);
+// Only redirect customers to the payment companies' own sites. They use
+// several addresses (sandbox., securepay., payment., pay., …) and change
+// them, so the whole company domain is trusted, never a look-alike.
+const PAYMENT_DOMAINS = ['sslcommerz.com', 'bkash.com', 'bka.sh', 'mynagad.com', 'stripe.com'];
 
 export function trustedPaymentUrl(raw?: string | null): string | null {
   if (!raw) return null;
   try {
-    const url = new URL(raw);
-    return url.protocol === 'https:' && TRUSTED_PAYMENT_ORIGINS.has(url.origin) ? raw : null;
+    const { protocol, hostname } = new URL(raw);
+    const trusted = PAYMENT_DOMAINS.some((d) => hostname === d || hostname.endsWith(`.${d}`));
+    return protocol === 'https:' && trusted ? raw : null;
   } catch {
     return null;
   }

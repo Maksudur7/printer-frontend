@@ -111,7 +111,7 @@ export default function AdminAuditLogPage() {
             <ScrollText className="text-primary-dark" size={28} aria-hidden />
             অডিট <span className="text-primary-dark">লগ</span>
           </h1>
-          <p className="text-sm font-bold opacity-70">কে, কখন, কী বদলেছেন</p>
+          <p className="text-sm font-bold text-ink-500">কে, কখন, কী বদলেছেন</p>
         </div>
         <button
           type="button"
@@ -125,7 +125,7 @@ export default function AdminAuditLogPage() {
 
       <form onSubmit={applyFilter} className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-1 sm:max-w-sm">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 opacity-60" size={18} aria-hidden />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-500" size={18} aria-hidden />
           <input
             type="text"
             value={actionInput}
@@ -158,12 +158,12 @@ export default function AdminAuditLogPage() {
         {loading ? (
           <div className="flex min-h-40 flex-col items-center justify-center gap-3 p-8">
             <Loader2 className="animate-spin text-primary-dark" size={32} aria-hidden />
-            <p className="text-sm font-bold opacity-70">লোড হচ্ছে…</p>
+            <p className="text-sm font-bold text-ink-500">লোড হচ্ছে…</p>
           </div>
         ) : entries.length === 0 ? (
           <div className="p-10 text-center">
             <ScrollText size={40} className="mx-auto mb-3 opacity-50" aria-hidden />
-            <p className="text-sm font-bold opacity-70">
+            <p className="text-sm font-bold text-ink-500">
               {action ? 'এই অ্যাকশনের কোনো লগ নেই।' : 'এখনো কোনো লগ নেই।'}
             </p>
           </div>
@@ -171,7 +171,7 @@ export default function AdminAuditLogPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead>
-                <tr className="border-b border-ink-100 text-xs font-black text-text-dark/70">
+                <tr className="border-b border-ink-100 text-xs font-semibold text-text-dark/70">
                   <th scope="col" className="px-4 py-3">সময়</th>
                   <th scope="col" className="px-4 py-3">কে</th>
                   <th scope="col" className="px-4 py-3">অ্যাকশন</th>
@@ -212,7 +212,7 @@ export default function AdminAuditLogPage() {
                           : '—'}
                       </td>
                       <td className="px-4 py-3">
-                        <span className={`inline-block rounded-md px-2 py-0.5 text-xs font-black ${statusClass(entry.statusCode)}`}>
+                        <span className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${statusClass(entry.statusCode)}`}>
                           {entry.statusCode ?? '—'}
                         </span>
                       </td>
@@ -227,7 +227,7 @@ export default function AdminAuditLogPage() {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm font-bold opacity-70" aria-live="polite">
+        <p className="text-sm font-bold text-ink-500" aria-live="polite">
           মোট {total}টি · {from}–{to} দেখাচ্ছে · পৃষ্ঠা {page}/{pageCount}
         </p>
         <div className="flex items-center gap-2">

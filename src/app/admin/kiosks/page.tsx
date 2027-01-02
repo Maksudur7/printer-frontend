@@ -31,7 +31,7 @@ async function downloadQR(url: string, deviceId: string) {
   }
 }
 
-const EMPTY_FORM = { name: '', deviceId: '', contactPhone: '', location: '' };
+const EMPTY_FORM = { name: '', deviceId: '', contactPhone: '', location: '', commission: '0' };
 
 export default function KiosksPage() {
   const fleet = useKioskFleet();
@@ -43,7 +43,10 @@ export default function KiosksPage() {
   const [newKey, setNewKey] = useState<ShopKey | null>(null);
 
   const register = useMutation({
-    mutationFn: () => apiClient.post<ShopKey>('/v1/kiosk/register', form),
+    mutationFn: () => {
+      const { commission, ...shop } = form;
+      return apiClient.post<ShopKey>('/v1/kiosk/register', { ...shop, commissionRate: Number(commission) });
+    },
     onSuccess: async ({ data }) => {
       toast.success('নতুন দোকান যোগ হয়েছে', form.name);
       setNewKey(data);
@@ -75,7 +78,9 @@ export default function KiosksPage() {
 
   if (fleet.isPending) return <PageSkeleton cards={0} />;
 
-  const canSubmit = form.name.trim() && form.deviceId.trim() && !register.isPending;
+  const commission = Number(form.commission);
+  const commissionOk = form.commission.trim() !== '' && commission >= 0 && commission <= 100;
+  const canSubmit = form.name.trim() && form.deviceId.trim() && commissionOk && !register.isPending;
 
   return (
     <AdminPage
@@ -209,6 +214,18 @@ export default function KiosksPage() {
               />
             </div>
           ))}
+          <div>
+            <label htmlFor="k-commission" className={field.label}>প্ল্যাটফর্ম কমিশন (%)</label>
+            <input
+              id="k-commission"
+              required
+              inputMode="decimal"
+              value={form.commission}
+              onChange={(e) => setForm((f) => ({ ...f, commission: e.target.value }))}
+              className={field.input}
+              aria-invalid={!commissionOk}
+            />
+          </div>
         </form>
       </Modal>
 
